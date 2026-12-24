@@ -194,9 +194,34 @@ function weapon(i){
 const gearPic=i=>`<svg viewBox="94 -2 92 92" aria-hidden="true">${weapon(i)}</svg>`;
 const mName=(i,l='long')=>new Date(2026,i,1).toLocaleDateString('en-US',{month:l});
 const lootRow=i=>{const got=has(i+1),w=prefs.wpn===i+1,t=prefs.theme===i+1,now=new Date().getMonth()===i;return`<div class="loot ${got?'':'off'}" data-loot="${i}">${gearPic(i)}<div><b>${LOOT[i][0]}</b><span class="dim"><i style="background:${themeCol(i)}"></i>${LOOT[i][1]} colours</span><span class="fx">${KIND[i%3]}</span>${got?`<span class="row"><button data-a="wield" data-v="${i+1}" aria-pressed="${w}">${w?'Equipped':'Equip'}</button><button data-a="theme" data-v="${i+1}" aria-pressed="${t}">${t?'Colours on':'Use colours'}</button></span>`:`<span class="dim">${now?'Beat':'Dropped by'} ${BOSS[i][0]}${now?' this month':' in '+mName(i)}</span>`}</div></div>`};
+const CAMPS=ART.CAMP.flatMap((l,k)=>l.map((n,i)=>({k,i,n,p:k+(i+1)/4,xp:Math.round((RANKS[k].xp+(RANKS[k+1].xp-RANKS[k].xp)*(i+1)/4)/10)*10})));
+const campNew=(a,b)=>CAMPS.filter(c=>c.xp>a&&c.xp<=b).at(-1);
+/* where an XP total stands on the map: the land, plus how far through it */
+const posOf=xp=>{const k=rankOf(xp),x=RANKS[k+1];return x?k+Math.min(.97,(xp-RANKS[k].xp)/(x.xp-RANKS[k].xp)):k+.42};
+/* workouts to go, from what your last ten earned on average */
+function away(need){const d=derive(),l=hist().slice(0,10).map(w=>d.xpOf[w.id]||0),a=l.reduce((x,y)=>x+y,0)/(l.length||1);if(!a)return'';const n=Math.ceil(need/a);return n>200?'':`about ${n} workout${n===1?'':'s'} at your recent pace`}
 function vMapJ(){
-  const xp=derive().xp,me=rankOf(xp),nx=RANKS[me+1],L=ART.LAND;
-  return`<section><h2>${L[me][0]}</h2><p>${L[me][2]}</p><p class="dim" style="margin-block:4px 14px">${nx?`${fmt(nx.xp-xp)} XP to ${L[me+1][0]}. Every workout moves you up the path.`:'You made it to the end of the road.'}</p>${ART.map(RANKS.map(r=>r.gem),RANKS.map(r=>r.xp),me,nx?xpPct(xp)/100:.6,emblem,fighter(me),fmt)}</section>`;
+  const xp=derive().xp,me=rankOf(xp),nx=RANKS[me+1],L=ART.LAND,pos=posOf(xp),nc=CAMPS.find(c=>c.xp>xp),toRank=nx&&(!nc||nc.k>me),b=bossNow(),aw=nx?away((toRank?nx:nc).xp-xp):'';
+  let bp=pos+.36;if(bp%1>.86)bp=Math.ceil(bp)+.06;
+  return`<section><h2>${L[me][0]}</h2><p>${L[me][2]}</p><div class="nums mapn"><p><b>${me+1}<span> of ${L.length}</span></b>Lands reached</p><p><b>${CAMPS.filter(c=>c.xp<=xp).length}<span> of ${CAMPS.length}</span></b>Camps lit</p></div><p class="dim" style="margin-bottom:12px">${nx?`Next stop: ${toRank?L[me+1][0]:nc.n}, ${fmt((toRank?nx:nc).xp-xp)} XP away${aw?`, ${aw}`:''}. Tap any land to look around.`:'You made it to the end of the road.'}</p>
+  <div class="jump"><button class="go" data-a="jump" data-v="me">Find me</button><div>${RANKS.map((r,k)=>`<button data-a="jump" data-v="${k}" class="${k===me?'now':k>me?'off':''}" aria-label="Go to ${L[k][0]}">${emblem(k)}</button>`).join('')}</div></div>
+  ${ART.map({gems:RANKS.map(r=>r.gem),xps:RANKS.map(r=>r.xp),me,pos,emblem,hero:fighter(me),pet:worn('pet')?petPic(worn('pet')):'',boss:b.dead||bp>9.8?null:{svg:golem(b.i,b.left/b.hp),name:b.name,p:bp},camps:CAMPS.map(c=>({p:c.p,on:c.xp<=xp})),next:nx?['Next: '+(toRank?L[me+1][0]:nc.n),fmt((toRank?nx:nc).xp-xp)+' XP to go']:null,fmt})}</section>`;
+}
+function hop(v){const s=$('map');if(!s)return;const q=s.getBoundingClientRect(),y=v==='me'?ART.spot(posOf(derive().xp))[1]-40:ART.spot(+v+.55)[1];scrollTo({top:scrollY+q.top+y/ART.MH*q.height-innerHeight/2,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+/* since you last looked at the map, your fighter walked this far */
+function walk(){
+  const g=$('me');if(!g)return;const xp=derive().xp,to=posOf(xp),from=Math.min(to,posOf(ls.get('mapat',RANKS[rankOf(xp)].xp)));ls.set('mapat',xp);
+  if(to-from<.01||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const ms=Math.min(3200,900+(to-from)*2600),line=$('walked'),put=p=>{const[x,y]=ART.spot(p);g.setAttribute('transform',`translate(${x} ${y})`);line.setAttribute('points',ART.trail(0,p))};put(from);g.classList.add('go_');let t0=0,st=0;
+  requestAnimationFrame(function f(t){if(!g.isConnected)return;t0||=t;const k=Math.min(1,(t-t0)/ms);put(from+(to-from)*(k<.5?2*k*k:1-2*(1-k)*(1-k)));if(t-t0>st*270&&k<.94){st++;snd('step',st)}if(k<1)requestAnimationFrame(f);else{g.classList.remove('go_');snd('camp')}});
+}
+function land(v){
+  const k=+v,xp=derive().xp,me=rankOf(xp),r=RANKS[k],nx=RANKS[k+1],off=k>me,l=CAMPS.filter(c=>c.k===k),aw=off?away(r.xp-xp):'';
+  open(bar(ART.LAND[k][0])+`<div style="margin-block:12px">${ART.scene(k,r.gem,off)}</div><p>${ART.LAND[k][2]}</p><div class="row" style="margin-block:14px;flex-wrap:nowrap">${emblem(k).replace('<svg ','<svg width="58" height="58" style="flex:none" ')}<div><b style="color:${r.accent}">Level ${k+1}: ${r.n}</b><p class="dim">${off?`${fmt(r.xp-xp)} XP away${aw?', '+aw:''}`:k===me?'You are here':'Explored'}</p><p class="dim">Armour: ${GEAR[k]}</p></div></div>
+  ${off?'':`<span class="bar"><i style="width:${nx?pct(xp-r.xp,nx.xp-r.xp):100}%;background:${r.accent}"></i></span>`}
+  ${l.length?`<ul class="camps"><li class="on"><i style="--c:${r.accent}"></i><span><b>Enter ${ART.LAND[k][0]}</b></span><span class="dim">${fmt(r.xp)} XP</span></li>${l.map(c=>`<li class="${c.xp<=xp?'on':''}"><i style="--c:${r.accent}"></i><span><b>${c.n}</b></span><span class="dim">${c.xp<=xp?'Lit':fmt(c.xp-xp)+' XP to go'}</span></li>`).join('')}</ul>`:'<p style="margin-top:12px">The last land. There is nothing left to climb, only heavier weights.</p>'}
+  <div class="row" style="margin-top:14px"><button class="sp" data-a="land" data-v="${k-1}" ${k?'':'disabled'}>‹ Land before</button><button class="sp" data-a="land" data-v="${k+1}" ${nx?'':'disabled'}>Next land ›</button></div>`);
+  if(off)dlg.querySelector('.camps li')?.classList.remove('on');
 }
 function vRanks(){
   const xp=derive().xp,me=rankOf(xp);
@@ -347,8 +372,16 @@ const half=v=>fmt(Math.max(0,Math.round(v*2)/2));
 const I={train:'<path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/>',quests:'<path d="M5 21V4h13l-3 4 3 4H5"/>',lifts:'<path d="M3 17l6-6 4 4 8-9M15 6h6v6"/>',food:'<path d="M12 7c-3-3-8-1-8 5 0 5 3 9 5.5 9 1 0 1.500-.6 2.500-.6s1.500.6 2.500.6C17 21 20 17 20 12c0-6-5-8-8-5zM12 7c0-2 1-4 3-4"/>',stats:'<path d="M4 20v-7M10 20V5M16 20v-10M21 20H3"/>',log:'<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>'};
 $('nav').innerHTML=`<div id="rest" hidden><i id="restp"></i><div class="in"><b id="restt"></b><span class="sp">Rest</span><button data-a="rest" data-v="-15">−15</button><button data-a="rest" data-v="15">+15</button><button data-a="rest" data-v="0">Skip</button></div></div><div class="in tabs">${Object.keys(I).map(k=>`<button data-a="tab" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div>`;
 const pct=(a,b)=>Math.min(100,Math.max(0,a/b*100));
+/* the whole app takes a tint of the rank colour: background, panels, lines and quiet text, not just the buttons */
+const blend=(a,b,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-k)+parseInt(b.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('');
+let painted='';
+function paint(){
+  const a=accent();if(a===painted)return;painted=a;const s=document.documentElement.style;s.setProperty('--a',a);
+  for(const[k,c,m]of[['bg','#0c1012',.055],['p','#171d21',.105],['p2','#20282d',.17],['line','#323c42',.36],['dim','#a3afb5',.25]])s.setProperty('--'+k,blend(c,a,m));
+  document.querySelector('meta[name=theme-color]').content=blend('#171d21',a,.105);
+}
 function head(){
-  const d=derive(),i=rankOf(d.xp),r=RANKS[i],nx=RANKS[i+1],p=nx?pct(d.xp-r.xp,nx.xp-r.xp):100;document.documentElement.style.setProperty('--a',accent());
+  const d=derive(),i=rankOf(d.xp),r=RANKS[i],nx=RANKS[i+1],p=nx?pct(d.xp-r.xp,nx.xp-r.xp):100;paint();
   const gear='<button class="gear" data-a="settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:middle"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button>';
   if(act.w&&tab==='train'){$('top').innerHTML=`<div class="mini">${framed(i)}<div class="sp"><h1>${esc(act.w.name)}</h1><p class="dim" id="sub"></p></div>${gear}</div>`;return sub()}
   $('top').innerHTML=tab==='train'?`<div class="hero"><button class="fb" data-a="fighter" aria-label="Your fighter">${fighter(i)}</button>${worn('pet')?`<button class="pb" data-a="pet" aria-label="Your pet, ${kitName('pet-'+worn('pet'))}">${petPic(worn('pet'))}</button>`:''}<div><p>Level ${i+1}</p><h1>${r.n}</h1>${d.items['a'+prefs.title]?`<p><b>${ACH.find(q=>q.id===prefs.title).n}</b></p>`:''}<p class="dim" style="margin-block:6px"><span class="xpn">${fmt(d.xp)}</span>${nx?` of ${fmt(nx.xp)} XP to ${nx.n}`:' XP. Top rank.'}</p><span class="bar xpbar"><i style="width:${p}%"></i></span></div>${gear}<button class="road" data-a="ranks" aria-label="See all ranks">${RANKS.map((x,k)=>`<span class="${k===i?'now':k>i?'off':''}" title="${x.n}: ${fmt(x.xp)} XP">${emblem(k)}</span>`).join('')}</button></div>`
@@ -359,18 +392,18 @@ function render(){
   if(!I[tab])tab='train';
   document.querySelectorAll('.tabs button').forEach(b=>b.dataset.v===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   const nq=unclaimed().length+chests().length,qb=document.querySelector('.tabs [data-v=quests]');if(nq){qb.dataset.n=nq;qb.setAttribute('aria-label',`Quests, ${nq} to claim`)}else{delete qb.dataset.n;qb.removeAttribute('aria-label')}
-  head();main.innerHTML={train:()=>act.w?vAct():vStart(),quests:vQuests,lifts:vLifts,food:vFood,stats:vStats,log:vLog}[tab]();drawStr();drawM();
+  head();main.innerHTML={train:()=>act.w?vAct():vStart(),quests:vQuests,lifts:vLifts,food:vFood,stats:vStats,log:vLog}[tab]();drawStr();drawM();walk();
 }
-const quest=(q,m,g,key)=>{const d=derive(),it=d.items[key],ok=!!it,v=q.v(m);return`<div class="q ${it?.un?'ready':ok?'ok':''}"><b>${qt(q,g)}</b><b>${it?.un?`+${it.xp} XP`:ok?'Done':'+'+dbl(qxp(q.xp,held()))+' XP'}</b><span class="bar"><i style="width:${ok?100:pct(v,g)}%"></i></span><span class="dim">${q.kg?`${fmt(Math.floor(out(v)))} of ${mass(g)}`:`${fmt(Math.min(v,g))} of ${fmt(g)}`}</span>${it?.un?claimBtn(key):''}</div>`};
+const quest=(q,m,g,key)=>{const d=derive(),it=d.items[key],ok=!!it,v=q.v(m);if(ok&&!it.un)return'';return`<div class="q ${it?.un?'ready':ok?'ok':''}"><b>${qt(q,g)}</b><b>${it?.un?`+${it.xp} XP`:ok?'Done':'+'+dbl(qxp(q.xp,held()))+' XP'}</b><span class="bar"><i style="width:${ok?100:pct(v,g)}%"></i></span><span class="dim">${q.kg?`${fmt(Math.floor(out(v)))} of ${mass(g)}`:`${fmt(Math.min(v,g))} of ${fmt(g)}`}</span>${it?.un?claimBtn(key):''}</div>`};
 const claimBtn=k=>`<button class="go" data-a="claim" data-v="${k}">Claim</button>`;
 const readyRow=i=>`<div class="q ready"><b>${esc(i.label.replace(/^\w+ quest: /,''))}</b><b>+${i.xp} XP</b><span class="dim">${i.label.split(':')[0]} complete</span>${claimBtn(i.key)}</div>`;
 const readyList=l=>l.map(readyRow).join('')+(l.length>1?'<button class="w" data-a="claim" data-v="*" style="margin-top:12px">Claim all</button>':'');
 const waiting=(...skip)=>(l=>l.length?`<section><h2>Ready to claim</h2><div class="card" style="gap:0">${readyList(l)}</div></section>`:'')(unclaimed().filter(i=>!skip.some(s=>i.key===s||(s.endsWith('-')&&i.key.startsWith(s)))));
 const todayKeys=()=>['d'+dayNo(Date.now()),'h'+ymd(Date.now())];
-const dailyQ=brief=>{const d=derive(),t=Date.now();return daily(t).map(q=>quest(q,d.dy[dayNo(t)]||blankM(),q.g(),'d'+dayNo(t))).join('')+waterQ()+(brief?bossRow():'')};
+const dailyQ=brief=>{const d=derive(),t=Date.now();return daily(t).map(q=>quest(q,d.dy[dayNo(t)]||blankM(),q.g(),'d'+dayNo(t))).join('')+waterQ()+(brief?bossRow():'')||'<p>All done for today. New quests tomorrow.</p>'};
 function waterQ(){
   if(!full_())return`<div class="q"><b>Drink your water</b><b>+${dbl(qxp(WATER_XP,held()))} XP</b><span class="dim">Add your details to get your target.</span><button data-a="tab" data-v="food">Set up</button></div>`;
-  const d=ymd(Date.now()),ml=H[d]?.ml||0,ok=!!H[d]&&waterDone(d),g=ok?H[d].g||waterGoal(d):waterGoal(d),it=derive().items['h'+d];
+  const d=ymd(Date.now()),ml=H[d]?.ml||0,ok=!!H[d]&&waterDone(d),g=ok?H[d].g||waterGoal(d):waterGoal(d),it=derive().items['h'+d];if(ok&&it&&!it.un)return'';
   return`<div class="q ${it?.un?'ready':ok?'ok':''}"><b>Drink ${litres(g)} of water</b><b>${it?.un?`+${it.xp} XP`:ok?'Done':'+'+dbl(qxp(WATER_XP,held()))+' XP'}</b><span class="bar"><i style="width:${ok?100:pct(ml,g)}%"></i></span><span class="dim">${litres(ml)} of ${litres(g)}</span>${it?.un?claimBtn(it.key):ok?'':'<button data-a="drink" data-v="250">+250 ml</button>'}</div>`;
 }
 function nudge(){
@@ -507,7 +540,7 @@ function vQuests(){
   if(qv==='tree')return seg+vTree();if(qv==='loot')return seg+vLoot();if(qv==='ranks')return seg+vRanks();if(qv==='map')return seg+vMapJ();
   const d=derive(),t=Date.now(),n=weekNo(t),left=7-new Date().getDay(),m=d.wk[n]||blankM();
   return seg+waiting(...todayKeys(),'q'+n+'-')+`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));align-items:start"><section><h2>Today</h2><div class="card">${dailyQ()}</div></section>
-  <section><h2>This week</h2><div class="card" style="gap:0">${weekly(t).map((q,i)=>quest(q,m,q.g(d.wk[n-1]),'q'+n+'-'+i)).join('')}${CH[n]?'':(q=>`<p><b class="acc">${q>3?'Chest earned.':`Chest: ${q} of 4 done.`}</b> ${q>3?'':'Finish all four to earn a treasure chest.'}</p>${q>3?'<button class="go" data-a="chest">Open your chest</button>':''}`)([0,1,2,3].filter(i=>d.items['q'+n+'-'+i]).length)}<p class="dim">New quests ${left===1?'tomorrow':`in ${left} days`}.</p></div></section></div>
+  <section><h2>This week</h2><div class="card" style="gap:0">${weekly(t).map((q,i)=>quest(q,m,q.g(d.wk[n-1]),'q'+n+'-'+i)).join('')||'<p style="margin-bottom:10px">Every quest claimed this week.</p>'}${CH[n]?'':(q=>`<p><b class="acc">${q>3?'Chest earned.':`Chest: ${q} of 4 done.`}</b> ${q>3?'':'Finish all four to earn a treasure chest.'}</p>${q>3?'<button class="go" data-a="chest">Open your chest</button>':''}`)([0,1,2,3].filter(i=>d.items['q'+n+'-'+i]).length)}<p class="dim">New quests ${left===1?'tomorrow':`in ${left} days`}.</p></div></section></div>
   ${bossCard()}
   <section><h2>Lift goals</h2><div class="card">${(l=>l.length?l.map(g=>goalRow(g,true)).join(''):'<p>Pick a lift and set a weight you want to hit. Reaching it earns '+GOAL_XP+' XP.</p>')(Object.entries(G).sort((a,b)=>!!d.items['g'+a[0]]-!!d.items['g'+b[0]]||b[1].made-a[1].made))}<div class="row"><button data-a="tab" data-v="lifts">Choose a lift</button></div></div></section>
   <section><h2>How you earn XP</h2><p style="margin-bottom:8px"><b>Everything counts double on Saturdays and Sundays.</b></p><p>Finish a workout: 50. Each set: 10, up to 40 sets a workout. For cardio, every 5 minutes counts as a set. Beat a personal best: 40. Reach a lift goal: ${GOAL_XP}. Beat the monthly boss: ${BOSS_XP}. Combos: up to 100 a workout. Reach a skill path step: ${PATH_XP}. Hit your water target: 20 a day. Quests and the skill tree add the rest. Tap Claim on a finished quest to collect its XP. It waits for you, even after the day or week ends. Rest days don't cost you anything.</p></section>`;
@@ -867,39 +900,50 @@ let lastR=null;
 function reward(before,title,ready,extra='',quiet){
   lastR=[before,title,ready,extra];
   const d=derive(),a=rankOf(before.xp),b=rankOf(d.xp),r=RANKS[b],nx=RANKS[b+1];if(b>a&&!quiet)snd('fan');const new_=Object.values(d.items).filter(i=>!before.items[i.key]);
-  open(`<div class="win">${b>a?`<div class="stage">${fighter(b)}</div>`:framed(b)}<h1>${b>a?`Level ${b+1}: ${r.n}`:title}</h1>${b>a?`<p>New armour: ${GEAR[b].toLowerCase()}</p><p>You reached ${ART.LAND[b][0]}.</p>`:''}<p class="big" style="font-size:34px;margin-top:8px">+${fmt(Math.max(0,d.xp-before.xp))} XP</p>${new_.some(i=>/^[wh]/.test(i.key))&&weekend(Date.now())?'<p class="acc"><b>Double XP weekend</b></p>':''}<ul class="tally">${new_.filter(i=>!i.un).map(i=>`<li><span>${esc(i.label)}</span><b>+${i.xp}</b></li>`).join('')}</ul><span class="bar xpbar"><i style="width:${xpPct(d.xp)}%"></i></span><p class="dim" style="margin-block:8px 16px">${nx?`${fmt(nx.xp-d.xp)} XP to ${nx.n}`:'You reached the top rank'}</p>${(l=>l.length?`<div class="card" style="gap:0;margin-bottom:16px;text-align:left">${readyList(l)}</div>`:'')(new_.filter(i=>i.un))}${extra}${new_.some(i=>/^w/.test(i.key))?(x=>`<div class="card" style="margin-bottom:16px;text-align:left">${arena(x.dead?0:x.left/x.hp,x.i,(m=>(d.dm[m]||0)-(before.dm[m]||0))(monthNo(Date.now())))}<div><b>${x.dead?x.name+' is beaten':x.name}</b><span class="bar" style="margin-block:6px"><i style="width:${x.dead?0:x.left/x.hp*100}%"></i></span><span class="dim">${x.dead?'A new boss arrives next month':mass(x.left)+' of health left'}</span></div></div>`)(bossNow()):''}${(l=>l.length?`<div style="text-align:left;margin-bottom:16px"><h2>Loot dropped</h2>${l.map(lootRow).join('')}</div>`:'')([...d.loot].filter(i=>!before.loot.has(i)))}${ready?'<p style="margin-bottom:10px"><b>Week done.</b> Next week is set.</p><button class="w" style="margin-bottom:8px" data-a="plan" data-v="1">See next week\'s plan</button>':''}<button class="go w" data-a="close">Continue</button></div>`);
+  open(`<div class="win">${b>a?`<div class="stage">${fighter(b)}</div>`:framed(b)}<h1>${b>a?`Level ${b+1}: ${r.n}`:title}</h1>${b>a?`<p>New armour: ${GEAR[b].toLowerCase()}</p><p>You reached ${ART.LAND[b][0]}. The app now wears your ${r.n.toLowerCase()} colours.</p>`:(c=>c?`<p>Camp reached on your map: <b>${c.n}</b></p>`:'')(campNew(before.xp,d.xp))}<p class="big" style="font-size:34px;margin-top:8px">+${fmt(Math.max(0,d.xp-before.xp))} XP</p>${new_.some(i=>/^[wh]/.test(i.key))&&weekend(Date.now())?'<p class="acc"><b>Double XP weekend</b></p>':''}<ul class="tally">${new_.filter(i=>!i.un).map(i=>`<li><span>${esc(i.label)}</span><b>+${i.xp}</b></li>`).join('')}</ul><span class="bar xpbar"><i style="width:${xpPct(d.xp)}%"></i></span><p class="dim" style="margin-block:8px 16px">${nx?`${fmt(nx.xp-d.xp)} XP to ${nx.n}`:'You reached the top rank'}</p>${(l=>l.length?`<div class="card" style="gap:0;margin-bottom:16px;text-align:left">${readyList(l)}</div>`:'')(new_.filter(i=>i.un))}${extra}${new_.some(i=>/^w/.test(i.key))?(x=>`<div class="card" style="margin-bottom:16px;text-align:left">${arena(x.dead?0:x.left/x.hp,x.i,(m=>(d.dm[m]||0)-(before.dm[m]||0))(monthNo(Date.now())))}<div><b>${x.dead?x.name+' is beaten':x.name}</b><span class="bar" style="margin-block:6px"><i style="width:${x.dead?0:x.left/x.hp*100}%"></i></span><span class="dim">${x.dead?'A new boss arrives next month':mass(x.left)+' of health left'}</span></div></div>`)(bossNow()):''}${(l=>l.length?`<div style="text-align:left;margin-bottom:16px"><h2>Loot dropped</h2>${l.map(lootRow).join('')}</div>`:'')([...d.loot].filter(i=>!before.loot.has(i)))}${ready?'<p style="margin-bottom:10px"><b>Week done.</b> Next week is set.</p><button class="w" style="margin-bottom:8px" data-a="plan" data-v="1">See next week\'s plan</button>':''}<button class="go w" data-a="close">Continue</button></div>`);
 }
 /* claiming: the XP flies from the button into the rank bar, which then fills. If the bar is off screen, a small one drops in at the top */
 const xpPct=x=>{const i=rankOf(x),n=RANKS[i+1];return n?pct(x-RANKS[i].xp,n.xp-RANKS[i].xp):100};
 let flying=0,from0=null;
+/* a claimed quest pops, flies off and its row closes up */
+function vanish(btns){
+  const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,rows=[...new Set(btns.map(b=>b.closest('.q')).filter(Boolean))],boxes=new Set(rows.map(q=>q.parentNode));
+  const shut=(e,k,pop)=>{const h=e.offsetHeight;e.inert=true;if(calm||!h)return e.remove();e.style.overflow='hidden';e.style.animation='none';const f=x=>({height:h+'px',opacity:1,transform:'none',...x});
+    e.animate([f({}),...(pop?[f({transform:'scale(1.05)',filter:'brightness(1.7)',offset:.2}),f({transform:'translateX(34%) scale(.86) rotate(2deg)',opacity:0,offset:.58})]:[f({opacity:0,offset:.5})]),{height:0,paddingTop:0,paddingBottom:0,marginTop:0,marginBottom:0,borderTopWidth:0,opacity:0,transform:pop?'translateX(34%) scale(.86)':'none'}],{duration:pop?560:380,delay:k*90,easing:'cubic-bezier(.3,.7,.3,1)',fill:'both'}).onfinish=()=>e.remove()};
+  rows.forEach((q,k)=>shut(q,k,true));
+  boxes.forEach(c=>{const left=[...c.querySelectorAll('.q [data-a=claim]')].filter(b=>!btns.includes(b)).length,all=c.querySelector(':scope>[data-a=claim]'),sec=c.closest('section'),box=/^Ready/.test(sec?.querySelector('h2')?.textContent)?sec:c.closest('.win')?c:null;if(!left&&box)shut(box,rows.length);else if(all&&left<2)shut(all,0)});
+}
 function claim(v,_i,_j,b){
   const d0=derive(),l=unclaimed().filter(i=>v==='*'||i.key===v);if(!l.length)return;
   const xp=l.reduce((a,i)=>a+i.xp,0),s=b.getBoundingClientRect(),host=dlg.open?dlg:document.body,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
   claimed(l.map(i=>i.key));from0??=d0;flying++;const d1=derive(),up=rankOf(d1.xp)>rankOf(d0.xp);
-  document.querySelectorAll('[data-a=claim]').forEach(x=>{if(v==='*'||x.dataset.v===v){x.disabled=true;x.textContent='Claimed'}});try{navigator.vibrate?.(30)}catch{}
+  buzz([25,40,25]);snd('claim',l.length);
   const seen=()=>[...(dlg.open?dlg:$('top')).querySelectorAll('.xpbar')].find(x=>{const q=x.getBoundingClientRect();return q.width&&q.top>=0&&q.bottom<=innerHeight});
   let strip=null,box=seen();
   if(!box){const i=rankOf(d0.xp);strip=document.createElement('div');strip.className='xps';strip.innerHTML=`${emblem(i)}<div><b>${RANKS[i].n}</b> <span class="xpn">${fmt(d0.xp)}</span> XP<span class="bar xpbar"><i style="width:${xpPct(d0.xp)}%"></i></span></div>`;host.append(strip);box=strip.querySelector('.xpbar')}
+  vanish([...document.querySelectorAll('.q [data-a=claim]')].filter(x=>v==='*'||x.dataset.v===v));
   const t=box.getBoundingClientRect(),x0=s.left+s.width/2,y0=s.top+s.height/2,x1=t.left+t.width*xpPct(d0.xp)/100,y1=t.top+t.height/2,n=calm?0:Math.min(16,7+Math.round(xp/25)),bits=[];
   const fly=(cls,txt,k,dx,dy,big)=>{const e=document.createElement('i');e.className=cls;e.textContent=txt;e.setAttribute('aria-hidden','true');host.append(e);bits.push(e);const p=(x,y,z)=>`translate(${x}px,${y}px) translate(-50%,-50%) scale(${z})`;
     e.animate([{transform:p(x0,y0,.2),opacity:0},{transform:p(x0+dx,y0+dy,big?1.15:1),opacity:1,offset:.32,easing:'cubic-bezier(.6,0,.8,.4)'},{transform:p(x1,y1,.45),opacity:1,offset:.97},{transform:p(x1,y1,.2),opacity:0}],{duration:950,delay:k*40,easing:'cubic-bezier(.1,.8,.3,1)',fill:'both'})};
   for(let k=0;k<n;k++){const a=k/n*Math.PI*2+Math.random();fly('orb','',k,Math.cos(a)*(34+Math.random()*34),Math.sin(a)*(26+Math.random()*30))}
+  for(let k=0;k<n;k++)setTimeout(()=>snd('tink',k),900+k*40);
   if(n)fly('orbt',`+${xp} XP`,2,0,-34,true);
-  const land=n?950:0,full_=land+n*40+850;
-  setTimeout(()=>{snd('coin');const q=strip?box:seen();if(!q)return;q.classList.add('gain');q.querySelector('i').style.width=(up?100:xpPct(d1.xp))+'%';
+  const land=n?950:0,full_=land+n*40+850;setTimeout(()=>snd('bank'),land+n*40+40);
+  setTimeout(()=>{const q=strip?box:seen();if(!q)return;q.classList.add('gain');q.querySelector('i').style.width=(up?100:xpPct(d1.xp))+'%';
     const N=(strip||$('top')).querySelector('.xpn'),t0=performance.now();if(N&&!dlg.open||strip&&N)requestAnimationFrame(function step(now){const k=Math.min(1,Math.max(0,(now-t0)/700));N.textContent=fmt(Math.round(d0.xp+(d1.xp-d0.xp)*k));if(k<1&&N.isConnected)requestAnimationFrame(step)})},land);
   setTimeout(()=>{bits.forEach(e=>e.remove());strip?.remove();if(--flying)return;const was=from0;from0=null;
     const win=dlg.open&&dlg.querySelector('.win .tally'),typing=main.contains(document.activeElement)&&document.activeElement.matches('input,textarea,select');
     if(typing||(tab==='train'&&act.w))head();else render();
-    if(win)reward(...lastR,rankOf(derive().xp)===rankOf(was.xp));else if(!dlg.open&&rankOf(derive().xp)>rankOf(was.xp))reward(was,'Rank up')},full_);
+    if(win)reward(...lastR,rankOf(derive().xp)===rankOf(was.xp));else if(!dlg.open&&rankOf(derive().xp)>rankOf(was.xp))reward(was,'Rank up');else{const c=campNew(was.xp,derive().xp);if(c){snd('camp');toast(`Camp reached: ${c.n}`)}}},full_);
 }
-let tt,undoFn;function toast(m,undo){undoFn=undo;const e=$('toast');(dlg.open?dlg:document.body).append(e);e.innerHTML=`<span>${esc(m)}</span>${undo?'<button data-a="undo">Undo</button>':''}`;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,undo?7000:3500)}
+let tt,undoFn;function toast(m,undo){if(!undo&&/^(Enter|Check|Pick|Tick|No |Nothing|Finish your|Already|Give|That |Stopped|All sets|.*could not|.*blocked)/.test(m))snd('no');undoFn=undo;const e=$('toast');(dlg.open?dlg:document.body).append(e);e.innerHTML=`<span>${esc(m)}</span>${undo?'<button data-a="undo">Undo</button>':''}`;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,undo?7000:3500)}
 function undoable(m){const old=clone(act);return()=>toast(m,()=>{act=old;saveAct();render()})}
 
 /* sound: made in the app, no files. 'ambient' lets your own music keep playing */
 function audio(){try{if(!ac){try{navigator.audioSession.type='ambient'}catch{}ac=new AudioContext()}ac.resume()}catch{}}
 const buzz=p=>{try{navigator.vibrate?.(p)}catch{}};
 function tone(f,at,len,type='sine',vol=.2,to){const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+len);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len+.02)}
+let hiss=null;function noise(at,len,f,to,vol){const t=ac.currentTime+at;if(!hiss){hiss=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=hiss.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=hiss;b.type='bandpass';b.Q.value=1.1;b.frequency.setValueAtTime(f,t);b.frequency.exponentialRampToValueAtTime(to,t+len);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+Math.min(.02,len/3));g.gain.exponentialRampToValueAtTime(.0001,t+len);s.connect(b).connect(g).connect(ac.destination);s.start(t,Math.random()*.4);s.stop(t+len+.02)}
 const SND={
   clink(){tone(1850,0,.28,'triangle',.16);tone(2790,0,.2,'sine',.09);tone(4160,.004,.12,'sine',.05)},
   hit(){tone(170,.1,.2,'triangle',.4,55);tone(1850,0,.22,'triangle',.1);tone(2790,0,.16,'sine',.06)},
@@ -909,8 +953,27 @@ const SND={
   boss(){tone(190,0,.5,'sawtooth',.16,38);tone(90,.35,.9,'triangle',.4,28);[523,659,784,1047].forEach((f,i)=>tone(f,1+i*.11,.4,'triangle',.16))},
   drum(){for(let i=0;i<9;i++)tone(120,i*.1,.09,'triangle',.12+i*.025,70)},
   chest(){[784,988,1175,1568,1976].forEach((f,i)=>tone(f,i*.07,.45,'triangle',.13))},
+  claim(n){noise(0,.09,2400,900,.3);tone(420,0,.12,'sine',.28,980);noise(.07,.42,700,5200,.16);[784,988,1175,1568].forEach((f,i)=>tone(f,.1+i*.055,.3,'triangle',.13));if(n>1)[1760,2093].forEach((f,i)=>tone(f,.34+i*.06,.3,'triangle',.1))},
+  tink(k){const f=1047*2**([0,2,4,7,9][k%5]/12+Math.floor(k/5)*.5);tone(f,0,.16,'sine',.1);tone(f*2.01,0,.08,'sine',.035)},
+  bank(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.012,.75,'triangle',.085));tone(131,0,.35,'sine',.28,98);[2093,2637,3136].forEach((f,i)=>tone(f,.09+i*.07,.3,'sine',.045))},
+  tap(){tone(520,0,.045,'sine',.09,380)},tab(){tone(330,0,.06,'triangle',.11,440);tone(660,.03,.06,'sine',.06)},sel(){tone(700,0,.05,'triangle',.08);tone(1050,.035,.06,'sine',.06)},
+  open(){noise(0,.16,500,2200,.07);tone(392,0,.12,'sine',.08,587)},close(){noise(0,.13,1900,450,.06);tone(523,0,.1,'sine',.07,349)},
+  add(){tone(587,0,.07,'triangle',.12);tone(880,.06,.1,'triangle',.11)},del(){tone(330,0,.15,'triangle',.14,140);noise(0,.1,900,300,.08)},undo(){tone(440,0,.08,'sine',.12,660);tone(330,.08,.1,'sine',.1,523)},
+  start(){tone(98,0,.3,'sine',.38,60);noise(0,.22,300,1800,.13);[392,523,659,784].forEach((f,i)=>tone(f,.1+i*.08,i>2?.5:.16,'sawtooth',.05));[196,262,330,392].forEach((f,i)=>tone(f,.1+i*.08,i>2?.5:.16,'triangle',.12))},
+  finish(){[523,659,784].forEach(f=>tone(f,0,.18,'triangle',.1));[587,740,880].forEach(f=>tone(f,.2,.18,'triangle',.1));[659,831,988,1319].forEach(f=>tone(f,.4,.8,'triangle',.095));tone(82,.4,.5,'sine',.32,55)},
+  drip(){tone(500,0,.09,'sine',.2,1150);tone(620,.12,.09,'sine',.17,1400);tone(430,.23,.11,'sine',.15,980)},save(){tone(784,0,.08,'triangle',.11);tone(1175,.075,.18,'triangle',.11)},
+  equip(){noise(0,.05,3200,1800,.2);tone(1480,.02,.35,'triangle',.1);tone(2217,.03,.28,'sine',.06);tone(180,0,.12,'triangle',.22,90)},shutter(){noise(0,.035,4000,2500,.26);noise(.08,.05,2600,1500,.22)},
+  quest(){[880,1109,1319].forEach((f,i)=>tone(f,i*.085,.24,'triangle',.12));tone(1760,.27,.4,'sine',.08)},camp(){noise(0,.5,300,1300,.09);[440,554,659,880].forEach((f,i)=>tone(f,.06+i*.09,.4,'triangle',.1))},step(k){noise(0,.06,k%2?420:560,200,.2);tone(k%2?95:110,0,.07,'sine',.2,60)},
+  combo(n){for(let i=0;i<Math.min(6,n+1);i++)tone(587*2**([0,4,7,12,16,19][i]/12),i*.05,.14,'square',.065)},no(){tone(196,0,.12,'square',.075);tone(156,.12,.18,'square',.075)},untick(){tone(700,0,.09,'triangle',.1,350)},
   pip(){tone(660,0,.12,'sine',.22)},go(){tone(1320,0,.35,'sine',.26)},end(){tone(880,0,.14,'sine',.2);tone(587,.14,.25,'sine',.2)}};
-function snd(k){if(prefs.mute||!ac)return;try{SND[k]()}catch{}}
+let heard=0;function snd(k,v){heard++;if(prefs.mute||!ac)return;try{SND[k](v)}catch{}}
+/* which sound a button makes. Ones that already make their own stay silent here, opening a window has its own, and the rest get a soft tap */
+const TAPS={};for(const[s,l]of Object.entries({tab:'tab',sel:'qv lv sv gv cal cw period seg tree lift land jump plan ranks calday week fday goal rate eff hand hands kind drops super rss',close:'close',add:'addset adddrop addx radd rup up eatg again_f eatmeal copyday warm swapto addto2 picked newx',del:'delset deldrop delex discard rdel delw delf delmeal gdel shotdel dlend',undo:'undo',start:'start again',drip:'drink water',save:'rsave zsave  savep logbw savemeal gset wset past backup copy csvgo shotsave psave dlstart',equip:'wield theme wear kit',shutter:'addshot'}))l.split(' ').forEach(a=>TAPS[a]=s);
+function tapSnd(a,n0,was,q0,b){
+  if(a==='tick'&&heard===n0)snd(act.w?.ex[b.dataset.i]?.sets[b.dataset.j]?.done?'clink':'untick');
+  if(heard===n0&&!['tick','claim','finish','chestgo','tgo'].includes(a))snd(!was&&dlg.open&&a!=='start'?'open':was&&!dlg.open&&!TAPS[a]?'close':TAPS[a]||'tap');
+  if(a!=='claim'&&a!=='undo'&&unclaimed().length>q0)setTimeout(()=>snd('quest'),a==='finish'?1300:420);
+}
 function sparks(el,n){
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const q=el.getBoundingClientRect(),x=q.left+q.width/2,y=q.top+q.height/2,host=dlg.open?dlg:document.body;
   for(let k=0;k<n;k++){const e=document.createElement('i'),a=k/n*Math.PI*2,r=90+Math.random()*90,p=(x,y,z)=>`translate(${x}px,${y}px) translate(-50%,-50%) scale(${z})`;e.className='orb';host.append(e);e.animate([{transform:p(x,y,.3),opacity:1},{transform:p(x+Math.cos(a)*r,y+Math.sin(a)*r,1.1),opacity:1,offset:.5,easing:'ease-in'},{transform:p(x+Math.cos(a)*r*1.15,y+Math.sin(a)*r+90,.2),opacity:0}],{duration:1100+Math.random()*400,easing:'cubic-bezier(.1,.8,.3,1)',fill:'both'}).onfinish=()=>e.remove()}
@@ -944,7 +1007,7 @@ function newBest(e,s){
 }
 /* combo: tick the next set within 2:30 of your rest ending. Going early never adds to it, so there is no reason to cut a rest short */
 const CB_WIN=150e3;
-function combo(s,cardio,norest){const c=act.w.cb||{n:0,due:0},t=Date.now(),late=c.due&&t>c.due+CB_WIN,up=c.due&&t>=c.due-1500&&!late,n=late?0:up?c.n+1:c.n;act.w.cb={n,due:cardio||norest?0:t+prefs.rest*1000};s.c=up&&!cardio&&!act.w.dl?Math.min(5,n):null;return up}
+function combo(s,cardio,norest){const c=act.w.cb||{n:0,due:0},t=Date.now(),late=c.due&&t>c.due+CB_WIN,up=c.due&&t>=c.due-1500&&!late,n=late?0:up?c.n+1:c.n;act.w.cb={n,due:cardio||norest?0:t+prefs.rest*1000};s.c=up&&!cardio&&!act.w.dl?Math.min(5,n):null;if(up&&n)setTimeout(()=>snd('combo',Math.min(5,n)),170);return up}
 function comboTxt(){const el=$('cbo'),c=act.w?.cb;if(!el)return;if(!c){el.textContent='';return}const l=c.due-Date.now(),k=c.due?l+CB_WIN:1;if(k<=0){el.textContent=c.n?'Combo over. Your next set starts a new one':'';el.className='';return}el.className=c.n?'on':'';el.textContent=(c.n?`Combo ×${c.n}`:'')+(c.due?l>0?(c.n?'. Rest up':''):`${c.n?'. ':''}${clock(k/1000)} to ${c.n?'keep it going':'start a combo'}`:'')}
 
 /* hold timer */
@@ -993,7 +1056,7 @@ function finish(){
   save('w/'+w.id,{id:w.id,name:w.name,rid:w.rid||null,start:w.start,end,unit:w.unit,wpn:w.edit?w.wpn||null:has(prefs.wpn)?prefs.wpn:null,dl:!!w.dl,g:w.edit?w.g||null:3,ex});
   act.w=null;saveAct();rest=null;ls.set('rest',null);tab=w.edit?'log':'train';ls.set('tab',tab);render();scrollTo(0,0);
   if(!w.edit){
-    const up=pn&&petStage(petN(pn))>petStage(pc),ch=chests().some(n=>!c0.includes(n));if(!up&&!(rankOf(derive().xp)>rankOf(before.xp)))snd('chest');
+    const up=pn&&petStage(petN(pn))>petStage(pc),ch=chests().some(n=>!c0.includes(n));if(!(rankOf(derive().xp)>rankOf(before.xp)))snd(up?'chest':'finish');
     reward(before,'Workout complete',weekDone()&&!weekend(w.start),(ch?`<div class="card ch" style="margin-bottom:16px;text-align:left">${ART.chest()}<div><h3>Weekly chest earned</h3><button class="go" data-a="chest" style="margin-top:10px">Open it</button></div></div>`:'')+(pn?`<div class="card ch" style="margin-bottom:16px;text-align:left">${petPic(pn)}<div><h3>${up?petStage(petN(pn))===1?'Your egg hatched!':kitName('pet-'+pn)+' grew!':kitName('pet-'+pn)}</h3><p class="dim">${petLine(pn)}.</p></div></div>`:''));if(up)snd('fan')}
   toast((w.edit?'Changes saved':'Workout saved')+(skipped?`. ${skipped} unticked set${skipped>1?'s':''} left out`:''),()=>{act=old;save('w/'+w.id,was);tab='train';saveAct();dlg.close();render()});
 }
@@ -1028,7 +1091,7 @@ const A={
   nopast(){const o=prefs.past;save('prefs',{...prefs,past:null});render();toast('Estimate removed',()=>{save('prefs',{...prefs,past:o});render()})},
   lv(v){lv=v;render()},sv(v){sv=v;cw=null;render()},gv(v){gv=v;calM=0;render()},cal(v){calM+=+v;render()},calday:calDay,cw(v){cw=coachWeek()+ +v;render()},coachgo(v){ls.set('coach',+v);cw=+v;sv='coach';A.tab('stats')},coachx(v){ls.set('coach',+v);render()},addto:addTo,addto2:addTo2,zsave:zSave,addshot(){$('shot').click()},shot,shotsave:shotSave,shotdel:shotDel,
   chest,chestgo:chestGo,kit,pet:petCard,lootp(){dlg.close();qv='loot';A.tab('quests')},timer,tgo,tstop,
-  claim,qv(v){qv=v;render();if(v==='map')document.getElementById('me')?.scrollIntoView({block:'center'})},tree(v){tree=+v;render()},skill,
+  claim,qv(v){qv=v;render();if(v==='map')document.getElementById('me')?.scrollIntoView({block:'center'})},jump:hop,land,bossgo(){open(bar('Boss fight')+bossCard())},tree(v){tree=+v;render()},skill,
   wear(v){save('prefs',{...prefs,title:prefs.title===v?null:v});dlg.close();render();toast(prefs.title?'Title on. It shows under your rank.':'Title removed')},
   ranks(){qv='ranks';tab='quests';ls.set('tab',tab);render();scrollTo(0,0)},plan,week:setWeek,deload,swap,swapto:swapTo,swapany(){picker(swapTo)},
   dlsnooze(){ls.set('dlsnooze',Date.now()+7*864e5);render()},
@@ -1113,7 +1176,8 @@ const A={
   paste(){open(bar('Import from CSV')+'<p style="margin-block:12px">In the Claude version, open History, tap Copy as CSV, then paste it here.</p><textarea id="csv" aria-label="CSV text" rows="8"></textarea><div class="row" style="margin-top:12px"><button class="go" data-a="csvgo">Import</button></div>')},
   csvgo(){const l=importCsv($('csv').value);if(!l.length)return void($('csv').value='',$('csv').placeholder='No workouts found in that text. Copy it again and paste it here.');l.forEach(w=>save('w/'+w.id,w));fixNames();claimOld();dlg.close();render();toast(`${l.length} workout${l.length>1?'s':''} imported`)}
 };
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(!prefs.mute)audio();const v=b.dataset.v;A[b.dataset.a](b.dataset.a==='rest'?+v:v,+b.dataset.i,+b.dataset.j,b)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(!prefs.mute)audio();const v=b.dataset.v,a=b.dataset.a,n0=heard,was=dlg.open,q0=unclaimed().length;A[a](a==='rest'?+v:v,+b.dataset.i,+b.dataset.j,b);tapSnd(a,n0,was,q0,b)});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('svg [role=button]')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
 const plateFor=(t,v)=>{const p=main.querySelector(`[data-p="${t.dataset.i}"]`);if(p&&v)p.innerHTML=plates(v)};
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(t.id==='cmpr')return $('cmp').style.setProperty('--c',t.value+'%');

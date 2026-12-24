@@ -60,31 +60,85 @@ const chest=open=>{
 const LAND=[
 ['Copper Canyon','rock','Red cliffs, dusty boots and your first weights.'],['Bronze Foothills','tree','The path climbs through quiet hills.'],['Silver Lake','lake','Still water. You can see how far you have come.'],['Golden Dunes','dune','Every step in the sand takes strong legs.'],['Diamond Glacier','ice','Cold air, steady breathing, heavy bars.'],
 ['Amethyst Caves','crystal','The walls hum when you lift.'],['Emerald Jungle','tree','Thick, loud and alive. Few make it this far.'],['White Titanium Peaks','ice','Above the clouds, with only the strongest.'],['Obsidian Volcano','lava','The ground shakes. So does the bar.'],['The Bedrock Gate','gate','The bottom of the world, and the top rank.']];
-const LH=196;
-const px=y=>236+72*Math.sin(y/LH*Math.PI*1.25);
-function map(gems,xps,me,frac,emblem,hero,fmt){
-  const n=LAND.length,H=n*LH+30,Y=p=>H-34-p*LH,pos=me+Math.min(.93,frac),R=s=>{let x=s*7919%233280;return()=>(x=(x*9301+49297)%233280)/233280};
-  const prop={
-    rock:(x,y,s,c)=>poly(`${x-22*s},${y} ${x-16*s},${y-30*s} ${x},${y-38*s} ${x},${y}`,sh(c,.05),1.2)+poly(`${x},${y} ${x},${y-38*s} ${x+16*s},${y-26*s} ${x+22*s},${y}`,sh(c,-.3),1.2),
-    tree:(x,y,s,c)=>poly(`${x-3*s},${y} ${x-3*s},${y-10*s} ${x+3*s},${y-10*s} ${x+3*s},${y}`,'#4b3a30',1.2)+[0,14,27].map((d,i)=>poly(`${x-(18-i*4)*s},${y-(8+d)*s} ${x},${y-(34+d)*s} ${x},${y-(8+d)*s}`,sh(c,.02+i*.08),1.2)+poly(`${x+(18-i*4)*s},${y-(8+d)*s} ${x},${y-(34+d)*s} ${x},${y-(8+d)*s}`,sh(c,-.3+i*.06),1.2)).join(''),
-    lake:(x,y,s,c)=>`<ellipse cx="${x}" cy="${y-6}" rx="${34*s}" ry="${10*s}" fill="${sh(c,-.15)}" stroke="#0b0e10" stroke-width="1.2"/><path d="M${x-16*s} ${y-8}h${18*s}M${x-4*s} ${y-3}h${16*s}" stroke="${sh(c,.5)}" stroke-width="2"/>`,
-    dune:(x,y,s,c)=>`<path d="M${x-38*s} ${y}Q${x-8*s} ${y-30*s} ${x+4*s} ${y-22*s}Q${x+10*s} ${y-6*s} ${x+40*s} ${y}Z" fill="${sh(c,-.05)}" stroke="#0b0e10" stroke-width="1.2"/><path d="M${x+4*s} ${y-22*s}Q${x} ${y-8*s} ${x+8*s} ${y}H${x+40*s}Q${x+10*s} ${y-6*s} ${x+4*s} ${y-22*s}Z" fill="${sh(c,-.4)}"/>`,
-    ice:(x,y,s,c)=>poly(`${x-26*s},${y} ${x},${y-48*s} ${x},${y}`,sh(c,-.2),1.2)+poly(`${x},${y} ${x},${y-48*s} ${x+26*s},${y}`,sh(c,-.5),1.2)+poly(`${x-10*s},${y-30*s} ${x},${y-48*s} ${x+10*s},${y-30*s} ${x+3*s},${y-24*s} ${x-4*s},${y-31*s}`,'#f3f8fa',1.2),
-    crystal:(x,y,s,c)=>[[-11,26,-6],[9,30,5],[0,44,0]].map(([d,h,t])=>poly(`${x+(d-6)*s},${y} ${x+(d-6+t)*s},${y-h*.7*s} ${x+(d+t)*s},${y-h*s} ${x+d*s},${y}`,sh(c,.25),1.2)+poly(`${x+d*s},${y} ${x+(d+t)*s},${y-h*s} ${x+(d+6+t)*s},${y-h*.7*s} ${x+(d+6)*s},${y}`,sh(c,-.2),1.2)).join(''),
-    lava:(x,y,s,c)=>poly(`${x-32*s},${y} ${x-9*s},${y-42*s} ${x},${y-40*s} ${x},${y}`,sh(c,.05),1.2)+poly(`${x},${y} ${x},${y-40*s} ${x+9*s},${y-42*s} ${x+32*s},${y}`,sh(c,-.3),1.2)+`<path d="M${x-9*s} ${y-42*s}L${x} ${y-36*s}L${x+9*s} ${y-42*s}L${x+5*s} ${y-26*s}L${x} ${y-14*s}L${x-3*s} ${y-28*s}Z" fill="#ff7a33"/>`};
-  prop.gate=prop.rock;
-  let o=`<svg viewBox="0 0 360 ${H}" class="map" role="img" aria-label="Map of your journey. You are in ${LAND[me][0]}, land ${me+1} of ${n}.">`;
-  for(let k=n-1;k>=0;k--){const c=gems[k],y0=Y(k)+(k?0:40),y1=Y(k+1)-(k===n-1?20:0),r=R(k+3);
-    o+=`<path d="M0 ${y0+14}V${y1}${[0,1,2,3,4,5,6].map(i=>`L${i*60} ${y1+(i%2?-9:7)+r()*8}`).join('')}V${y0+14}Z" fill="${sh(c,(k>me?-.85:-.74)+(k%2)*.04)}"/>`;
-    const spots=[[34,.95],[92,.7],[150,.85],[330,.8],[120,1.1],[20,.75]];spots.forEach(([x,s],i)=>{const y=y0-22-i*27-r()*10;if(x<200&&y<y1+112)return;if(y<y1+42||Math.abs(px(H-34-y)-x)<52)return;o+=prop[LAND[k][1]](x+r()*10,y,s,sh(c,k>me?-.62:-.28))});
-  }
-  const pts=(a,b)=>{const l=[];for(let p=a;p<=b+.001;p+=.04)l.push(px((Math.min(p,b))*LH).toFixed(1)+','+Y(Math.min(p,b)).toFixed(1));return l.join(' ')};
-  o+=`<polyline points="${pts(0,n-.07)}" fill="none" stroke="#0b0e10" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><polyline points="${pts(0,n-.07)}" fill="none" stroke="#a3afb5" stroke-width="4" stroke-dasharray="2 11" stroke-linecap="round"/><polyline points="${pts(0,pos)}" fill="none" stroke="${gems[me]}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`;
-  for(let k=0;k<n;k++){const off=k>me,y=Y(k+1)+58;
-    o+=`<g opacity="${off?.8:1}"><text x="16" y="${y}" class="ln">${LAND[k][0]}</text><text x="16" y="${y+19}" class="ls">${k===me?'You are here':off?fmt(xps[k])+' XP':'Travelled'}</text></g>`;
-    o+=`<g transform="translate(${px(k*LH)-23} ${Y(k)-25})">${emblem(k).replace('<svg ','<svg width="46" height="46" ')}</g>`}
-  o+=`<g id="me" transform="translate(${px(pos*LH)-38} ${Y(pos)-78})">${hero.replace('<svg ','<svg width="76" height="90" ')}</g>`;
-  return o+'</svg>';
+const LH=270,NL=LAND.length,MH=NL*LH+60;
+/* three camps in each land, at a quarter, half and three quarters of the way to the next rank */
+const CAMP=[['Dusty Trailhead','Redstone Ledge','Echo Arch'],['Miller\'s Rest','Fox Hollow','Hilltop Watch'],['Reed Landing','Moonlit Pier','Mirror Shore'],['Oasis Wells','Sunken Pyramid','Scarab Ridge'],['Frostbite Hut','Blue Crevasse','Glacier Hall'],['Lantern Shaft','Singing Geode','Violet Deep'],['Vine Bridge','Moss Temple','Canopy Nest'],['Cloudline Bivouac','Windscar Pass','Summit Citadel'],['Cinder Post','Lava Crossing','Caldera Rim']];
+const mx=p=>240+58*Math.sin(p*Math.PI*1.25)+9*Math.sin(p*Math.PI*4.3),my=p=>MH-46-p*LH;
+const trail=(a,b)=>{const l=[];for(let p=a;;p+=.02){const q=Math.min(p,b);l.push(mx(q).toFixed(1)+','+my(q).toFixed(1));if(q>=b)break}return l.join(' ')};
+const rnd=s=>{let x=s*7919%233280;return()=>(x=(x*9301+49297)%233280)/233280};
+const T=(p,c,w=1.2)=>poly(p,c,w),E=(x,y,a,b,f,s='')=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" ${s}/>`;
+const at=(x,y,s,h)=>`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s})">${h}</g>`;
+/* small scenery, drawn with its foot at 0,0 */
+const PROP={
+  rock:c=>T('-20,0 -15,-24 0,-32 0,0',sh(c,.08))+T('0,0 0,-32 14,-22 20,0',sh(c,-.3)),
+  cactus:()=>T('-4,0 -4,-34 0,-38 4,-34 4,0','#4f7a4a')+T('-14,-14 -14,-26 -9,-26 -9,-18 -4,-18 -4,-13','#5d8c56')+T('4,-17 9,-17 9,-29 14,-29 14,-12 4,-12','#3f653c'),
+  tree:c=>T('-3,0 -3,-10 3,-10 3,0','#4b3a30')+[0,13,25].map((d,i)=>T(`${-17+i*4},${-8-d} 0,${-32-d} 0,${-8-d}`,sh(c,.04+i*.09))+T(`${17-i*4},${-8-d} 0,${-32-d} 0,${-8-d}`,sh(c,-.3+i*.06))).join(''),
+  bush:c=>T('-15,0 -17,-9 -8,-17 2,-15 0,0',sh(c,.05))+T('0,0 2,-15 11,-16 17,-7 14,0',sh(c,-.28)),
+  reed:c=>[-9,-3,3,8].map((x,i)=>`<path d="M${x} 0Q${x+1} -12 ${x+3} ${-20-i*3}" stroke="${sh(c,-.1)}" stroke-width="2" fill="none"/>`+E(x+3,-22-i*3,2,5,'#8b6a48')).join(''),
+  dune:c=>`<path d="M-36 0Q-8 -28 4 -20Q10 -6 38 0Z" fill="${sh(c,-.02)}"/><path d="M4 -20Q0 -8 8 0H38Q10 -6 4 -20Z" fill="${sh(c,-.4)}"/>`,
+  palm:()=>`<path d="M0 0Q5 -18 1 -36" stroke="#7a5a3a" stroke-width="4" fill="none"/>`+T('1,-36 -18,-40 -22,-28 -8,-33','#5f8c48')+T('1,-36 20,-42 25,-29 9,-33','#48703a')+T('1,-36 -6,-52 8,-52','#6fa055'),
+  ice:c=>T('-22,0 0,-46 0,0',sh(c,-.1))+T('0,0 0,-46 22,0',sh(c,-.45))+T('-9,-28 0,-46 9,-28 3,-22 -3,-29','#f3f8fa'),
+  shard:c=>T('-9,0 -12,-20 -5,-30 0,0',sh(c,.45))+T('0,0 -5,-30 8,-22 9,0',sh(c,-.1)),
+  crystal:c=>[[-11,26,-6],[9,30,5],[0,44,0]].map(([d,h,t])=>T(`${d-6},0 ${d-6+t},${-h*.7} ${d+t},${-h} ${d},0`,sh(c,.35))+T(`${d},0 ${d+t},${-h} ${d+6+t},${-h*.7} ${d+6},0`,sh(c,-.15))).join(''),
+  fern:c=>[-1,1].map(q=>[10,17,22].map((r,i)=>`<path d="M0 0Q${q*r*.5} ${-26+i*7} ${q*r} ${-15+i*7}" stroke="${sh(c,q<0?.15:-.2)}" stroke-width="3.500" fill="none" stroke-linecap="round"/>`).join('')).join(''),
+  lava:c=>T('-28,0 -8,-38 0,-36 0,0',sh(c,.08))+T('0,0 0,-36 8,-38 28,0',sh(c,-.3))+'<path d="M-8 -38L0 -33L8 -38L5 -23L0 -12L-3 -25Z" fill="#ff7a33"/>',
+  spike:c=>T('-10,0 -3,-34 0,0',sh(c,.2))+T('0,0 -3,-34 10,0',sh(c,-.3))};
+const SET=[['rock','cactus','rock'],['tree','bush','tree'],['reed','tree','bush'],['dune','palm','rock'],['ice','shard','ice'],['crystal','rock','crystal'],['tree','fern','bush'],['ice','rock','ice'],['lava','spike','rock'],['rock','spike','rock']];
+/* one landmark for each land, about 120 wide with its foot at 0,0 */
+const MARK=[
+  c=>T('-58,0 -54,-60 -30,-86 34,-90 56,-58 60,0 32,0 26,-44 4,-60 -20,-50 -28,0',sh(c,.1),2)+T('34,-90 56,-58 60,0 32,0 26,-44 14,-53',sh(c,-.25),2)+`<path d="M-55 -40L-26 -34M-50 -64L-14 -58M28 -40L58 -46M20 -72L46 -74" stroke="${sh(c,-.45)}" stroke-width="2.500" fill="none"/>`,
+  c=>E(0,0,56,9,sh(c,-.45))+T('-16,0 -11,-56 11,-56 16,0',sh(c,.35),2)+T('0,0 0,-56 11,-56 16,0',sh(c,.02),2)+T('-15,-54 0,-76 15,-54','#8a4b36',2)+T('-5,0 -5,-15 5,-15 5,0','#2a1d14')+`<g transform="translate(0 -56)"><g class="spin">${[0,90,180,270].map(a=>`<g transform="rotate(${a})">${T('-2,0 -2,-42 11,-42 11,-10 2,-6','#e9dcc0')}<path d="M2 -20H11M2 -31H11" stroke="#8a7a5c"/></g>`).join('')}</g><circle r="4" fill="#3a2a1c"/></g>`+at(42,0,.8,PROP.bush(c)),
+  c=>E(0,-16,62,20,'#2b5a74','stroke="#0b0e10" stroke-width="2"')+E(6,-20,44,11,'#3f7f9d')+'<path d="M-40 -14h22M8 -8h26M-8 -26h18" stroke="#bfe4f2" stroke-width="2" opacity=".7"/>'+`<g class="bob">${T('-18,-22 18,-22 12,-12 -12,-12','#7a4d2e',2)+T('0,-25 0,-60 -19,-27',sh(c,.6),2)+T('3,-25 3,-54 18,-27',sh(c,.2),2)}</g>`+at(-54,-2,1,PROP.reed('#7f9a62')),
+  c=>'<circle cx="30" cy="-78" r="14" fill="#fff0b0" opacity=".9"/><circle cx="30" cy="-78" r="22" fill="#ffe28a" opacity=".22"/>'+T('-62,0 -14,-72 -8,0',sh(c,.3),2)+T('-8,0 -14,-72 30,0',sh(c,-.3),2)+T('8,0 38,-44 42,0',sh(c,.15),2)+T('42,0 38,-44 66,0',sh(c,-.4),2)+T('-26,0 -26,-13 -18,-17 -14,-13 -14,0','#2a1d10')+'<path d="M-50 -18L-10 -20M-36 -40L-12 -42" stroke="#0b0e10" opacity=".3"/>',
+  c=>[[-42,52,11],[42,58,11],[-20,74,12],[21,80,12],[0,98,14]].map(([x,h,w])=>T(`${x-w},0 ${x-w},${-h*.62} ${x},${-h} ${x},0`,sh(c,.55),2)+T(`${x},0 ${x},${-h} ${x+w},${-h*.62} ${x+w},0`,sh(c,-.08),2)).join('')+T('-9,0 -9,-20 0,-30 9,-20 9,0','#173640')+E(0,-46,3,6,'#fff7c9'),
+  c=>T('-62,0 -52,-52 -20,-82 24,-84 54,-50 62,0',sh(c,-.45),2)+T('24,-84 54,-50 62,0 30,0 20,-40',sh(c,-.6),2)+T('-34,0 -28,-36 -4,-54 20,-38 28,0','#0d0714',2)+E(0,-8,24,20,c,'opacity=".35" class="glow"')+at(-15,0,.7,PROP.crystal(c))+at(14,0,.9,PROP.crystal(sh(c,.2)))+at(-52,0,.6,PROP.crystal(c)),
+  c=>[[58,0,20],[45,20,20],[32,40,20],[19,60,17]].map(([w,y,h],i)=>T(`${-w},${-y} ${-w+5},${-y-h} 0,${-y-h} 0,${-y}`,sh('#8b8f74',.12-i*.02),2)+T(`0,${-y} 0,${-y-h} ${w-5},${-y-h} ${w},${-y}`,sh('#8b8f74',-.28),2)).join('')+T('-9,0 -9,-62 9,-62 9,0',sh('#8b8f74',.3),2)+'<path d="M-9 -12H9M-9 -24H9M-9 -36H9M-9 -48H9" stroke="#0b0e10" opacity=".45"/>'+T('-7,-62 -7,-75 7,-75 7,-62','#12170f')+`<path d="M-44 -20q3 12 -2 20M36 -40q-4 13 2 22M-24 -60q4 10 0 18" stroke="${sh(c,.1)}" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+  c=>T('-64,0 -30,-58 -22,-52 0,-92 0,0',sh(c,-.22),2)+T('0,0 0,-92 26,-50 34,-56 64,0',sh(c,-.5),2)+T('-17,-62 0,-92 14,-69 6,-60 0,-67 -8,-57','#fff',1.6)+T('-9,-88 -9,-108 9,-108 9,-88',sh(c,-.1),2)+T('-12,-106 0,-122 12,-106',sh('#4f7fa8',.1),2)+`<path d="M0 -122V-138" stroke="#e9eef0" stroke-width="2"/><g class="flag">${T('0,-138 18,-133 0,-127','#d64f4f')}</g>`+`<g class="cloud" opacity=".85">${E(-32,-34,25,8,'#f3f8fa')+E(-18,-40,16,9,'#fff')}</g>`,
+  c=>E(0,-94,22,12,'#5b5560','opacity=".55" class="smoke"')+T('-64,0 -20,-82 -8,-76 0,-79 0,0',sh(c,.12),2)+T('0,0 0,-79 9,-75 20,-82 64,0',sh(c,-.3),2)+'<path class="glow" d="M-20 -82L-8 -76L0 -79L9 -75L20 -82L14 -58L20 -34L8 -20L10 0H-4L-2 -26L-12 -44L-9 -62Z" fill="#ff7a33"/><path d="M-6 -72L6 -72L6 -50L10 -34L3 -14L2 -34L-4 -48Z" fill="#ffd34d"/>',
+  c=>E(0,-40,30,42,'#ff8150','opacity=".35" class="glow"')+T('-24,0 -24,-66 0,-78 24,-66 24,0','#2a0f08',2)+E(0,-34,14,28,'#ffb07a','class="glow"')+[-1,1].map(q=>T(`${q*50},0 ${q*46},-84 ${q*24},-84 ${q*22},0`,sh(c,q<0?.18:-.2),2)+T(`${q*54},-80 ${q*54},-94 ${q*20},-94 ${q*20},-80`,sh(c,q<0?.35:-.05),2)).join('')+T('-60,-94 -46,-112 46,-112 60,-94',sh(c,.12),2)+T('0,-108 9,-100 0,-90 -9,-100','#ff8150',1.6)];
+/* what drifts through the air: movement, colour, how many */
+const AIR=[['side','#e8b48a',7],['up','#ffe28a',7],['tw','#d8f0ff',8],['side','#ffdf8a',10],['down','#f3fbff',12],['tw','#d9a8ff',10],['tw','#c8ff9a',10],['down','#ffffff',14],['up','#ff8a45',13],['up','#ffb07a',10]];
+const air=(k,x0,x1,y0,y1,r)=>{const[t,c,n]=AIR[k];return[...Array(n)].map(()=>`<circle class="mo ${t}" cx="${(x0+r()*(x1-x0)).toFixed(0)}" cy="${(y0+r()*(y1-y0)).toFixed(0)}" r="${(1.1+r()*1.6).toFixed(1)}" fill="${c}" style="--t:${(4+r()*5).toFixed(1)}s;--d:-${(r()*9).toFixed(1)}s"/>`).join('')};
+const ridge=(y,h,r,step=40)=>{let o='';for(let x=0;x<=360;x+=step)o+=`L${x} ${(y+(r()-.5)*h).toFixed(1)}`;return o};
+const grad=(id,a,b)=>`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+/* the big picture at the top of a land's page */
+function scene(k,c,off){
+  const r=rnd(k+21),q=off?sh(c,-.45):c;
+  return`<svg viewBox="0 0 360 170" class="scene" aria-hidden="true"><defs>${grad('sc',sh(q,-.35),sh(q,-.75))}</defs><rect width="360" height="170" fill="url(#sc)"/><path d="M0 170${ridge(86,34,r,30)}V170Z" fill="${sh(q,-.6)}"/><path d="M0 170${ridge(118,18,r,45)}V170Z" fill="${sh(q,-.7)}"/>${at(180,152,1.12,MARK[k](q))}${[[34,158,1.1],[84,150,.8],[286,150,.85],[330,160,1.15]].map(([x,y,s],i)=>at(x,y,s,PROP[SET[k][i%3]](sh(q,-.15)))).join('')}<path d="M0 170${ridge(162,6,r,60)}V170Z" fill="${sh(q,-.82)}"/>${off?'':air(k,10,350,10,150,r)}</svg>`;
 }
-return{SKIN,CAPE,FRAME,PET,LAND,cape,frame,pet,chest,map};
+/* o: gems, xps, me, pos (rank + part of the way), emblem(k), hero, pet, boss {svg,name,p}, camps [{p,on}], next [line, line], fmt */
+function map(o){
+  const{gems,me,pos}=o,n=NL,C=k=>k>me?sh(gems[k],-.5):gems[k];
+  let s=`<svg viewBox="0 0 360 ${MH}" class="map" id="map" role="group" aria-label="Map of your journey. You are in ${LAND[me][0]}, land ${me+1} of ${n}."><defs>${gems.map((g,k)=>grad('mg'+k,sh(g,k>me?-.76:-.6),sh(g,k>me?-.88:-.8))).join('')}</defs>`;
+  for(let k=n-1;k>=0;k--){
+    const y0=k?my(k):MH,y1=k===n-1?0:my(k+1),r=rnd(k+3),off=k>me,c=C(k),g=gems[k];
+    s+=`<path d="M0 ${y0+16}V${y1}${k===n-1?'H360':ridge(y1,16,r)}V${y0+16}Z" fill="url(#mg${k})"/>`;
+    [.36,.6,.82].forEach((f,i)=>s+=`<path d="M0 ${y0+16}V${y1+LH*f}${ridge(y1+LH*f,20-i*4,r,i%2?45:36)}V${y0+16}Z" fill="${i%2?'#000':sh(g,.1)}" opacity="${i%2?.13:off?.05:.09}"/>`);
+    /* scenery, back to front, clear of the path, the name, the landmark and the boss */
+    const mk=y0-68;for(let y=y1+34;y<y0-4;y+=27)for(const x0 of[18,62,108,150,196,284,338]){
+      const x=x0+(r()-.5)*24,yy=y+(r()-.5)*14,z=.5+.42*(y-y1)/LH+r()*.12,p=(MH-46-yy)/LH;
+      if(r()<.24||Math.abs(mx(p)-x)<27+17*z||Math.abs(mx(p+.06)-x)<25+17*z)continue;if(x<212&&yy-44*z<y1+92)continue;if(x<152&&yy>mk-112&&yy<mk+26)continue;
+      if(o.boss&&Math.abs(yy-my(o.boss.p))<74&&Math.abs(x-bossX(o.boss.p))<62)continue;
+      s+=at(x,yy,+z.toFixed(2),PROP[SET[k][Math.floor(r()*3)]](sh(c,-.22)))}
+    s+=at(76,mk,k===7?.8:.98,MARK[k](c));
+  }
+  s+=`<polyline points="${trail(0,n-.06)}" class="r1"/><polyline points="${trail(0,n-.06)}" class="r2"/><polyline points="${trail(0,n-.06)}" class="r3"/><polyline id="walked" points="${trail(0,pos)}" class="r4"/>`;
+  o.camps.forEach(c=>{const x=mx(c.p),y=my(c.p),d=x>240?-1:1,on=c.on;
+    s+=`<g class="cmpg ${on?'on':''}">${at(x+d*30,y+9,.8,E(0,1,17,4,'#0b0e10','opacity=".5"')+T('-15,0 0,-24 3,0',on?'#e9dcc0':'#4a555b')+T('3,0 0,-24 15,0',on?'#a8926a':'#333d43')+T('-4,0 0,-13 3,0','#14181b'))}<circle cx="${x}" cy="${y}" r="10" class="cr"/>${on?`<path class="fire" style="transform-origin:${x}px ${y+6}px" d="M${x} ${y-8}Q${x+7} ${y-1} ${x+4} ${y+5}Q${x} ${y+8} ${x-4} ${y+5}Q${x-7} ${y} ${x} ${y-8}Z"/>`:`<circle cx="${x}" cy="${y}" r="3" fill="#8b979d"/>`}</g>`});
+  for(let k=0;k<n;k++){
+    const off=k>me,y1=k===n-1?-6:my(k+1),y0=k?my(k):MH;
+    if(off)s+=`<g class="${k===me+1?'fog':''}">${[[70,.75,120,30],[290,.5,110,26],[150,.28,130,24]].map(([x,f,a,b])=>E(x,y0-LH*f,a,b,sh(gems[k],-.35),'opacity=".16"')).join('')}</g>`;
+    if(Math.abs(k-me)<2)s+=air(k,8,352,y1+20,y0-10,rnd(k+50));
+    const w=LAND[k][0].split(' '),two=LAND[k][0].length>16,l=two?[w.slice(0,-1).join(' '),w.at(-1)]:[LAND[k][0]],y=y1+44;
+    s+=l.map((t,i)=>`<text x="16" y="${y+i*22}" class="ln ${off?'off':''}">${t}</text>`).join('')+`<text x="16" y="${y+l.length*22-3}" class="ls">${k===me?'You are here':off?o.fmt(o.xps[k])+' XP to enter':'Explored'}</text>`;
+    s+=`<g transform="translate(${(mx(k)-25).toFixed(1)} ${my(k)-27})"><circle cx="25" cy="27" r="28" fill="#0b0e10" opacity=".45"/><g ${off?'opacity=".75"':''}>${o.emblem(k).replace('<svg ','<svg width="50" height="54" ')}</g></g>`;
+    s+=`<rect x="0" y="${y1}" width="360" height="${y0-y1}" fill="transparent" data-a="land" data-v="${k}" role="button" tabindex="0" aria-label="${LAND[k][0]}, ${k===me?'you are here':off?'not reached yet':'explored'}"/>`;
+  }
+  if(o.boss){const x=bossX(o.boss.p),y=my(o.boss.p);s+=`<g data-a="bossgo" role="button" tabindex="0" aria-label="Boss: ${o.boss.name}" class="mb"><rect x="${x-44}" y="${y-62}" width="88" height="88" fill="transparent"/><g class="idle">${o.boss.svg.replace('<svg ',`<svg x="${x-36}" y="${y-60}" width="72" height="62" `)}</g><text x="${x}" y="${y+16}" text-anchor="middle" class="bn">${o.boss.name}</text></g>`}
+  const[x,y]=[mx(pos),my(pos)];
+  s+=`<g id="me" transform="translate(${x} ${y})" pointer-events="none"><circle r="17" class="ping"/><g transform="translate(-32 -72)">${o.hero.replace('<svg ','<svg width="64" height="76" ')}</g>${o.pet?`<g transform="translate(16 -27)" class="mpet">${o.pet.replace('<svg ','<svg width="30" height="30" ')}</g>`:''}${o.next?`<g transform="translate(${Math.min(0,266-x).toFixed(1)} 12)"><rect x="-86" y="0" width="172" height="42" rx="8" class="bub"/><text y="18" text-anchor="middle" class="b1">${o.next[0]}</text><text y="34" text-anchor="middle" class="b2">${o.next[1]}</text></g>`:''}</g>`;
+  return s+'</svg>';
+}
+const bossX=p=>mx(p)+(mx(p)>240?-66:66);
+return{SKIN,CAPE,FRAME,PET,LAND,CAMP,cape,frame,pet,chest,map,scene,trail,spot:p=>[mx(p),my(p)],MH};
 })();
