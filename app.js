@@ -61,12 +61,14 @@ const BOSS=[['Rust Golem','#b4623a'],['Frost Titan','#6fb6d6'],['Moss Colossus',
 const monthNo=t=>{const d=new Date(t);return d.getFullYear()*12+d.getMonth()};
 /* a boss has a little more health than you moved the month before, within limits */
 const bossHp=(mo,n)=>Math.round(Math.min(200000,Math.max(40000,(mo[n-1]||0)*1.05))/1000)*1000;
-function derive(){
-  if(D)return D;
+/* until: work it out as things stood then, for a recap */
+function derive(until){
+  if(D&&!until)return D;
   const all=blankM(),wk={},dy={},mo={},items={},xpOf={},pb={},prOf={};let run=0,lastW=null;
   const give=(key,label,xp,w)=>{if(!items[key]){items[key]={key,label,xp};if(w)xpOf[w.id]=(xpOf[w.id]||0)+xp;const c={d:'quests',q:'quests',m:'boss',g:'goals'}[key[0]];if(c)all[c]++}};
   const skills=w=>ACH.forEach(q=>{if((!q.p||items['a'+q.p])&&q.v(all)>=q.g)give('a'+q.id,'Skill unlocked: '+q.n,q.xp,w)});
   for(const w of hist().reverse()){
+    if(until&&w.start>=until)break;
     const prs=[];for(const e of w.ex){const b=best(e,'kg'===prefs.unit?'kg':prefs.unit);if(pb[e.n]&&beats(b,pb[e.n]))prs.push(e.n);if(!pb[e.n]||beats(b,pb[e.n]))pb[e.n]=b}
     prOf[w.id]=prs;const wn=weekNo(w.start),dn=dayNo(w.start),m=wk[wn]??=blankM(),d=dy[dn]??=blankM();
     add(all,w,prs.length);add(m,w,prs.length);add(d,w,prs.length);
@@ -81,10 +83,11 @@ function derive(){
     for(const[id,g]of Object.entries(G))if(w.end>=g.made&&w.ex.some(e=>e.n===g.n&&e.sets.some(s=>kg(s.w,w.unit)>=g.kg-.3)))give('g'+id,`Goal reached: ${g.n}`,GOAL_XP,w);
     skills(w);
   }
-  for(const d in H)if(waterDone(d)){all.water++;give('h'+d,'Daily quest: Drink your water',WATER_XP)}
+  for(const d in H)if((!until||d<ymd(until))&&waterDone(d)){all.water++;give('h'+d,'Daily quest: Drink your water',WATER_XP)}
   if(all.w)skills();
   const xp=Object.values(items).reduce((a,i)=>a+i.xp,0);
-  return D={all,wk,dy,mo,items,xpOf,prOf,xp,now:lastW!=null&&lastW>=weekNo(Date.now())-1?run:0};
+  const loot=new Set(Object.keys(items).filter(k=>/^m\d/.test(k)).map(k=>k.slice(1)%12));
+  const o={all,wk,dy,mo,items,xpOf,prOf,xp,loot,now:lastW!=null&&lastW>=weekNo(Date.now())-1?run:0};return until?o:D=o;
 }
 const qt=(q,g)=>q.t.replace('{}',mass(g));
 const rankOf=xp=>RANKS.findLastIndex(r=>xp>=r.xp);
@@ -100,13 +103,36 @@ function golem(i,hp){
   +(hp<.66?`<path d="M66 70L78 84L72 98L82 112M134 62L124 76L132 90" fill="none" stroke="${eye}" stroke-width="2.6"/>`:'')+(hp<.33?`<path d="M30 58L42 68L36 78M150 128L140 140M104 24L98 36L106 44M120 98L128 110L122 124" fill="none" stroke="${eye}" stroke-width="2.6"/>`:'')+'</svg>';
 }
 /* your fighter: one more piece of armour at each rank, all of it in that rank's metal */
+/* loot: each boss drops its own weapon and a colour theme. prefs keep boss number + 1 */
+const LOOT=[['Rust Cleaver','Rust'],['Frost Mace','Frost'],['Mossheart','Moss'],['Storm Axe','Storm'],['Ember Mace','Ember'],['Bone Shard','Bone'],['Tide Axe','Tide'],['Sandstar','Sand'],['Nightshard','Shadow'],['Iron Axe','Iron'],['Bloodstar','Blood'],['Winterheart','Winter']];
+const has=n=>!!n&&derive().loot.has(n-1);
+function themeCol(i){                                        // lighten until it reads well on the dark background
+  const c=BOSS[i][1],lum=h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,k)=>a+v*[.2126,.7152,.0722][k],0);
+  let k=0,h=c;while(lum(h)<.32&&k<.9)h=mix(c,255,k+=.05);return h;
+}
+const accent=()=>has(prefs.theme)?themeCol(prefs.theme-1):RANKS[rankOf(derive().xp)].accent;
+function weapon(i){
+  const c=BOSS[i][1],sh=l=>l>0?mix(c,255,l):mix(c,0,-l),P=(p,f)=>`<polygon points="${p}" fill="${f}" stroke="#0b0e10" stroke-width="2" stroke-linejoin="round"/>`,two=(p,a,b)=>P(p,sh(a))+P(p.split(' ').map(q=>{const[x,y]=q.split(',');return(280-x)+','+y}).join(' '),sh(b));
+  const star=(R,q)=>[...Array(16)].map((_,k)=>{const a=k*Math.PI/8,d=k%2?q:R;return(140+d*Math.sin(a)).toFixed(1)+','+(42-d*Math.cos(a)).toFixed(1)}).join(' ');
+  return`<circle cx="140" cy="42" r="42" fill="${c}" opacity=".2"/>`+P('136,50 144,50 144,214 136,214','#4b3a30')+P('134,196 146,196 146,216 134,216',sh(-.2))+[
+    ()=>two('137,30 122,16 109,27 105,48 114,68 137,57',.35,-.15)+two('116,30 109,40 110,56 116,62',.65,.2)+P('133,30 140,8 147,30 147,60 133,60',sh(.1)),
+    ()=>P(star(34,20),sh(-.15))+P(star(19,15),sh(.35))+P('140,32 148,42 140,52 132,42',sh(.75)),
+    ()=>two('130,64 110,50 106,24 126,36',.15,-.3)+P('140,4 140,68 130,64 125,30',sh(.5))+P('140,4 140,68 150,64 155,30',sh(-.05))][i%3]();
+}
+const gearPic=i=>`<svg viewBox="94 -2 92 92" aria-hidden="true">${weapon(i)}</svg>`;
+const mName=(i,l='long')=>new Date(2026,i,1).toLocaleDateString('en-US',{month:l});
+const lootRow=i=>{const got=has(i+1),w=prefs.wpn===i+1,t=prefs.theme===i+1,now=new Date().getMonth()===i;return`<div class="loot ${got?'':'off'}" data-loot="${i}">${gearPic(i)}<div><b>${LOOT[i][0]}</b><span class="dim"><i style="background:${themeCol(i)}"></i>${LOOT[i][1]} colours</span>${got?`<span class="row"><button data-a="wield" data-v="${i+1}" aria-pressed="${w}">${w?'Equipped':'Equip'}</button><button data-a="theme" data-v="${i+1}" aria-pressed="${t}">${t?'Colours on':'Use colours'}</button></span>`:`<span class="dim">${now?'Beat':'Dropped by'} ${BOSS[i][0]}${now?' this month':' in '+mName(i)}</span>`}</div></div>`};
+function vLoot(){
+  const d=derive(),cur=new Date().getMonth(),l=[...Array(12)].map((_,k)=>(cur+k)%12),mine=l.filter(i=>d.loot.has(i)),rest_=l.filter(i=>!d.loot.has(i));
+  return`<section><h2>Your loot</h2><p class="dim" style="margin-bottom:12px">Every monthly boss drops a weapon for your fighter and a colour theme for the app. Bosses come back each year, so you can catch one you miss.</p>${mine.length?`<div class="grid">${mine.map(lootRow).join('')}</div>`:`<div class="card"><p>Nothing yet. Beat the ${BOSS[cur][0]} this month for your first drop.</p></div>`}</section>${rest_.length?`<section><h2>Still to win</h2><div class="grid">${rest_.map(lootRow).join('')}</div></section>`:''}`;
+}
 function fighter(i){
   const g=RANKS[i].gem,ac=RANKS[i].accent,cl='#46525b',le='#6f4d35',sh=(c,l)=>l>0?mix(c,255,l):mix(c,0,-l),P=(p,f,s='')=>`<polygon points="${p}" fill="${f}" stroke="#0b0e10" stroke-width="2" stroke-linejoin="round" ${s}/>`,flip=p=>p.split(' ').map(q=>{const[x,y]=q.split(',');return(200-x)+','+y}).join(' '),both=(p,c,a=.18,b=-.2)=>P(p,sh(c,a))+P(flip(p),sh(c,b));
   let s='<svg viewBox="0 0 200 236" class="hero-f" aria-hidden="true"><ellipse cx="100" cy="228" rx="62" ry="6" fill="#0b0e10"/>';
   if(i>8)s+=`<circle cx="100" cy="112" r="96" fill="${ac}" opacity=".13"/><circle cx="100" cy="112" r="74" fill="${ac}" opacity=".13"/>`;
   if(i>7)s+=both('66,92 8,30 24,74 2,84 26,102 12,124 60,122',g,.3,.05)+both('66,92 24,74 26,102',g,.5,.2);
   if(i>4)s+=both('74,80 54,150 44,216 72,210 100,220 100,80',g,-.35,-.55);
-  s+=`<g transform="rotate(15 140 145)">${P('136,56 144,56 144,214 136,214',le)}${P('134,196 146,196 146,216 134,216',sh(g,-.2))}${P('114,44 166,44 166,54 114,54',sh('#9aa6ad',-.1))}${P('117,24 127,24 127,74 117,74',sh(g,.25))}${P('128,30 136,30 136,68 128,68',g)}${P('153,24 163,24 163,74 153,74',sh(g,-.25))}${P('144,30 152,30 152,68 144,68',sh(g,-.1))}</g>`;
+  s+=`<g transform="rotate(15 140 145)">${has(prefs.wpn)?weapon(prefs.wpn-1):`${P('136,56 144,56 144,214 136,214',le)}${P('134,196 146,196 146,216 134,216',sh(g,-.2))}${P('114,44 166,44 166,54 114,54',sh('#9aa6ad',-.1))}${P('117,24 127,24 127,74 117,74',sh(g,.25))}${P('128,30 136,30 136,68 128,68',g)}${P('153,24 163,24 163,74 153,74',sh(g,-.25))}${P('144,30 152,30 152,68 144,68',sh(g,-.1))}`}</g>`;
   s+=both('77,140 99,140 97,184 79,184',cl,-.1,-.3)+both('79,182 97,182 95,216 81,216',i>3?g:le,.12,-.2)+both('80,212 96,212 97,228 68,228 71,220',i>3?g:le,-.1,-.35);
   if(i>3)s+=both('76,176 98,176 94,194 82,194',g,.4,.05);
   s+=both('70,78 100,74 100,142 78,142 72,112',cl,.05,-.15);
@@ -134,7 +160,7 @@ function wardrobe(v){
 const bossNow=()=>{const d=derive(),n=monthNo(Date.now()),hp=bossHp(d.mo,n),dmg=d.mo[n]||0;return{i:n%12,hp,dmg,left:Math.max(0,hp-dmg),dead:!!d.items['m'+n],name:BOSS[n%12][0]}};
 const bossRow=()=>{const b=bossNow();return`<div class="q ${b.dead?'ok':''}"><b>Boss: ${b.name}</b><b>${b.dead?'Beaten':'+'+BOSS_XP+' XP'}</b><span class="bar"><i style="width:${b.dead?0:b.left/b.hp*100}%"></i></span><span class="dim">${b.dead?'A new boss arrives next month':mass(b.left)+' of health left'}</span></div>`};
 const bossCard=()=>{const b=bossNow(),n=new Date(),days=new Date(n.getFullYear(),n.getMonth()+1,1)-new Date(n.getFullYear(),n.getMonth(),n.getDate()),d=Math.round(days/864e5),kills=Object.keys(derive().items).filter(k=>/^m\d/.test(k)).length;
-  return`<section><h2>${n.toLocaleDateString('en-US',{month:'long'})} boss</h2><div class="card">${arena(b.dead?0:b.left/b.hp,b.i)}<div><h3>${b.name}</h3><p style="margin-block:6px">${b.dead?`Beaten. You earned ${BOSS_XP} XP.`:'Every kg you move does 1 damage.'}</p><span class="bar"><i style="width:${b.dead?0:b.left/b.hp*100}%"></i></span><p class="dim" style="margin-top:6px">${b.dead?`${mass(b.dmg)} of damage this month.`:`${mass(b.left)} of ${mass(b.hp)} health left, ${d} day${d===1?'':'s'} to go. Worth ${BOSS_XP} XP.`}${kills?` Bosses beaten: ${kills}.`:''}</p></div></div></section>`};
+  return`<section><h2>${n.toLocaleDateString('en-US',{month:'long'})} boss</h2><div class="card">${arena(b.dead?0:b.left/b.hp,b.i)}<div><h3>${b.name}</h3><p style="margin-block:6px">${b.dead?`Beaten. You earned ${BOSS_XP} XP.`:'Every kg you move does 1 damage.'}</p><span class="bar"><i style="width:${b.dead?0:b.left/b.hp*100}%"></i></span><p class="dim" style="margin-top:6px">${b.dead?`${mass(b.dmg)} of damage this month.`:`${mass(b.left)} of ${mass(b.hp)} health left, ${d} day${d===1?'':'s'} to go. Worth ${BOSS_XP} XP${has(b.i+1)?'':`, and it drops the ${LOOT[b.i][0]}`}.`}${kills?` Bosses beaten: ${kills}.`:''}</p></div></div></section>`};
 
 /* goals: lift a chosen weight, for at least one rep */
 const goalFor=n=>Object.entries(G).find(([id,g])=>g.n===n&&!derive().items['g'+id]);
@@ -223,7 +249,7 @@ const I={train:'<path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/>',quests:'<path 
 $('nav').innerHTML=`<div id="rest" hidden><i id="restp"></i><div class="in"><b id="restt"></b><span class="sp">Rest</span><button data-a="rest" data-v="-15">−15</button><button data-a="rest" data-v="15">+15</button><button data-a="rest" data-v="0">Skip</button></div></div><div class="in tabs">${Object.keys(I).map(k=>`<button data-a="tab" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div>`;
 const pct=(a,b)=>Math.min(100,Math.max(0,a/b*100));
 function head(){
-  const d=derive(),i=rankOf(d.xp),r=RANKS[i],nx=RANKS[i+1],p=nx?pct(d.xp-r.xp,nx.xp-r.xp):100;document.documentElement.style.setProperty('--a',r.accent);
+  const d=derive(),i=rankOf(d.xp),r=RANKS[i],nx=RANKS[i+1],p=nx?pct(d.xp-r.xp,nx.xp-r.xp):100;document.documentElement.style.setProperty('--a',accent());
   const gear='<button class="gear" data-a="settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:middle"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button>';
   if(act.w&&tab==='train'){$('top').innerHTML=`<div class="mini">${emblem(i)}<div class="sp"><h1>${esc(act.w.name)}</h1><p class="dim" id="sub"></p></div>${gear}</div>`;return sub()}
   $('top').innerHTML=tab==='train'?`<div class="hero"><button class="fb" data-a="fighter" aria-label="Your fighter">${fighter(i)}</button><div><p>Level ${i+1}</p><h1>${r.n}</h1>${d.items['a'+prefs.title]?`<p><b>${ACH.find(q=>q.id===prefs.title).n}</b></p>`:''}<p class="dim" style="margin-block:6px">${nx?`${fmt(d.xp)} of ${fmt(nx.xp)} XP to ${nx.n}`:fmt(d.xp)+' XP. Top rank.'}</p><span class="bar"><i style="width:${p}%"></i></span></div>${gear}<div class="road">${RANKS.map((x,k)=>`<span class="${k===i?'now':k>i?'off':''}" title="${x.n}: ${fmt(x.xp)} XP">${emblem(k)}</span>`).join('')}</div></div>`
@@ -248,7 +274,7 @@ function nudge(){
 }
 function vStart(){
   const h=hist(),last=r=>h.find(w=>w.rid===r.id)?.start,wd=new Date().toLocaleDateString('en-US',{weekday:'long'}).toLowerCase(),rs=routines(),today=rs.find(r=>r.name.trim().toLowerCase()===wd),list=today?[today,...rs.filter(r=>r!==today)]:rs;
-  return nudge()+`<section><h2>Today's quests</h2><div class="card">${dailyQ(true)}</div></section>
+  return recapNudge()+nudge()+`<section><h2>Today's quests</h2><div class="card">${dailyQ(true)}</div></section>
   <section><h2>Pick a workout</h2><div class="grid">${list.map(r=>`<div class="card"><div class="row"><h3 class="sp">${esc(r.name)}</h3>${r===today?'<b class="acc">Today</b>':''}</div><div class="strip">${r.ex.slice(0,5).map(e=>fig(e.n)).join('')}</div><p class="dim">${r.ex.map(e=>esc(e.n)).join(', ')}</p><p class="dim">${last(r)?'Last done '+day(last(r)):'Not done yet'}</p><div class="row" style="margin-top:auto"><button class="go sp" data-a="start" data-v="${esc(r.id)}">Start</button><button data-a="redit" data-v="${esc(r.id)}">Edit</button></div></div>`).join('')}</div></section>
   <div class="row"><button data-a="start" data-v="">Start empty workout</button><button data-a="redit" data-v="">New routine</button></div>`;
 }
@@ -281,8 +307,8 @@ function skill(id){
   open(bar(q.n)+`<p style="margin-block:14px 10px">${qt(q,q.g)}.</p><span class="bar"><i style="width:${ok?100:pct(v,q.g)}%"></i></span><p class="dim" style="margin-block:8px 14px">${ok?`Unlocked. It earned you ${q.xp} XP.`:`${f(v)} of ${f(q.g)}${q.kg?' '+prefs.unit:''}. Worth ${q.xp} XP.${op?'':` Unlock ${p.n} first.`}`}</p>${ok?`<button class="go w" data-a="wear" data-v="${id}">${prefs.title===id?'Stop wearing this title':'Wear as my title'}</button>`:''}`);
 }
 function vQuests(){
-  const seg=`<div class="seg" style="margin-bottom:20px">${[['quests','Quests'],['tree','Skill tree']].map(([k,l])=>`<button class="sp" data-a="qv" data-v="${k}" aria-pressed="${qv===k}">${l}</button>`).join('')}</div>`;
-  if(qv==='tree')return seg+vTree();
+  const seg=`<div class="seg" style="margin-bottom:20px">${[['quests','Quests'],['tree','Skill tree'],['loot','Loot']].map(([k,l])=>`<button class="sp" data-a="qv" data-v="${k}" aria-pressed="${qv===k}">${l}</button>`).join('')}</div>`;
+  if(qv==='tree')return seg+vTree();if(qv==='loot')return seg+vLoot();
   const d=derive(),t=Date.now(),n=weekNo(t),left=7-(new Date().getDay()+6)%7,m=d.wk[n]||blankM();
   return seg+`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));align-items:start"><section><h2>Today</h2><div class="card">${dailyQ()}</div></section>
   <section><h2>This week</h2><div class="card" style="gap:0">${weekly(t).map((q,i)=>quest(q,m,q.g(d.wk[n-1]),'q'+n+'-'+i)).join('')}<p class="dim">New quests ${left===1?'tomorrow':`in ${left} days`}.</p></div></section></div>
@@ -309,6 +335,50 @@ function past(){
   return`<section><h2>Since you started training</h2><div class="nums"><p class="lead"><b>${near(out(p.vol+a.vol))} ${prefs.unit}</b>Estimated total weight moved</p><p><b>${near(p.w+a.w)}</b>Workouts</p><p><b>${near(p.sets+a.sets)}</b>Sets</p><p><b>${near(p.reps+a.reps)}</b>Reps</p><p><b>${near(out(p.vol/(p.mo*52.18/12)))}</b>Average ${prefs.unit} a week</p></div>
   <p class="dim" style="margin-top:12px">An estimate for ${span(p.mo)} before the app, plus what you've logged. It repeats your first logged week with weights climbing from ${p.st}% to 100% of today's, and counts ${p.con}% of weeks as trained. It doesn't add XP.</p><details><summary>Adjust the estimate</summary>${form}</details></section>`;
 }
+/* monthly recap: a picture to share, drawn on the phone. It never includes bodyweight or anything from Food */
+const recapMonths=()=>[...new Set(hist().map(w=>monthNo(w.start)))].sort((a,b)=>b-a);
+function recapData(n){
+  const s=new Date(Math.floor(n/12),n%12,1),e=new Date(Math.floor(n/12),n%12+1,1),live=n===monthNo(Date.now()),d=live?derive():derive(+e),m=blankM(),ws=hist().filter(w=>monthNo(w.start)===n),tops={},pr=new Set();
+  ws.forEach(w=>{add(m,w,d.prOf[w.id].length);d.prOf[w.id].forEach(x=>pr.add(x));w.ex.forEach(x=>{if(info(x.n).s)return;const b=best(x,prefs.unit);if(!tops[x.n]||b.v>tops[x.n].v)tops[x.n]=b})});
+  const was=d.mo[n-1]||0,g=Object.entries(m.groups).filter(x=>x[0]!=='Other').sort((a,b)=>b[1]-a[1])[0]?.[0];
+  return{n,m,live,title:s.toLocaleDateString('en-US',{month:'long'}),year:s.getFullYear(),rank:rankOf(d.xp),dead:!!d.items['m'+n],hp:bossHp(d.mo,n),g,
+    change:!live&&was?Math.round((d.mo[n]/was-1)*100):null,lifts:Object.entries(tops).filter(x=>x[1].v>0).sort((a,b)=>pr.has(b[0])-pr.has(a[0])||b[1].v-a[1].v).slice(0,3).map(([k,b])=>({n:k,t:`${fmt(b.w)} ${prefs.unit} × ${b.r}`,pr:pr.has(k)}))};
+}
+const svgImg=(s,w,h)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src='data:image/svg+xml,'+encodeURIComponent(s.replace('<svg ',`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" `))});
+async function drawRecap(x){
+  const c=document.createElement('canvas'),A=accent(),L=70,R=1010;c.width=1080;c.height=1350;const g=c.getContext('2d');
+  await Promise.all(['700 80px "Barlow Condensed"','600 80px "Barlow Condensed"','500 30px Barlow','600 30px Barlow'].map(f=>document.fonts.load(f)));
+  const [F_,E_,B_]=await Promise.all([svgImg(fighter(x.rank),600,708),svgImg(emblem(x.rank),240,240),svgImg(golem(x.n%12,x.dead?0:Math.max(0,1-x.m.vol/x.hp)),400,344)]);
+  const T=(t,X,Y,f,col,al='left',max)=>{g.font=f;g.fillStyle=col;g.textAlign=al;if(max)while(g.measureText(t).width>max&&t.length>4)t=t.slice(0,-2).trimEnd()+'…';g.fillText(t,X,Y)},big=n=>`700 ${n}px "Barlow Condensed"`,sm=(n,w=500)=>`${w} ${n}px Barlow`,ink='#f1f4f4',dim='#a3afb5',box=(X,Y,W,H)=>{g.fillStyle='#1a2024';g.beginPath();g.roundRect(X,Y,W,H,22);g.fill()};
+  g.fillStyle='#0f1315';g.fillRect(0,0,1080,1350);g.fillStyle=A;g.fillRect(0,0,1080,14);
+  g.drawImage(F_,640,48,400,472);
+  T(x.title,L,170,big(x.title.length>8?118:138),ink);T(x.live?x.year+' so far':String(x.year),L,232,big(56),A);
+  g.drawImage(E_,L-14,270,140,140);T('Level '+(x.rank+1),L+142,330,sm(30),dim);T(RANKS[x.rank].n,L+142,382,big(54),ink);
+  let v=mass(x.m.vol),z=172;g.font=big(z);while(g.measureText(v).width>R-L)g.font=big(z-=6);T(v,L,588,big(z),A);
+  T('total weight moved'+(x.change!=null?`, ${x.change>=0?'up':'down'} ${Math.abs(x.change)}% on the month before`:''),L,666,sm(32),dim);
+  [[x.m.w,'workout'],[x.m.sets,'set'],[x.m.reps,'rep'],[x.m.prs,'personal best']].forEach(([a,l],i)=>{if(a!==1)l+='s';const X=L+i*239;box(X,704,223,150);T(fmt(a),X+111,786,big(72),ink,'center');T(l,X+111,828,sm(27),dim,'center')});
+  box(L,880,580,400);T('Best lifts',L+34,942,big(46),ink);
+  x.lifts.forEach((l,i)=>{const Y=1000+i*96;T(l.n,L+34,Y,sm(29),dim,'left',l.pr?380:510);if(l.pr)T('New best',L+546,Y,sm(25,600),A,'right');T(l.t,L+34,Y+46,big(46),ink)});if(!x.lifts.length)T('No weighted sets this month',L+34,1004,sm(29),dim);
+  box(674,880,336,400);g.drawImage(B_,722,900,240,206);T(BOSS[x.n%12][0],842,1156,big(42),ink,'center');T(x.dead?'Defeated':x.live?Math.min(99,Math.floor(x.m.vol/x.hp*100))+'% beaten':'Got away',842,1198,sm(29,600),x.dead?A:dim,'center');if(x.g)T('Top muscle: '+x.g,842,1248,sm(27),dim,'center');
+  T('Gym log',R,1326,sm(24),dim,'right');
+  return new Promise(ok=>c.toBlob(ok,'image/png'));
+}
+let rcp=null,rurl;
+async function recap(v){
+  const ms=recapMonths(),n=ms.includes(+v)?+v:ms[0];if(n==null)return toast('Log a workout first');const x=recapData(n),i=ms.indexOf(n),me=rcp={n};ls.set('recap',Math.max(n,ls.get('recap',0)));
+  const alt=`${x.title} ${x.year}: ${mass(x.m.vol)} moved, workouts ${x.m.w}, sets ${x.m.sets}, reps ${fmt(x.m.reps)}, personal bests ${x.m.prs}. ${RANKS[x.rank].n} rank. ${BOSS[n%12][0]} ${x.dead?'defeated':'not defeated'}. ${x.lifts.map(l=>l.n+' '+l.t).join(', ')}`;
+  open(bar('Monthly recap')+`<div class="row" style="margin-block:12px"><button data-a="recap" data-v="${ms[i+1]??''}" ${ms[i+1]==null?'disabled':''} aria-label="Earlier month">←</button><b class="sp" style="text-align:center">${x.title} ${x.year}</b><button data-a="recap" data-v="${ms[i-1]??''}" ${i?'':'disabled'} aria-label="Later month">→</button></div><div class="rc"><p class="dim" id="rcw">Drawing your recap…</p></div><button class="go w" data-a="share" id="rcs" disabled style="margin-top:12px">Share or save</button>`);
+  try{const b=await drawRecap(x);if(rcp!==me||!dlg.open)return;me.file=new File([b],`gym-${x.title.toLowerCase()}-${x.year}.png`,{type:'image/png'});if(rurl)URL.revokeObjectURL(rurl);rurl=URL.createObjectURL(b);const im=new Image();im.src=rurl;im.alt=alt;$('rcw')?.replaceWith(im);$('rcs').disabled=false}
+  catch{if(rcp===me&&$('rcw'))$('rcw').textContent="The picture couldn't be drawn on this phone. "+alt}
+}
+async function shareRecap(){
+  const f=rcp?.file;if(!f)return;
+  if(navigator.canShare?.({files:[f]}))try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=rurl;a.download=f.name;a.click();toast('Picture saved to your downloads');
+}
+const recapNudge=()=>{const n=monthNo(Date.now())-1;return new Date().getDate()<=10&&ls.get('recap',0)<n&&recapMonths().includes(n)?`<section class="card"><h3>Your ${mName(n%12)} recap is ready</h3><p class="dim">See your month in one picture, ready to share.</p><div class="row"><button class="go" data-a="recap" data-v="${n}">See it</button><button class="x" data-a="seen" data-v="${n}">Dismiss</button></div></section>`:''};
+const recapCard=()=>hist().length?`<section><h2>Monthly recap</h2><div class="card"><p>Your month in one picture: weight moved, best lifts, rank and boss.</p><button class="go" data-a="recap" data-v="">See ${mName(recapMonths()[0]%12)}</button></div></section>`:'';
+
 /* muscle map: sets in the last 7 days. A set counts 1 for the main muscle and half for helpers */
 function muscles(){
   const o={},from=Date.now()-7*864e5;for(const k in MNAME)o[k]={v:0,ex:{},last:0};
@@ -336,7 +406,7 @@ function vStats(){
   const rs=m.rr.reduce((a,b)=>a+b,0),lab=['Strength, 1–5','Muscle, 6–12','Endurance, 13+'],top3=Math.max(...m.rr),gs=Object.entries(m.groups).sort((a,b)=>b[1]-a[1]),gm=gs[0]?.[1]||1,cur=monday(Date.now());
   const wk=[...Array(8)].map((_,i)=>{const a=new Date(cur);a.setDate(a.getDate()-7*(7-i));return{a,v:d.wk[weekNo(a)]?.vol||0}}),mx=Math.max(1,...wk.map(w=>w.v));
   const N=(v,l,c='')=>`<p class="${c}"><b>${v}</b>${l}</p>`;
-  return vMap()+past()+`<div class="row" style="margin-bottom:20px"><h2 class="sp" style="margin:0">${prefs.past?'Logged in the app':'Your stats'}</h2><div class="seg">${[['all','All'],[30,'30 days'],[7,'7 days']].map(([v,l])=>`<button data-a="period" data-v="${v}" aria-pressed="${period==v}">${l}</button>`).join('')}</div></div>
+  return vMap()+recapCard()+past()+`<div class="row" style="margin-bottom:20px"><h2 class="sp" style="margin:0">${prefs.past?'Logged in the app':'Your stats'}</h2><div class="seg">${[['all','All'],[30,'30 days'],[7,'7 days']].map(([v,l])=>`<button data-a="period" data-v="${v}" aria-pressed="${period==v}">${l}</button>`).join('')}</div></div>
   <section class="nums">${N(mass(m.vol),'Total weight moved (weight × reps, as you logged it)','lead')}${N(fmt(m.reps),'Reps')}${N(fmt(m.sets),'Sets')}${N(fmt(m.w),'Workouts')}${N(rs?fmt(Math.round(m.reps/rs*10)/10):'–','Average reps per set')}${N(m.lifted?half(out(m.vol/m.lifted))+' '+prefs.unit:'–','Average weight per rep')}${N(m.prs,'Personal bests beaten')}${N(m.hold>=60?Math.floor(m.hold/60)+'m '+m.hold%60+'s':m.hold+'s','Time in holds')}${m.time?N(m.time>=36e5?fmt(Math.round(m.time/36e4)/10)+' h':Math.round(m.time/6e4)+' min','Time training'):''}${N(d.now+(d.now===1?' week':' weeks'),'Current streak')}</section>
   <section><h2>${rs?'You mostly train for '+lab[m.rr.indexOf(top3)].split(',')[0].toLowerCase():'Rep ranges'}</h2>${lab.map((l,i)=>`<div class="h"><span>${l.replace(', ','<br>')}</span><span class="bar"><i style="width:${rs?m.rr[i]/rs*100:0}%"></i></span><span>${rs?Math.round(m.rr[i]/rs*100):0}%</span></div>`).join('')}</section>
   <section><h2>Sets by muscle</h2>${gs.length?gs.map(([g,n])=>`<div class="h"><span>${g}</span><span class="bar"><i style="width:${n/gm*100}%"></i></span><span>${n}</span></div>`).join(''):'<p class="dim">Nothing logged in this period.</p>'}</section>
@@ -458,7 +528,7 @@ function settings(){
 /* the screen after a workout: only what this workout added */
 function reward(before,title){
   const d=derive(),a=rankOf(before.xp),b=rankOf(d.xp),r=RANKS[b],nx=RANKS[b+1],new_=Object.values(d.items).filter(i=>!before.items[i.key]);
-  open(`<div class="win">${b>a?`<div class="stage">${fighter(b)}</div>`:emblem(b)}<h1>${b>a?`Level ${b+1}: ${r.n}`:title}</h1>${b>a?`<p>New armour: ${GEAR[b].toLowerCase()}</p>`:''}<p class="big" style="font-size:34px;margin-top:8px">+${fmt(Math.max(0,d.xp-before.xp))} XP</p><ul class="tally">${new_.map(i=>`<li><span>${esc(i.label)}</span><b>+${i.xp}</b></li>`).join('')}</ul><span class="bar"><i style="width:${nx?pct(d.xp-r.xp,nx.xp-r.xp):100}%"></i></span><p class="dim" style="margin-block:8px 16px">${nx?`${fmt(nx.xp-d.xp)} XP to ${nx.n}`:'You reached the top rank'}</p>${new_.some(i=>/^w/.test(i.key))?(x=>`<div class="card" style="margin-bottom:16px;text-align:left">${arena(x.dead?0:x.left/x.hp,x.i,(m=>(d.mo[m]||0)-(before.mo[m]||0))(monthNo(Date.now())))}<div><b>${x.dead?x.name+' is beaten':x.name}</b><span class="bar" style="margin-block:6px"><i style="width:${x.dead?0:x.left/x.hp*100}%"></i></span><span class="dim">${x.dead?'A new boss arrives next month':mass(x.left)+' of health left'}</span></div></div>`)(bossNow()):''}<button class="go w" data-a="close">Continue</button></div>`);
+  open(`<div class="win">${b>a?`<div class="stage">${fighter(b)}</div>`:emblem(b)}<h1>${b>a?`Level ${b+1}: ${r.n}`:title}</h1>${b>a?`<p>New armour: ${GEAR[b].toLowerCase()}</p>`:''}<p class="big" style="font-size:34px;margin-top:8px">+${fmt(Math.max(0,d.xp-before.xp))} XP</p><ul class="tally">${new_.map(i=>`<li><span>${esc(i.label)}</span><b>+${i.xp}</b></li>`).join('')}</ul><span class="bar"><i style="width:${nx?pct(d.xp-r.xp,nx.xp-r.xp):100}%"></i></span><p class="dim" style="margin-block:8px 16px">${nx?`${fmt(nx.xp-d.xp)} XP to ${nx.n}`:'You reached the top rank'}</p>${new_.some(i=>/^w/.test(i.key))?(x=>`<div class="card" style="margin-bottom:16px;text-align:left">${arena(x.dead?0:x.left/x.hp,x.i,(m=>(d.mo[m]||0)-(before.mo[m]||0))(monthNo(Date.now())))}<div><b>${x.dead?x.name+' is beaten':x.name}</b><span class="bar" style="margin-block:6px"><i style="width:${x.dead?0:x.left/x.hp*100}%"></i></span><span class="dim">${x.dead?'A new boss arrives next month':mass(x.left)+' of health left'}</span></div></div>`)(bossNow()):''}${(l=>l.length?`<div style="text-align:left;margin-bottom:16px"><h2>Loot dropped</h2>${l.map(lootRow).join('')}</div>`:'')([...d.loot].filter(i=>!before.loot.has(i)))}<button class="go w" data-a="close">Continue</button></div>`);
 }
 let tt,undoFn;function toast(m,undo){undoFn=undo;const e=$('toast');(dlg.open?dlg:document.body).append(e);e.innerHTML=`<span>${esc(m)}</span>${undo?'<button data-a="undo">Undo</button>':''}`;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,undo?7000:3500)}
 function undoable(m){const old=clone(act);return()=>toast(m,()=>{act=old;saveAct();render()})}
@@ -494,12 +564,16 @@ const cleanW=w=>{const start=+w.start,ex=(Array.isArray(w.ex)?w.ex:[]).map(e=>({
 const cleanR=r=>!r.id?null:r.deleted?{id:String(r.id),deleted:true}:{id:String(r.id),name:String(r.name||'Routine').slice(0,80),ex:(Array.isArray(r.ex)?r.ex:[]).map(e=>({n:String(e.n).slice(0,80),s:Math.min(20,Math.max(1,Math.round(num(e.s)||3))),r:Math.round(num(e.r)||0),note:String(e.note||'').slice(0,200)}))};
 const cleanF=l=>(Array.isArray(l)?l:[]).map(i=>({n:String(i.n).slice(0,80),g:num(i.g),k:num(i.k)||0,p:num(i.p)||0,c:num(i.c)||0,f:num(i.f)||0}));
 const isDay=k=>/^\d{4}-\d\d-\d\d$/.test(k);
-const cleanP=p=>Object.fromEntries(Object.entries({sex:p.sex==='m'||p.sex==='f'?p.sex:null,age:num(p.age),ht:num(p.ht),title:ACH.some(a=>a.id===p.title)?p.title:null,water:num(p.water)>=1000&&num(p.water)<=5000?num(p.water):null,act:ACTIVITY.some(a=>a[0]===p.act)?p.act:null,goal:GOALS[p.goal]?p.goal:null,past:p.past&&['mo','con','st','w','sets','reps','vol'].every(k=>num(p.past[k])!=null)?Object.fromEntries(['mo','con','st','w','sets','reps','vol'].map(k=>[k,num(p.past[k])])):null}).filter(e=>e[1]));
+const cleanP=p=>Object.fromEntries(Object.entries({sex:p.sex==='m'||p.sex==='f'?p.sex:null,age:num(p.age),ht:num(p.ht),wpn:LOOT[p.wpn-1]?p.wpn:null,theme:LOOT[p.theme-1]?p.theme:null,title:ACH.some(a=>a.id===p.title)?p.title:null,water:num(p.water)>=1000&&num(p.water)<=5000?num(p.water):null,act:ACTIVITY.some(a=>a[0]===p.act)?p.act:null,goal:GOALS[p.goal]?p.goal:null,past:p.past&&['mo','con','st','w','sets','reps','vol'].every(k=>num(p.past[k])!=null)?Object.fromEntries(['mo','con','st','w','sets','reps','vol'].map(k=>[k,num(p.past[k])])):null}).filter(e=>e[1]));
 function csvRows(t){const rows=[];let row=[],c='',q=false;for(let i=0;i<t.length;i++){const x=t[i];if(q){if(x==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=x}else if(x==='"')q=true;else if(x===','){row.push(c);c=''}else if(x==='\n'){row.push(c.trim());rows.push(row);row=[];c=''}else c+=x}if(c||row.length){row.push(c.trim());rows.push(row)}return rows}
 function importCsv(t){const m={};for(const[d,name,n,,w,u,r]of csvRows(t)){if(!/^\d{4}-\d\d-\d\d$/.test(d)||!n)continue;const[y,mo,da]=d.split('-').map(Number),id='csv-'+d+'-'+encodeURIComponent(name),start=new Date(y,mo-1,da,12).getTime();
   const o=m[id]??={id,name,start,end:start+60000,unit:u,ex:[]};let e=o.ex.find(e=>e.n===n);if(!e)o.ex.push(e={n,sets:[]});e.sets.push({w,r})}
   return Object.values(m).map(cleanW).filter(Boolean)}
 
+function wear(k,n){
+  save('prefs',{...prefs,[k]:prefs[k]===n?null:n});render();
+  dlg.querySelectorAll('[data-loot]').forEach(e=>e.outerHTML=lootRow(+e.dataset.loot));
+}
 function drink(d,v){
   const before=derive(),was=!!before.items['h'+d],o=H[d],n=Math.max(0,Math.min(10000,(o?.ml||0)+v));
   save('h/'+d,n?{ml:n,g:was&&n>=(o.g||0)?o.g||waterGoal(d):waterGoal(d)}:null);render();
@@ -514,7 +588,8 @@ const A={
   nopast(){const o=prefs.past;save('prefs',{...prefs,past:null});render();toast('Estimate removed',()=>{save('prefs',{...prefs,past:o});render()})},
   qv(v){qv=v;render()},tree(v){tree=+v;render()},skill,
   wear(v){save('prefs',{...prefs,title:prefs.title===v?null:v});dlg.close();render();toast(prefs.title?'Title on. It shows under your rank.':'Title removed')},
-  muscle,fighter:wardrobe,
+  muscle,fighter:wardrobe,recap,share:shareRecap,
+  wield(v){wear('wpn',+v)},theme(v){wear('theme',+v)},seen(v){ls.set('recap',+v);render()},
   later(){ls.set('later',Date.now()+7*864e5);render()},
   gset(){const n=shown,w=num($('g-w').value)??num($('g-w').placeholder),k=w&&kg(w,prefs.unit),h=Math.max(0,...hist().flatMap(x=>x.ex.filter(e=>e.n===n).flatMap(e=>e.sets.map(s=>kg(s.w,x.unit))))),by=$('g-by').value;
     if(!k||k>700)return toast('Enter a weight');if(k<h*1.05-.01)return toast(`Pick at least ${half(Math.ceil(out(h*1.05)*2)/2)} ${prefs.unit}, 5% above your heaviest set`);
