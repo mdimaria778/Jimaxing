@@ -61,33 +61,40 @@ const BOSS=[['Rust Golem','#b4623a'],['Frost Titan','#6fb6d6'],['Moss Colossus',
 const monthNo=t=>{const d=new Date(t);return d.getFullYear()*12+d.getMonth()};
 /* a boss has a little more health than you moved the month before, within limits */
 const bossHp=(mo,n)=>Math.round(Math.min(200000,Math.max(40000,(mo[n-1]||0)*1.05))/1000)*1000;
+/* weekends pay double, on everything. Weapons add a little to what is earned while they are equipped:
+   each workout (and each day's water) keeps the weapon it was done with, and it only counts if that boss was already beaten */
+const weekend=t=>[0,6].includes(new Date(t).getDay()),dbl=(xp,t=Date.now())=>xp*(weekend(t)?2:1);
+const KIND=['Axe: +10% boss damage','Mace: +10% XP from quests','Crystal: +10 XP for each personal best'];
+const qxp=(xp,k)=>Math.round(xp*(k===1?1.1:1));
+const held=()=>has(prefs.wpn)?(prefs.wpn-1)%3:-1;           // kind of weapon in hand now
 /* until: work it out as things stood then, for a recap */
 function derive(until){
   if(D&&!until)return D;
-  const all=blankM(),wk={},dy={},mo={},items={},xpOf={},pb={},prOf={};let run=0,lastW=null;
-  const give=(key,label,xp,w)=>{if(!items[key]){items[key]={key,label,xp};if(w)xpOf[w.id]=(xpOf[w.id]||0)+xp;const c={d:'quests',q:'quests',m:'boss',g:'goals'}[key[0]];if(c)all[c]++}};
-  const skills=w=>ACH.forEach(q=>{if((!q.p||items['a'+q.p])&&q.v(all)>=q.g)give('a'+q.id,'Skill unlocked: '+q.n,q.xp,w)});
+  const all=blankM(),wk={},dy={},mo={},dm={},items={},xpOf={},pb={},prOf={};let run=0,lastW=null;
+  const kind=n=>n&&Object.keys(items).some(k=>/^m\d/.test(k)&&k.slice(1)%12===n-1)?(n-1)%3:-1;
+  const give=(key,label,xp,w,t=w?.start)=>{if(!items[key]){if(t)xp=dbl(xp,t);items[key]={key,label,xp};if(w)xpOf[w.id]=(xpOf[w.id]||0)+xp;const c={d:'quests',q:'quests',m:'boss',g:'goals'}[key[0]];if(c)all[c]++}};
+  const skills=(w,t)=>ACH.forEach(q=>{if((!q.p||items['a'+q.p])&&q.v(all)>=q.g)give('a'+q.id,'Skill unlocked: '+q.n,q.xp,w,t)});
   for(const w of hist().reverse()){
     if(until&&w.start>=until)break;
-    const prs=[];for(const e of w.ex){const b=best(e,'kg'===prefs.unit?'kg':prefs.unit);if(pb[e.n]&&beats(b,pb[e.n]))prs.push(e.n);if(!pb[e.n]||beats(b,pb[e.n]))pb[e.n]=b}
+    const kd=kind(w.wpn),prs=[];for(const e of w.ex){const b=best(e,'kg'===prefs.unit?'kg':prefs.unit);if(pb[e.n]&&beats(b,pb[e.n]))prs.push(e.n);if(!pb[e.n]||beats(b,pb[e.n]))pb[e.n]=b}
     prOf[w.id]=prs;const wn=weekNo(w.start),dn=dayNo(w.start),m=wk[wn]??=blankM(),d=dy[dn]??=blankM();
     add(all,w,prs.length);add(m,w,prs.length);add(d,w,prs.length);
     if(wn!==lastW){run=lastW===wn-1?run+1:1;lastW=wn}all.streak=Math.max(all.streak,run);
     const n=w.ex.reduce((a,e)=>a+e.sets.length,0);
     give('w'+w.id,'Workout finished',50,w);give('s'+w.id,`${n} set${n===1?'':'s'}`,Math.min(n,40)*10,w);
-    prs.forEach(p=>give('p'+w.id+p,'New best: '+p,40,w));
-    daily(w.start).forEach(q=>{if(q.v(d)>=q.g())give('d'+dn,'Daily quest: '+qt(q,q.g()),q.xp,w)});
-    weekly(w.start).forEach((q,i)=>{const g=q.g(wk[wn-1]);if(q.v(m)>=g)give('q'+wn+'-'+i,'Weekly quest: '+qt(q,g),q.xp,w)});
-    const mn=monthNo(w.start);mo[mn]=(mo[mn]||0)+w.ex.reduce((a,e)=>a+(info(e.n).s?0:e.sets.reduce((b,s)=>b+kg(s.w,w.unit)*s.r,0)),0);
-    if(mo[mn]>=bossHp(mo,mn))give('m'+mn,'Boss defeated: '+BOSS[mn%12][0],BOSS_XP,w);
+    prs.forEach(p=>give('p'+w.id+p,'New best: '+p,kd===2?50:40,w));
+    daily(w.start).forEach(q=>{if(q.v(d)>=q.g())give('d'+dn,'Daily quest: '+qt(q,q.g()),qxp(q.xp,kd),w)});
+    weekly(w.start).forEach((q,i)=>{const g=q.g(wk[wn-1]);if(q.v(m)>=g)give('q'+wn+'-'+i,'Weekly quest: '+qt(q,g),qxp(q.xp,kd),w)});
+    const mn=monthNo(w.start),vol=w.ex.reduce((a,e)=>a+(info(e.n).s?0:e.sets.reduce((b,s)=>b+kg(s.w,w.unit)*s.r,0)),0);mo[mn]=(mo[mn]||0)+vol;dm[mn]=(dm[mn]||0)+vol*(kd===0?1.1:1);
+    if(dm[mn]>=bossHp(mo,mn))give('m'+mn,'Boss defeated: '+BOSS[mn%12][0],BOSS_XP,w);
     for(const[id,g]of Object.entries(G))if(w.end>=g.made&&w.ex.some(e=>e.n===g.n&&e.sets.some(s=>kg(s.w,w.unit)>=g.kg-.3)))give('g'+id,`Goal reached: ${g.n}`,GOAL_XP,w);
     skills(w);
   }
-  for(const d in H)if((!until||d<ymd(until))&&waterDone(d)){all.water++;give('h'+d,'Daily quest: Drink your water',WATER_XP)}
+  for(const d of Object.keys(H).sort())if((!until||d<ymd(until))&&waterDone(d)){all.water++;give('h'+d,'Daily quest: Drink your water',qxp(WATER_XP,kind(H[d].w)),null,noon(d));if(all.w)skills(null,noon(d))}
   if(all.w)skills();
   const xp=Object.values(items).reduce((a,i)=>a+i.xp,0);
   const loot=new Set(Object.keys(items).filter(k=>/^m\d/.test(k)).map(k=>k.slice(1)%12));
-  const o={all,wk,dy,mo,items,xpOf,prOf,xp,loot,now:lastW!=null&&lastW>=weekNo(Date.now())-1?run:0};return until?o:D=o;
+  const o={all,wk,dy,mo,dm,items,xpOf,prOf,xp,loot,now:lastW!=null&&lastW>=weekNo(Date.now())-1?run:0};return until?o:D=o;
 }
 const qt=(q,g)=>q.t.replace('{}',mass(g));
 const rankOf=xp=>RANKS.findLastIndex(r=>xp>=r.xp);
@@ -121,10 +128,10 @@ function weapon(i){
 }
 const gearPic=i=>`<svg viewBox="94 -2 92 92" aria-hidden="true">${weapon(i)}</svg>`;
 const mName=(i,l='long')=>new Date(2026,i,1).toLocaleDateString('en-US',{month:l});
-const lootRow=i=>{const got=has(i+1),w=prefs.wpn===i+1,t=prefs.theme===i+1,now=new Date().getMonth()===i;return`<div class="loot ${got?'':'off'}" data-loot="${i}">${gearPic(i)}<div><b>${LOOT[i][0]}</b><span class="dim"><i style="background:${themeCol(i)}"></i>${LOOT[i][1]} colours</span>${got?`<span class="row"><button data-a="wield" data-v="${i+1}" aria-pressed="${w}">${w?'Equipped':'Equip'}</button><button data-a="theme" data-v="${i+1}" aria-pressed="${t}">${t?'Colours on':'Use colours'}</button></span>`:`<span class="dim">${now?'Beat':'Dropped by'} ${BOSS[i][0]}${now?' this month':' in '+mName(i)}</span>`}</div></div>`};
+const lootRow=i=>{const got=has(i+1),w=prefs.wpn===i+1,t=prefs.theme===i+1,now=new Date().getMonth()===i;return`<div class="loot ${got?'':'off'}" data-loot="${i}">${gearPic(i)}<div><b>${LOOT[i][0]}</b><span class="dim"><i style="background:${themeCol(i)}"></i>${LOOT[i][1]} colours</span><span class="fx">${KIND[i%3]}</span>${got?`<span class="row"><button data-a="wield" data-v="${i+1}" aria-pressed="${w}">${w?'Equipped':'Equip'}</button><button data-a="theme" data-v="${i+1}" aria-pressed="${t}">${t?'Colours on':'Use colours'}</button></span>`:`<span class="dim">${now?'Beat':'Dropped by'} ${BOSS[i][0]}${now?' this month':' in '+mName(i)}</span>`}</div></div>`};
 function vLoot(){
   const d=derive(),cur=new Date().getMonth(),l=[...Array(12)].map((_,k)=>(cur+k)%12),mine=l.filter(i=>d.loot.has(i)),rest_=l.filter(i=>!d.loot.has(i));
-  return`<section><h2>Your loot</h2><p class="dim" style="margin-bottom:12px">Every monthly boss drops a weapon for your fighter and a colour theme for the app. Bosses come back each year, so you can catch one you miss.</p>${mine.length?`<div class="grid">${mine.map(lootRow).join('')}</div>`:`<div class="card"><p>Nothing yet. Beat the ${BOSS[cur][0]} this month for your first drop.</p></div>`}</section>${rest_.length?`<section><h2>Still to win</h2><div class="grid">${rest_.map(lootRow).join('')}</div></section>`:''}`;
+  return`<section><h2>Your loot</h2><p class="dim" style="margin-bottom:12px">Every monthly boss drops a weapon for your fighter and a colour theme for the app. Bosses come back each year, so you can catch one you miss.</p><p class="dim" style="margin-bottom:12px">A weapon's bonus counts for workouts you finish and water you log while it's equipped. You can hold one at a time.</p>${mine.length?`<div class="grid">${mine.map(lootRow).join('')}</div>`:`<div class="card"><p>Nothing yet. Beat the ${BOSS[cur][0]} this month for your first drop.</p></div>`}</section>${rest_.length?`<section><h2>Still to win</h2><div class="grid">${rest_.map(lootRow).join('')}</div></section>`:''}`;
 }
 function fighter(i){
   const g=RANKS[i].gem,ac=RANKS[i].accent,cl='#46525b',le='#6f4d35',sh=(c,l)=>l>0?mix(c,255,l):mix(c,0,-l),P=(p,f,s='')=>`<polygon points="${p}" fill="${f}" stroke="#0b0e10" stroke-width="2" stroke-linejoin="round" ${s}/>`,flip=p=>p.split(' ').map(q=>{const[x,y]=q.split(',');return(200-x)+','+y}).join(' '),both=(p,c,a=.18,b=-.2)=>P(p,sh(c,a))+P(flip(p),sh(c,b));
@@ -157,10 +164,10 @@ function wardrobe(v){
   open(bar('Your fighter')+`<div class="stage" style="--a:${r.accent}">${fighter(k)}</div><p style="text-align:center;margin-block:10px 14px"><b class="big acc" style="font-size:28px;display:block;color:${r.accent}">${r.n}</b>${k<=me?`Unlocked: ${GEAR[k].toLowerCase()}`:`Reach ${fmt(r.xp)} XP for ${GEAR[k].toLowerCase()}`}</p>
   <div>${RANKS.map((x,n)=>`<button class="pick gearb" data-a="fighter" data-v="${n}" aria-pressed="${n===k}">${emblem(n)}<span class="sp">${GEAR[n]}</span><span class="dim">${n<me?'Worn':n===me?'Newest':fmt(x.xp)+' XP'}</span></button>`).join('')}</div>`);
 }
-const bossNow=()=>{const d=derive(),n=monthNo(Date.now()),hp=bossHp(d.mo,n),dmg=d.mo[n]||0;return{i:n%12,hp,dmg,left:Math.max(0,hp-dmg),dead:!!d.items['m'+n],name:BOSS[n%12][0]}};
-const bossRow=()=>{const b=bossNow();return`<div class="q ${b.dead?'ok':''}"><b>Boss: ${b.name}</b><b>${b.dead?'Beaten':'+'+BOSS_XP+' XP'}</b><span class="bar"><i style="width:${b.dead?0:b.left/b.hp*100}%"></i></span><span class="dim">${b.dead?'A new boss arrives next month':mass(b.left)+' of health left'}</span></div>`};
+const bossNow=()=>{const d=derive(),n=monthNo(Date.now()),hp=bossHp(d.mo,n),dmg=d.dm[n]||0;return{i:n%12,hp,dmg,left:Math.max(0,hp-dmg),dead:!!d.items['m'+n],name:BOSS[n%12][0]}};
+const bossRow=()=>{const b=bossNow();return`<div class="q ${b.dead?'ok':''}"><b>Boss: ${b.name}</b><b>${b.dead?'Beaten':'+'+dbl(BOSS_XP)+' XP'}</b><span class="bar"><i style="width:${b.dead?0:b.left/b.hp*100}%"></i></span><span class="dim">${b.dead?'A new boss arrives next month':mass(b.left)+' of health left'}</span></div>`};
 const bossCard=()=>{const b=bossNow(),n=new Date(),days=new Date(n.getFullYear(),n.getMonth()+1,1)-new Date(n.getFullYear(),n.getMonth(),n.getDate()),d=Math.round(days/864e5),kills=Object.keys(derive().items).filter(k=>/^m\d/.test(k)).length;
-  return`<section><h2>${n.toLocaleDateString('en-US',{month:'long'})} boss</h2><div class="card">${arena(b.dead?0:b.left/b.hp,b.i)}<div><h3>${b.name}</h3><p style="margin-block:6px">${b.dead?`Beaten. You earned ${BOSS_XP} XP.`:'Every kg you move does 1 damage.'}</p><span class="bar"><i style="width:${b.dead?0:b.left/b.hp*100}%"></i></span><p class="dim" style="margin-top:6px">${b.dead?`${mass(b.dmg)} of damage this month.`:`${mass(b.left)} of ${mass(b.hp)} health left, ${d} day${d===1?'':'s'} to go. Worth ${BOSS_XP} XP${has(b.i+1)?'':`, and it drops the ${LOOT[b.i][0]}`}.`}${kills?` Bosses beaten: ${kills}.`:''}</p></div></div></section>`};
+  return`<section><h2>${n.toLocaleDateString('en-US',{month:'long'})} boss</h2><div class="card">${arena(b.dead?0:b.left/b.hp,b.i)}<div><h3>${b.name}</h3><p style="margin-block:6px">${b.dead?`Beaten. You earned ${derive().items['m'+monthNo(Date.now())].xp} XP.`:`Every kg you move does ${held()===0?'1.1 damage with your axe':'1 damage'}.`}</p><span class="bar"><i style="width:${b.dead?0:b.left/b.hp*100}%"></i></span><p class="dim" style="margin-top:6px">${b.dead?`${mass(b.dmg)} of damage this month.`:`${mass(b.left)} of ${mass(b.hp)} health left, ${d} day${d===1?'':'s'} to go. Worth ${dbl(BOSS_XP)} XP${has(b.i+1)?'':`, and it drops the ${LOOT[b.i][0]}`}.`}${kills?` Bosses beaten: ${kills}.`:''}</p></div></div></section>`};
 
 /* goals: lift a chosen weight, for at least one rep */
 const goalFor=n=>Object.entries(G).find(([id,g])=>g.n===n&&!derive().items['g'+id]);
@@ -169,7 +176,7 @@ function goalRow([id,g],link){
   if(ok)t='Reached';else if(me>=g.kg)t='Your estimated max is there. Warm up well, use safeties and try it.';
   else{t=`Estimated max ${half(out(me))} ${prefs.unit}. `;let w=0;if(P?.ok&&P.slope>0){while(w<104&&P.at(w)<need)w++;t+=w<104?`On pace for ${day(Date.now()+w*6048e5)}.`:'At this pace it is more than 2 years away.'}else t+=P?.ok?'Level lately, so no date yet.':'A date appears after 3 sessions over 2 weeks.';
     if(g.by){const l=(noon(g.by)-Date.now())/6048e5;t+=l>0?` You want it by ${day(noon(g.by))}, about ${fmt(Math.round(out(g.kg-me)/Math.max(1,l)*10)/10)} ${prefs.unit} a week.`:' Your date has passed.'}}
-  return`<div class="q ${ok?'ok':''}"><b>${esc(g.n)}: ${half(out(g.kg))} ${prefs.unit}</b><b>${ok?'Done':'+'+GOAL_XP+' XP'}</b><span class="bar"><i style="width:${frac}%"></i></span><span class="dim" style="${link?'':'grid-column:1/-1'}">${t}</span>${link&&!ok?`<button data-a="show" data-v="${esc(g.n)}">View</button>`:''}</div>`;
+  return`<div class="q ${ok?'ok':''}"><b>${esc(g.n)}: ${half(out(g.kg))} ${prefs.unit}</b><b>${ok?'Done':'+'+dbl(GOAL_XP)+' XP'}</b><span class="bar"><i style="width:${frac}%"></i></span><span class="dim" style="${link?'':'grid-column:1/-1'}">${t}</span>${link&&!ok?`<button data-a="show" data-v="${esc(g.n)}">View</button>`:''}</div>`;
 }
 const GOAL_XP=150;
 
@@ -255,18 +262,18 @@ function head(){
   $('top').innerHTML=tab==='train'?`<div class="hero"><button class="fb" data-a="fighter" aria-label="Your fighter">${fighter(i)}</button><div><p>Level ${i+1}</p><h1>${r.n}</h1>${d.items['a'+prefs.title]?`<p><b>${ACH.find(q=>q.id===prefs.title).n}</b></p>`:''}<p class="dim" style="margin-block:6px">${nx?`${fmt(d.xp)} of ${fmt(nx.xp)} XP to ${nx.n}`:fmt(d.xp)+' XP. Top rank.'}</p><span class="bar"><i style="width:${p}%"></i></span></div>${gear}<div class="road">${RANKS.map((x,k)=>`<span class="${k===i?'now':k>i?'off':''}" title="${x.n}: ${fmt(x.xp)} XP">${emblem(k)}</span>`).join('')}</div></div>`
   :`<div class="mini">${emblem(i)}<div class="sp"><b>${r.n}</b> <span class="dim">${fmt(d.xp)} XP</span><span class="bar"><i style="width:${p}%"></i></span></div>${gear}</div>`;
 }
-function sub(){const w=act.w,e=$('sub');if(!e||!w)return;const n=w.ex.reduce((a,x)=>a+x.sets.filter(s=>s.done).length,0);e.innerHTML=w.edit?'Editing '+day(w.start):`${clock((Date.now()-w.start)/1000)} <b class="acc">${n?`+${50+Math.min(n,40)*10} XP`:'0 XP'}</b>`}
+function sub(){const w=act.w,e=$('sub');if(!e||!w)return;const n=w.ex.reduce((a,x)=>a+x.sets.filter(s=>s.done).length,0);e.innerHTML=w.edit?'Editing '+day(w.start):`${clock((Date.now()-w.start)/1000)} <b class="acc">${n?`+${dbl(50+Math.min(n,40)*10,w.start)} XP${weekend(w.start)?', double':''}`:'0 XP'}</b>`}
 function render(){
   if(!I[tab])tab='train';
   document.querySelectorAll('.tabs button').forEach(b=>b.dataset.v===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   head();main.innerHTML={train:()=>act.w?vAct():vStart(),quests:vQuests,lifts:vLifts,food:vFood,stats:vStats,log:vLog}[tab]();
 }
-const quest=(q,m,g,key)=>{const d=derive(),ok=!!d.items[key],v=q.v(m);return`<div class="q ${ok?'ok':''}"><b>${qt(q,g)}</b><b>${ok?'Done':'+'+q.xp+' XP'}</b><span class="bar"><i style="width:${ok?100:pct(v,g)}%"></i></span><span class="dim">${q.kg?`${fmt(Math.floor(out(v)))} of ${mass(g)}`:`${fmt(Math.min(v,g))} of ${fmt(g)}`}</span></div>`};
+const quest=(q,m,g,key)=>{const d=derive(),ok=!!d.items[key],v=q.v(m);return`<div class="q ${ok?'ok':''}"><b>${qt(q,g)}</b><b>${ok?'Done':'+'+dbl(qxp(q.xp,held()))+' XP'}</b><span class="bar"><i style="width:${ok?100:pct(v,g)}%"></i></span><span class="dim">${q.kg?`${fmt(Math.floor(out(v)))} of ${mass(g)}`:`${fmt(Math.min(v,g))} of ${fmt(g)}`}</span></div>`};
 const dailyQ=brief=>{const d=derive(),t=Date.now();return daily(t).map(q=>quest(q,d.dy[dayNo(t)]||blankM(),q.g(),'d'+dayNo(t))).join('')+waterQ()+(brief?bossRow():'')};
 function waterQ(){
-  if(!full_())return`<div class="q"><b>Drink your water</b><b>+${WATER_XP} XP</b><span class="dim">Add your details to get your target.</span><button data-a="tab" data-v="food">Set up</button></div>`;
+  if(!full_())return`<div class="q"><b>Drink your water</b><b>+${dbl(qxp(WATER_XP,held()))} XP</b><span class="dim">Add your details to get your target.</span><button data-a="tab" data-v="food">Set up</button></div>`;
   const d=ymd(Date.now()),ml=H[d]?.ml||0,ok=!!H[d]&&waterDone(d),g=ok?H[d].g||waterGoal(d):waterGoal(d);
-  return`<div class="q ${ok?'ok':''}"><b>Drink ${litres(g)} of water</b><b>${ok?'Done':'+'+WATER_XP+' XP'}</b><span class="bar"><i style="width:${ok?100:pct(ml,g)}%"></i></span><span class="dim">${litres(ml)} of ${litres(g)}</span>${ok?'':'<button data-a="drink" data-v="250">+250 ml</button>'}</div>`;
+  return`<div class="q ${ok?'ok':''}"><b>Drink ${litres(g)} of water</b><b>${ok?'Done':'+'+dbl(qxp(WATER_XP,held()))+' XP'}</b><span class="bar"><i style="width:${ok?100:pct(ml,g)}%"></i></span><span class="dim">${litres(ml)} of ${litres(g)}</span>${ok?'':'<button data-a="drink" data-v="250">+250 ml</button>'}</div>`;
 }
 function nudge(){
   const last=ls.get('backed',0),own=hist().some(w=>!w.id.startsWith('my-start'));if(!own||Date.now()<ls.get('later',0)||Date.now()-last<30*864e5)return'';
@@ -274,7 +281,7 @@ function nudge(){
 }
 function vStart(){
   const h=hist(),last=r=>h.find(w=>w.rid===r.id)?.start,wd=new Date().toLocaleDateString('en-US',{weekday:'long'}).toLowerCase(),rs=routines(),today=rs.find(r=>r.name.trim().toLowerCase()===wd),list=today?[today,...rs.filter(r=>r!==today)]:rs;
-  return recapNudge()+nudge()+`<section><h2>Today's quests</h2><div class="card">${dailyQ(true)}</div></section>
+  return recapNudge()+nudge()+(weekend(Date.now())?'<section class="card wkd"><b class="big">2×</b><span><b>Double XP weekend</b>Everything you earn today counts twice. Resting? Water still pays double.</span></section>':'')+`<section><h2>Today's quests</h2><div class="card">${dailyQ(true)}</div></section>
   <section><h2>Pick a workout</h2><div class="grid">${list.map(r=>`<div class="card"><div class="row"><h3 class="sp">${esc(r.name)}</h3>${r===today?'<b class="acc">Today</b>':''}</div><div class="strip">${r.ex.slice(0,5).map(e=>fig(e.n)).join('')}</div><p class="dim">${r.ex.map(e=>esc(e.n)).join(', ')}</p><p class="dim">${last(r)?'Last done '+day(last(r)):'Not done yet'}</p><div class="row" style="margin-top:auto"><button class="go sp" data-a="start" data-v="${esc(r.id)}">Start</button><button data-a="redit" data-v="${esc(r.id)}">Edit</button></div></div>`).join('')}</div></section>
   <div class="row"><button data-a="start" data-v="">Start empty workout</button><button data-a="redit" data-v="">New routine</button></div>`;
 }
@@ -304,7 +311,7 @@ function vTree(){
 }
 function skill(id){
   const d=derive(),q=ACH.find(q=>q.id===id),ok=!!d.items['a'+id],p=ACH.find(o=>o.id===q.p),op=!p||!!d.items['a'+p.id],v=Math.min(q.g,q.v(d.all)),f=x=>q.kg?fmt(Math.floor(out(x))):fmt(x);
-  open(bar(q.n)+`<p style="margin-block:14px 10px">${qt(q,q.g)}.</p><span class="bar"><i style="width:${ok?100:pct(v,q.g)}%"></i></span><p class="dim" style="margin-block:8px 14px">${ok?`Unlocked. It earned you ${q.xp} XP.`:`${f(v)} of ${f(q.g)}${q.kg?' '+prefs.unit:''}. Worth ${q.xp} XP.${op?'':` Unlock ${p.n} first.`}`}</p>${ok?`<button class="go w" data-a="wear" data-v="${id}">${prefs.title===id?'Stop wearing this title':'Wear as my title'}</button>`:''}`);
+  open(bar(q.n)+`<p style="margin-block:14px 10px">${qt(q,q.g)}.</p><span class="bar"><i style="width:${ok?100:pct(v,q.g)}%"></i></span><p class="dim" style="margin-block:8px 14px">${ok?`Unlocked. It earned you ${d.items['a'+id].xp} XP.`:`${f(v)} of ${f(q.g)}${q.kg?' '+prefs.unit:''}. Worth ${dbl(q.xp)} XP.${op?'':` Unlock ${p.n} first.`}`}</p>${ok?`<button class="go w" data-a="wear" data-v="${id}">${prefs.title===id?'Stop wearing this title':'Wear as my title'}</button>`:''}`);
 }
 function vQuests(){
   const seg=`<div class="seg" style="margin-bottom:20px">${[['quests','Quests'],['tree','Skill tree'],['loot','Loot']].map(([k,l])=>`<button class="sp" data-a="qv" data-v="${k}" aria-pressed="${qv===k}">${l}</button>`).join('')}</div>`;
@@ -314,7 +321,7 @@ function vQuests(){
   <section><h2>This week</h2><div class="card" style="gap:0">${weekly(t).map((q,i)=>quest(q,m,q.g(d.wk[n-1]),'q'+n+'-'+i)).join('')}<p class="dim">New quests ${left===1?'tomorrow':`in ${left} days`}.</p></div></section></div>
   ${bossCard()}
   <section><h2>Lift goals</h2><div class="card">${(l=>l.length?l.map(g=>goalRow(g,true)).join(''):'<p>Pick a lift and set a weight you want to hit. Reaching it earns '+GOAL_XP+' XP.</p>')(Object.entries(G).sort((a,b)=>!!d.items['g'+a[0]]-!!d.items['g'+b[0]]||b[1].made-a[1].made))}<div class="row"><button data-a="tab" data-v="lifts">Choose a lift</button></div></div></section>
-  <section><h2>How you earn XP</h2><p>Finish a workout: 50. Each set: 10, up to 40 sets a workout. Beat a personal best: 40. Reach a lift goal: ${GOAL_XP}. Beat the monthly boss: ${BOSS_XP}. Hit your water target: 20 a day. Quests and the skill tree add the rest. Rest days don't cost you anything.</p></section>`;
+  <section><h2>How you earn XP</h2><p style="margin-bottom:8px"><b>Everything counts double on Saturdays and Sundays.</b></p><p>Finish a workout: 50. Each set: 10, up to 40 sets a workout. Beat a personal best: 40. Reach a lift goal: ${GOAL_XP}. Beat the monthly boss: ${BOSS_XP}. Hit your water target: 20 a day. Quests and the skill tree add the rest. Rest days don't cost you anything.</p></section>`;
 }
 const liftBtn=n=>{const has=names().includes(n);return`<button class="lift" data-a="show" data-v="${esc(n)}">${fig(n)}<span><b>${esc(n)}</b><span class="dim">${has?'Best '+setTxt(top(n),n):info(n).g}</span></span></button>`};
 function vLifts(){
@@ -341,14 +348,14 @@ function recapData(n){
   const s=new Date(Math.floor(n/12),n%12,1),e=new Date(Math.floor(n/12),n%12+1,1),live=n===monthNo(Date.now()),d=live?derive():derive(+e),m=blankM(),ws=hist().filter(w=>monthNo(w.start)===n),tops={},pr=new Set();
   ws.forEach(w=>{add(m,w,d.prOf[w.id].length);d.prOf[w.id].forEach(x=>pr.add(x));w.ex.forEach(x=>{if(info(x.n).s)return;const b=best(x,prefs.unit);if(!tops[x.n]||b.v>tops[x.n].v)tops[x.n]=b})});
   const was=d.mo[n-1]||0,g=Object.entries(m.groups).filter(x=>x[0]!=='Other').sort((a,b)=>b[1]-a[1])[0]?.[0];
-  return{n,m,live,title:s.toLocaleDateString('en-US',{month:'long'}),year:s.getFullYear(),rank:rankOf(d.xp),dead:!!d.items['m'+n],hp:bossHp(d.mo,n),g,
+  return{n,m,live,title:s.toLocaleDateString('en-US',{month:'long'}),year:s.getFullYear(),rank:rankOf(d.xp),dead:!!d.items['m'+n],hp:bossHp(d.mo,n),dmg:d.dm[n]||0,g,
     change:!live&&was?Math.round((d.mo[n]/was-1)*100):null,lifts:Object.entries(tops).filter(x=>x[1].v>0).sort((a,b)=>pr.has(b[0])-pr.has(a[0])||b[1].v-a[1].v).slice(0,3).map(([k,b])=>({n:k,t:`${fmt(b.w)} ${prefs.unit} × ${b.r}`,pr:pr.has(k)}))};
 }
 const svgImg=(s,w,h)=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src='data:image/svg+xml,'+encodeURIComponent(s.replace('<svg ',`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" `))});
 async function drawRecap(x){
   const c=document.createElement('canvas'),A=accent(),L=70,R=1010;c.width=1080;c.height=1350;const g=c.getContext('2d');
   await Promise.all(['700 80px "Barlow Condensed"','600 80px "Barlow Condensed"','500 30px Barlow','600 30px Barlow'].map(f=>document.fonts.load(f)));
-  const [F_,E_,B_]=await Promise.all([svgImg(fighter(x.rank),600,708),svgImg(emblem(x.rank),240,240),svgImg(golem(x.n%12,x.dead?0:Math.max(0,1-x.m.vol/x.hp)),400,344)]);
+  const [F_,E_,B_]=await Promise.all([svgImg(fighter(x.rank),600,708),svgImg(emblem(x.rank),240,240),svgImg(golem(x.n%12,x.dead?0:Math.max(0,1-x.dmg/x.hp)),400,344)]);
   const T=(t,X,Y,f,col,al='left',max)=>{g.font=f;g.fillStyle=col;g.textAlign=al;if(max)while(g.measureText(t).width>max&&t.length>4)t=t.slice(0,-2).trimEnd()+'…';g.fillText(t,X,Y)},big=n=>`700 ${n}px "Barlow Condensed"`,sm=(n,w=500)=>`${w} ${n}px Barlow`,ink='#f1f4f4',dim='#a3afb5',box=(X,Y,W,H)=>{g.fillStyle='#1a2024';g.beginPath();g.roundRect(X,Y,W,H,22);g.fill()};
   g.fillStyle='#0f1315';g.fillRect(0,0,1080,1350);g.fillStyle=A;g.fillRect(0,0,1080,14);
   g.drawImage(F_,640,48,400,472);
@@ -359,7 +366,7 @@ async function drawRecap(x){
   [[x.m.w,'workout'],[x.m.sets,'set'],[x.m.reps,'rep'],[x.m.prs,'personal best']].forEach(([a,l],i)=>{if(a!==1)l+='s';const X=L+i*239;box(X,704,223,150);T(fmt(a),X+111,786,big(72),ink,'center');T(l,X+111,828,sm(27),dim,'center')});
   box(L,880,580,400);T('Best lifts',L+34,942,big(46),ink);
   x.lifts.forEach((l,i)=>{const Y=1000+i*96;T(l.n,L+34,Y,sm(29),dim,'left',l.pr?380:510);if(l.pr)T('New best',L+546,Y,sm(25,600),A,'right');T(l.t,L+34,Y+46,big(46),ink)});if(!x.lifts.length)T('No weighted sets this month',L+34,1004,sm(29),dim);
-  box(674,880,336,400);g.drawImage(B_,722,900,240,206);T(BOSS[x.n%12][0],842,1156,big(42),ink,'center');T(x.dead?'Defeated':x.live?Math.min(99,Math.floor(x.m.vol/x.hp*100))+'% beaten':'Got away',842,1198,sm(29,600),x.dead?A:dim,'center');if(x.g)T('Top muscle: '+x.g,842,1248,sm(27),dim,'center');
+  box(674,880,336,400);g.drawImage(B_,722,900,240,206);T(BOSS[x.n%12][0],842,1156,big(42),ink,'center');T(x.dead?'Defeated':x.live?Math.min(99,Math.floor(x.dmg/x.hp*100))+'% beaten':'Got away',842,1198,sm(29,600),x.dead?A:dim,'center');if(x.g)T('Top muscle: '+x.g,842,1248,sm(27),dim,'center');
   T('Gym log',R,1326,sm(24),dim,'right');
   return new Promise(ok=>c.toBlob(ok,'image/png'));
 }
@@ -528,7 +535,7 @@ function settings(){
 /* the screen after a workout: only what this workout added */
 function reward(before,title){
   const d=derive(),a=rankOf(before.xp),b=rankOf(d.xp),r=RANKS[b],nx=RANKS[b+1],new_=Object.values(d.items).filter(i=>!before.items[i.key]);
-  open(`<div class="win">${b>a?`<div class="stage">${fighter(b)}</div>`:emblem(b)}<h1>${b>a?`Level ${b+1}: ${r.n}`:title}</h1>${b>a?`<p>New armour: ${GEAR[b].toLowerCase()}</p>`:''}<p class="big" style="font-size:34px;margin-top:8px">+${fmt(Math.max(0,d.xp-before.xp))} XP</p><ul class="tally">${new_.map(i=>`<li><span>${esc(i.label)}</span><b>+${i.xp}</b></li>`).join('')}</ul><span class="bar"><i style="width:${nx?pct(d.xp-r.xp,nx.xp-r.xp):100}%"></i></span><p class="dim" style="margin-block:8px 16px">${nx?`${fmt(nx.xp-d.xp)} XP to ${nx.n}`:'You reached the top rank'}</p>${new_.some(i=>/^w/.test(i.key))?(x=>`<div class="card" style="margin-bottom:16px;text-align:left">${arena(x.dead?0:x.left/x.hp,x.i,(m=>(d.mo[m]||0)-(before.mo[m]||0))(monthNo(Date.now())))}<div><b>${x.dead?x.name+' is beaten':x.name}</b><span class="bar" style="margin-block:6px"><i style="width:${x.dead?0:x.left/x.hp*100}%"></i></span><span class="dim">${x.dead?'A new boss arrives next month':mass(x.left)+' of health left'}</span></div></div>`)(bossNow()):''}${(l=>l.length?`<div style="text-align:left;margin-bottom:16px"><h2>Loot dropped</h2>${l.map(lootRow).join('')}</div>`:'')([...d.loot].filter(i=>!before.loot.has(i)))}<button class="go w" data-a="close">Continue</button></div>`);
+  open(`<div class="win">${b>a?`<div class="stage">${fighter(b)}</div>`:emblem(b)}<h1>${b>a?`Level ${b+1}: ${r.n}`:title}</h1>${b>a?`<p>New armour: ${GEAR[b].toLowerCase()}</p>`:''}<p class="big" style="font-size:34px;margin-top:8px">+${fmt(Math.max(0,d.xp-before.xp))} XP</p>${new_.some(i=>/^[wh]/.test(i.key))&&weekend(Date.now())?'<p class="acc"><b>Double XP weekend</b></p>':''}<ul class="tally">${new_.map(i=>`<li><span>${esc(i.label)}</span><b>+${i.xp}</b></li>`).join('')}</ul><span class="bar"><i style="width:${nx?pct(d.xp-r.xp,nx.xp-r.xp):100}%"></i></span><p class="dim" style="margin-block:8px 16px">${nx?`${fmt(nx.xp-d.xp)} XP to ${nx.n}`:'You reached the top rank'}</p>${new_.some(i=>/^w/.test(i.key))?(x=>`<div class="card" style="margin-bottom:16px;text-align:left">${arena(x.dead?0:x.left/x.hp,x.i,(m=>(d.dm[m]||0)-(before.dm[m]||0))(monthNo(Date.now())))}<div><b>${x.dead?x.name+' is beaten':x.name}</b><span class="bar" style="margin-block:6px"><i style="width:${x.dead?0:x.left/x.hp*100}%"></i></span><span class="dim">${x.dead?'A new boss arrives next month':mass(x.left)+' of health left'}</span></div></div>`)(bossNow()):''}${(l=>l.length?`<div style="text-align:left;margin-bottom:16px"><h2>Loot dropped</h2>${l.map(lootRow).join('')}</div>`:'')([...d.loot].filter(i=>!before.loot.has(i)))}<button class="go w" data-a="close">Continue</button></div>`);
 }
 let tt,undoFn;function toast(m,undo){undoFn=undo;const e=$('toast');(dlg.open?dlg:document.body).append(e);e.innerHTML=`<span>${esc(m)}</span>${undo?'<button data-a="undo">Undo</button>':''}`;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,undo?7000:3500)}
 function undoable(m){const old=clone(act);return()=>toast(m,()=>{act=old;saveAct();render()})}
@@ -552,7 +559,7 @@ function finish(){
   if(!ex.length)return toast('Tick at least one set first');
   const skipped=w.ex.reduce((a,e)=>a+e.sets.filter(s=>!s.done&&s.r).length,0),end=w.edit?w.end:Math.max(w.start+60000,...ex.flatMap(e=>e.sets.map(s=>s.t||0)));
   const old=clone(act),was=W[w.id]?clone(W[w.id]):null,before=derive();
-  save('w/'+w.id,{id:w.id,name:w.name,rid:w.rid||null,start:w.start,end,unit:w.unit,ex});
+  save('w/'+w.id,{id:w.id,name:w.name,rid:w.rid||null,start:w.start,end,unit:w.unit,wpn:w.edit?w.wpn||null:has(prefs.wpn)?prefs.wpn:null,ex});
   act.w=null;saveAct();rest=null;ls.set('rest',null);tab=w.edit?'log':'train';ls.set('tab',tab);render();scrollTo(0,0);
   if(!w.edit)reward(before,'Workout complete');
   toast((w.edit?'Changes saved':'Workout saved')+(skipped?`. ${skipped} unticked set${skipped>1?'s':''} left out`:''),()=>{act=old;save('w/'+w.id,was);tab='train';saveAct();dlg.close();render()});
@@ -560,7 +567,7 @@ function finish(){
 
 /* backup and import: everything read from outside is checked before it is kept */
 const cleanW=w=>{const start=+w.start,ex=(Array.isArray(w.ex)?w.ex:[]).map(e=>({n:String(e.n).slice(0,80),sets:(Array.isArray(e.sets)?e.sets:[]).map(s=>({w:num(s.w),r:Math.round(num(s.r)||0),t:+s.t||null,e:[1,2,3].includes(s.e)?s.e:null})).filter(s=>s.r)})).filter(e=>e.sets.length);
-  return start&&ex.length&&w.id?{id:String(w.id),name:String(w.name||'Workout').slice(0,80),rid:w.rid?String(w.rid):null,start,end:Math.max(start+60000,+w.end||0),unit:w.unit==='kg'?'kg':'lb',ex}:null};
+  return start&&ex.length&&w.id?{id:String(w.id),name:String(w.name||'Workout').slice(0,80),rid:w.rid?String(w.rid):null,start,end:Math.max(start+60000,+w.end||0),unit:w.unit==='kg'?'kg':'lb',wpn:LOOT[w.wpn-1]?w.wpn:null,ex}:null};
 const cleanR=r=>!r.id?null:r.deleted?{id:String(r.id),deleted:true}:{id:String(r.id),name:String(r.name||'Routine').slice(0,80),ex:(Array.isArray(r.ex)?r.ex:[]).map(e=>({n:String(e.n).slice(0,80),s:Math.min(20,Math.max(1,Math.round(num(e.s)||3))),r:Math.round(num(e.r)||0),note:String(e.note||'').slice(0,200)}))};
 const cleanF=l=>(Array.isArray(l)?l:[]).map(i=>({n:String(i.n).slice(0,80),g:num(i.g),k:num(i.k)||0,p:num(i.p)||0,c:num(i.c)||0,f:num(i.f)||0}));
 const isDay=k=>/^\d{4}-\d\d-\d\d$/.test(k);
@@ -576,8 +583,8 @@ function wear(k,n){
 }
 function drink(d,v){
   const before=derive(),was=!!before.items['h'+d],o=H[d],n=Math.max(0,Math.min(10000,(o?.ml||0)+v));
-  save('h/'+d,n?{ml:n,g:was&&n>=(o.g||0)?o.g||waterGoal(d):waterGoal(d)}:null);render();
-  const now=derive();if(!was&&now.items['h'+d]){if(rankOf(now.xp)>rankOf(before.xp)||Object.keys(now.items).length-Object.keys(before.items).length>1)reward(before,'Skill unlocked');else toast(`Water target reached. +${WATER_XP} XP`)}
+  const kept=was&&n>=(o.g||0);save('h/'+d,n?{ml:n,g:kept?o.g||waterGoal(d):waterGoal(d),w:kept?o.w||null:has(prefs.wpn)?prefs.wpn:null}:null);render();
+  const now=derive();if(!was&&now.items['h'+d]){if(rankOf(now.xp)>rankOf(before.xp)||Object.keys(now.items).length-Object.keys(before.items).length>1)reward(before,'Skill unlocked');else toast(`Water target reached. +${now.items['h'+d].xp} XP`)}
 }
 const setBw=k=>{save('prefs',{...prefs,bw:k});save('b/'+ymd(Date.now()),{kg:k})};
 const A={
@@ -628,7 +635,7 @@ const A={
       if(!s.r){s.r=null;ir.focus();return toast(info(e.n).s?'Enter the seconds first':'Enter the reps first')}
       iw.value=s.w??'';ir.value=s.r;s.done=true;s.t=Date.now();
       const nx=e.sets[j+1],ni=main.querySelector(`[data-f=w][data-i="${i}"][data-j="${j+1}"]`);if(nx&&!nx.done&&nx.w==null&&s.w!=null&&!prev(e.n,act.w.id)[j+1])ni.placeholder=s.w;
-      if(!act.w.edit){const p=document.createElement('span');p.className='pop';p.textContent='+10 XP';b.append(p);setTimeout(()=>p.remove(),900);
+      if(!act.w.edit){const p=document.createElement('span');p.className='pop';p.textContent=`+${dbl(10,act.w.start)} XP`;b.append(p);setTimeout(()=>p.remove(),900);
         try{ac??=new AudioContext();ac.resume()}catch{}rest={end:Date.now()+prefs.rest*1000,len:prefs.rest};ls.set('rest',rest);tick()}
     }
     row.classList.toggle('done',s.done);b.setAttribute('aria-pressed',s.done);
@@ -675,7 +682,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='restsel')save('prefs',{...prefs,rest:+t.value});
   if(t.id==='photo'&&t.files[0]){const n=shown;createImageBitmap(t.files[0]).then(async b=>{const k=Math.min(1,1000/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);
     const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.82)),buf=await bl.arrayBuffer();await done((await store('readwrite')).put(buf,n));mine[n]=URL.createObjectURL(bl);render();show(n)}).catch(()=>toast('That photo could not be saved'));t.value=''}
-  if(t.id==='file'&&t.files[0]){t.files[0].text().then(x=>{const d=JSON.parse(x);if(d.app!=='gym-log')throw 0;const w=d.workouts.map(cleanW).filter(Boolean);w.forEach(w=>save('w/'+w.id,w));d.routines.map(cleanR).filter(Boolean).forEach(r=>save('r/'+r.id,r));for(const[k,v]of Object.entries(d.food||{}))if(isDay(k)){const it=cleanF(v.items);if(it.length)save('f/'+k,{items:it})}for(const[k,v]of Object.entries(d.weights||{}))if(isDay(k)&&num(v.kg))save('b/'+k,{kg:num(v.kg)});for(const[k,v]of Object.entries(d.meals||{})){const it=cleanF(v.items);if(it.length)save('l/'+k,{n:String(v.n).slice(0,80),items:it})}for(const[k,v]of Object.entries(d.goals||{}))if(num(v.kg)&&num(v.made))save('g/'+k.replace(/[^a-z0-9]/gi,''),{n:String(v.n).slice(0,80),kg:num(v.kg),from:num(v.from)||0,made:num(v.made),by:isDay(v.by)?v.by:null});for(const[k,v]of Object.entries(d.water||{}))if(isDay(k)&&num(v.ml))save('h/'+k,{ml:Math.min(10000,num(v.ml)),g:num(v.g)||null});if(!act.w)save('prefs',{...cleanP(d.prefs||{}),unit:d.prefs?.unit==='kg'?'kg':'lb',rest:Math.min(300,Math.max(30,Math.round(+d.prefs?.rest)||90)),bw:num(d.prefs?.bw)||prefs.bw});dlg.close();render();toast(`${w.length} workout${w.length===1?'':'s'} loaded`)}).catch(()=>{dlg.close();toast('That is not a Gym log backup file')});t.value=''}
+  if(t.id==='file'&&t.files[0]){t.files[0].text().then(x=>{const d=JSON.parse(x);if(d.app!=='gym-log')throw 0;const w=d.workouts.map(cleanW).filter(Boolean);w.forEach(w=>save('w/'+w.id,w));d.routines.map(cleanR).filter(Boolean).forEach(r=>save('r/'+r.id,r));for(const[k,v]of Object.entries(d.food||{}))if(isDay(k)){const it=cleanF(v.items);if(it.length)save('f/'+k,{items:it})}for(const[k,v]of Object.entries(d.weights||{}))if(isDay(k)&&num(v.kg))save('b/'+k,{kg:num(v.kg)});for(const[k,v]of Object.entries(d.meals||{})){const it=cleanF(v.items);if(it.length)save('l/'+k,{n:String(v.n).slice(0,80),items:it})}for(const[k,v]of Object.entries(d.goals||{}))if(num(v.kg)&&num(v.made))save('g/'+k.replace(/[^a-z0-9]/gi,''),{n:String(v.n).slice(0,80),kg:num(v.kg),from:num(v.from)||0,made:num(v.made),by:isDay(v.by)?v.by:null});for(const[k,v]of Object.entries(d.water||{}))if(isDay(k)&&num(v.ml))save('h/'+k,{ml:Math.min(10000,num(v.ml)),g:num(v.g)||null,w:LOOT[v.w-1]?v.w:null});if(!act.w)save('prefs',{...cleanP(d.prefs||{}),unit:d.prefs?.unit==='kg'?'kg':'lb',rest:Math.min(300,Math.max(30,Math.round(+d.prefs?.rest)||90)),bw:num(d.prefs?.bw)||prefs.bw});dlg.close();render();toast(`${w.length} workout${w.length===1?'':'s'} loaded`)}).catch(()=>{dlg.close();toast('That is not a Gym log backup file')});t.value=''}
   if(t.id==='wdate'&&t.value){const[y,m,d]=t.value.split('-').map(Number),w=act.w,n=new Date(w.start);n.setFullYear(y,m-1,d);w.end+=n.getTime()-w.start;w.start=n.getTime();saveAct();sub()}
 });
 dlg.addEventListener('close',()=>{draft=null;document.body.append($('toast'))});
