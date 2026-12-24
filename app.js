@@ -1196,6 +1196,8 @@ const A={
   csvgo(){const l=importCsv($('csv').value);if(!l.length)return void($('csv').value='',$('csv').placeholder='No workouts found in that text. Copy it again and paste it here.');l.forEach(w=>save('w/'+w.id,w));fixNames();claimOld();dlg.close();render();toast(`${l.length} workout${l.length>1?'s':''} imported`)}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(!prefs.mute)audio();const v=b.dataset.v,a=b.dataset.a,n0=heard,was=dlg.open,q0=unclaimed().length;A[a](a==='rest'?+v:v,+b.dataset.i,+b.dataset.j,b);tapSnd(a,n0,was,q0,b)});
+/* outlines on the map are only for people moving around with a keyboard */
+document.addEventListener('keydown',e=>{if(e.key==='Tab')document.documentElement.classList.add('keys')});document.addEventListener('pointerdown',()=>document.documentElement.classList.remove('keys'));
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('svg [role=button]')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
 const plateFor=(t,v)=>{const p=main.querySelector(`[data-p="${t.dataset.i}"]`);if(p&&v)p.innerHTML=plates(v)};
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
