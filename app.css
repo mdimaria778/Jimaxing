@@ -87,3 +87,13 @@ a{color:inherit}summary{cursor:pointer;min-height:44px;display:flex;align-items:
 .fuel .big{font-size:clamp(64px,19vw,96px);line-height:.95;color:var(--a)}.macs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-block:8px}.mac{display:grid;gap:3px;font-size:15px}.mac b{font-size:18px}.mac .dim{font-size:13px;font-weight:400}.mac .bar{height:7px}
 .fd{display:flex;gap:10px;align-items:center;border-bottom:1.5px solid var(--line);padding:6px 0}.fd>span{flex:1}.fd .dim{display:block}
 .goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}.goals button{padding:9px 4px;display:grid;gap:2px}.goals span{font-size:14px;font-weight:400}.goals [aria-pressed=true]{background:var(--a);color:var(--k);border-color:var(--a)}
+/* boss, aim, meals */
+.boss{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:16px;align-items:center}.boss svg{width:100%;height:auto;display:block}
+.aim{display:flex;gap:10px;align-items:center;background:var(--p2);border-radius:7px;padding:6px 6px 6px 12px;margin-block:6px;font-size:15px}.aim>span{flex:1}.aim .dim{display:block}.aim b{color:var(--a)}.aim button{background:var(--p);flex:none}
+input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--a)}.fd .pick{min-height:44px}
+dialog #toast{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px))}.aim i{font-style:normal;white-space:nowrap}
+/* skill tree */
+.tree{position:relative;max-width:680px;margin:auto}.tree>svg{position:absolute;inset:0;width:100%;height:100%}.tree>svg path{fill:none;stroke:var(--line);stroke-width:3;vector-effect:non-scaling-stroke}.tree>svg .next{stroke:var(--dim);stroke-dasharray:5 5}.tree>svg .on{stroke:var(--a)}
+.node{position:absolute;transform:translateX(-50%);background:none;border:0;padding:0;display:grid;justify-items:center;align-content:start;height:100px;font:600 15px/1.05 "Barlow Condensed",sans-serif;color:var(--dim)}
+.node svg{width:60px;height:60px}.node .h{fill:var(--p);stroke:var(--line);stroke-width:2.5}.node .pr{fill:none;stroke:var(--a);stroke-width:4}.node .ic{fill:none;stroke:#66727a;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.node span{background:var(--bg);padding:2px 3px}.node.next{color:var(--ink)}.node.next .h{fill:var(--p2);stroke:var(--dim)}.node.next .ic{stroke:var(--ink)}.node.on{color:var(--a)}.node.on .h{fill:var(--a);stroke:var(--a)}.node.on .ic{stroke:var(--k)}
