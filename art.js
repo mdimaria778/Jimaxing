@@ -14,6 +14,7 @@ const PET=[['Drake','#4fa36b'],['Wolf','#8393ab'],['Phoenix','#e2702e'],['Crysta
 const cape=(n)=>{const[,c,t]=CAPE[n];return pair('72,78 42,148 24,214 50,206 74,217 100,208 100,78',c,-.1,-.38,200)+pair('30,192 24,214 50,206 74,217 100,208 100,190 74,199 50,188',t,0,-.25,200)+pair('60,112 53,128 60,144 67,128',t,.1,-.15,200)};
 /* a ring of leaves, spikes, teeth, flames or stars around an emblem; drawn in the emblem's own 120 x 120 space */
 const frame=n=>{
+  if(FRAME[n][2])return FRAME[n][2]();
   const c=FRAME[n][1],at=(k,N,r,s)=>{const a=k/N*360;return`<g transform="rotate(${a} 60 60) translate(60 ${60-r}) scale(${s})">`};let o=`<circle cx="60" cy="60" r="67" fill="none" stroke="${sh(c,-.35)}" stroke-width="${n===2?9:5}"/>`;
   const N=[18,16,12,16,10,12][n];for(let k=0;k<N;k++){if(n===0&&(k===0))continue;o+=at(k,N,68,1)+[
     ()=>`<path d="M${k<9?-3:3} 0Q${k<9?-15:15} -9 ${k<9?10:-10} -13Q${k<9?13:-13} -2 ${k<9?-3:3} 0Z" transform="rotate(${k<9?60:-60})" fill="${sh(c,k%2?.2:-.05)}"/>`,
@@ -26,8 +27,9 @@ const frame=n=>{
 };
 
 /* pets: 0 egg, 1 baby, 2 grown, 3 legendary. crack: 0 to 1, how close the egg is to hatching */
-function pet(sp,st,crack=0){
-  const c=PET[sp][1],b=(p,a,d)=>pair(p,c,a,d,120,1.8),P=(p,f)=>poly(p,f,1.8);let o='<svg viewBox="0 0 120 120" class="pet" aria-hidden="true"><ellipse cx="60" cy="113" rx="34" ry="5" fill="#0b0e10" opacity=".7"/>';
+function pet(sp,st,crack=0,col){
+  if(PET[sp][2]&&!col)return PET[sp][2]((s,c)=>pet(s,st,crack,c),st);
+  const c=col||PET[sp][1],b=(p,a,d)=>pair(p,c,a,d,120,1.8),P=(p,f)=>poly(p,f,1.8);let o='<svg viewBox="0 0 120 120" class="pet" aria-hidden="true"><ellipse cx="60" cy="113" rx="34" ry="5" fill="#0b0e10" opacity=".7"/>';
   if(!st){o+=b('60,24 42,38 31,64 34,90 48,109 60,112',.28,-.12)+b('60,44 50,52 52,66 60,70',.55,.3)+P('38,72 46,78 42,88 35,84',sh(c,-.35))+P('80,46 87,56 82,64 76,56',sh(c,-.4))+P('72,86 80,84 80,94 73,97',sh(c,-.4));
     if(crack>.3)o+=`<path d="M60 26L54 40L64 50L56 62${crack>.6?'L68 72L60 84M64 50L78 48M56 62L42 60':''}" fill="none" stroke="#fff4cf" stroke-width="3" stroke-linejoin="round"/>`;return o+'</svg>'}
   const k=[0,.74,.9,1][st];
@@ -119,6 +121,7 @@ function map(o){
       const x=x0+(r()-.5)*24,yy=y+(r()-.5)*14,z=.5+.42*(y-y1)/LH+r()*.12,p=(MH-46-yy)/LH;
       if(r()<.24||Math.abs(mx(p)-x)<27+17*z||Math.abs(mx(p+.06)-x)<25+17*z)continue;if(x<212&&yy-44*z<y1+92)continue;if(x<152&&yy>mk-112&&yy<mk+26)continue;
       if(o.boss&&Math.abs(yy-my(o.boss.p))<74&&Math.abs(x-bossX(o.boss.p))<62)continue;
+      if(k===9&&x>228&&Math.abs(yy-DOOR[1]+36)<78)continue;
       s+=at(x,yy,+z.toFixed(2),PROP[SET[k][Math.floor(r()*3)]](sh(c,-.22)))}
     s+=at(76,mk,k===7?.8:.98,MARK[k](c));
   }
@@ -134,11 +137,22 @@ function map(o){
     s+=`<g transform="translate(${(mx(k)-25).toFixed(1)} ${my(k)-27})"><circle cx="25" cy="27" r="28" fill="#0b0e10" opacity=".45"/><g ${off?'opacity=".75"':''}>${o.emblem(k).replace('<svg ','<svg width="50" height="54" ')}</g></g>`;
     s+=`<rect x="0" y="${y1}" width="360" height="${y0-y1}" fill="transparent" data-a="land" data-v="${k}" role="button" tabindex="0" aria-label="${LAND[k][0]}, ${k===me?'you are here':off?'not reached yet':'explored'}"/>`;
   }
+  {const[x,y]=DOOR,j=9.13;s+=`<path d="M${mx(j)} ${my(j)}Q${x-34} ${y+22} ${x-4} ${y+4}" fill="none" stroke="#a59c8c" stroke-width="2.500" stroke-dasharray="1 9" stroke-linecap="round" opacity=".7"/><g data-a="door" role="button" tabindex="0" aria-label="${o.door.open?'The open door':'A sealed door'}" class="mb"><rect x="${x-54}" y="${y-92}" width="108" height="122" fill="transparent"/>${at(x,y,.9,door(o.door.lit,o.door.open))}<text x="${x}" y="${y+20}" text-anchor="middle" class="bn">${o.door.open?'The open door':'? ? ?'}</text></g>`}
   if(o.boss){const x=bossX(o.boss.p),y=my(o.boss.p);s+=`<g data-a="bossgo" role="button" tabindex="0" aria-label="Boss: ${o.boss.name}" class="mb"><rect x="${x-44}" y="${y-62}" width="88" height="88" fill="transparent"/><g class="idle">${o.boss.svg.replace('<svg ',`<svg x="${x-36}" y="${y-60}" width="72" height="62" `)}</g><text x="${x}" y="${y+16}" text-anchor="middle" class="bn">${o.boss.name}</text></g>`}
   const[x,y]=[mx(pos),my(pos)];
-  s+=`<g id="me" transform="translate(${x} ${y})" pointer-events="none"><circle r="17" class="ping"/><g transform="translate(-32 -72)">${o.hero.replace('<svg ','<svg width="64" height="76" ')}</g>${o.pet?`<g transform="translate(16 -27)" class="mpet">${o.pet.replace('<svg ','<svg width="30" height="30" ')}</g>`:''}${o.next?`<g transform="translate(${Math.min(0,266-x).toFixed(1)} 12)"><rect x="-86" y="0" width="172" height="42" rx="8" class="bub"/><text y="18" text-anchor="middle" class="b1">${o.next[0]}</text><text y="34" text-anchor="middle" class="b2">${o.next[1]}</text></g>`:''}</g>`;
+  s+=`<g id="me" transform="translate(${x} ${y})" pointer-events="none"><circle r="17" class="ping"/><g transform="translate(-32 -72)">${o.hero.replace('<svg ','<svg width="64" height="76" ')}</g>${o.pet?`<g transform="translate(16 -27)" class="mpet">${o.pet.replace('<svg ','<svg width="30" height="30" ')}</g>`:''}${o.next?`<g transform="translate(${Math.min(0,266-x).toFixed(1)} 12)"><rect x="${-(o.next[2]||86)}" y="0" width="${2*(o.next[2]||86)}" height="42" rx="8" class="bub"/><text y="18" text-anchor="middle" class="b1">${o.next[0]}</text><text y="34" text-anchor="middle" class="b2">${o.next[1]}</text></g>`:''}</g>`;
   return s+'</svg>';
 }
+/* the sealed door in the last land. lit: how many of its five runes glow */
+const RUNE=['M0 -6V6M-4 -2L0 -6L4 -2','M-4 -6L4 0L-4 6','M0 -6L5 0L0 6L-5 0Z','M-4 -6V6M4 -6V6M-4 0H4','M0 -6V6M-5 -4L5 4M5 -4L-5 4'];
+function door(lit,open,big){
+  const c='#74706a',g='#ffb45e',arc=[[-31,-22],[-24,-54],[0,-70],[24,-54],[31,-22]];
+  return E(0,1,50,8,'#0b0e10','opacity=".6"')+T('-52,0 -56,-34 -42,-72 -18,-94 14,-96 42,-74 55,-36 50,0',sh(c,-.35),2)+T('14,-96 42,-74 55,-36 50,0 30,0 24,-60',sh(c,-.55),2)+T('-38,0 -40,-34 -28,-66 0,-82 28,-66 40,-34 38,0',sh(c,-.08),2)
+  +(open?T('-22,0 -22,-40 0,-60 22,-40 22,0','#fff0c0',2)+E(0,-26,36,42,g,'opacity=".35" class="glow"'):T('-22,0 -22,-40 0,-60 0,0',sh(c,-.5),2)+T('0,0 0,-60 22,-40 22,0',sh(c,-.64),2)+`<path d="M0 -58V0" stroke="${g}" stroke-width="${1+lit*.35}" opacity="${.2+lit*.15}" class="${lit?'glow':''}"/><circle cx="-6" cy="-24" r="2.500" fill="${g}" opacity=".7"/><circle cx="6" cy="-24" r="2.500" fill="${g}" opacity=".7"/>`)
+  +arc.map(([x,y],i)=>`<path transform="translate(${x} ${y}) scale(.72)" d="${RUNE[i]}" fill="none" stroke="${i<lit?g:'#2c2a27'}" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" ${i<lit?'class="glow"':''}/>`).join('');
+}
+const doorScene=(lit,open)=>{const r=rnd(77);return`<svg viewBox="0 0 360 230" class="scene" aria-hidden="true"><defs>${grad('dg','#1c1a22','#08080b')}</defs><rect width="360" height="230" fill="url(#dg)"/><path d="M0 0H360V34${[...Array(13)].map((_,i)=>`L${360-i*30} ${i%2?58+r()*22:24+r()*12}`).join('')}Z" fill="#111015"/>${at(180,206,1.9,door(lit,open))}${[[40,214,1.3],[92,218,.8],[276,218,.9],[326,212,1.4]].map(([x,y,s])=>at(x,y,s,PROP.rock('#4a4744'))).join('')}${lit?air(9,60,300,60,200,r):''}</svg>`};
+const DOOR=[296,my(9.2)];
 const bossX=p=>mx(p)+(mx(p)>240?-66:66);
-return{SKIN,CAPE,FRAME,PET,LAND,CAMP,cape,frame,pet,chest,map,scene,trail,spot:p=>[mx(p),my(p)],MH};
+return{SKIN,CAPE,FRAME,PET,LAND,CAMP,cape,frame,pet,chest,map,scene,doorScene,trail,spot:p=>[mx(p),my(p)],MH};
 })();

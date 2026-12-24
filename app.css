@@ -192,3 +192,4 @@ body,header,nav,.card{transition:background-color .8s}header{background:linear-g
 .seg [aria-pressed=true]{background:var(--a);color:var(--k);border-color:var(--a)}nav .tabs button[aria-current=page] svg{background:color-mix(in srgb,var(--a) 22%,transparent);box-shadow:0 0 0 6px color-mix(in srgb,var(--a) 22%,transparent);border-radius:3px}:focus-visible{outline-color:var(--a)}.go:focus-visible{outline-color:var(--ink)}button:active{transform:scale(.97)}
 .nums b{color:color-mix(in srgb,var(--a) 45%,var(--ink))}.play i:first-child,.fig i:first-child{background:color-mix(in srgb,var(--a) 22%,var(--ink))}
 .mpet svg,.mpet svg *{animation:none!important}
+.egg0{opacity:.75}.egg0 svg{filter:grayscale(1) brightness(.45)}.rum{animation:rum .12s linear infinite}@keyframes rum{0%{transform:translate(2px,1px)}50%{transform:translate(-2px,-1px)}}
