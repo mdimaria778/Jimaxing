@@ -174,12 +174,25 @@ function vLifts(){
   return levels()+`<section><h2>Your lifts</h2>${ns.length?`<p class="dim" style="margin-bottom:12px">Tap one for your best sets, projected max and how to do it.</p><div class="grid">${ns.map(liftBtn).join('')}</div>`:'<p>Finish a workout and your lifts appear here with projected maxes.</p>'}</section>
   <section><h2>More exercises</h2><div class="grid">${rest.map(e=>liftBtn(e.n)).join('')}</div></section>`;
 }
+/* training from before the app: the first logged week, repeated back in time with weights rising steadily to today's */
+function estimate(mo,con,st){
+  const h=hist().reverse();if(!h.length)return null;const m=blankM(),t0=monday(h[0].start).getTime();h.filter(w=>w.start<t0+6048e5).forEach(w=>add(m,w,0));
+  const wks=mo*52.18/12*con/100;return{mo,con,st,w:Math.round(m.w*wks),sets:Math.round(m.sets*wks),reps:Math.round(m.reps*wks),vol:Math.round(m.vol*wks*(st+100)/200)};
+}
+const span=m=>m===12?'a year':m%12?m+' month'+(m===1?'':'s'):m/12+' years';
+function past(){
+  const p=prefs.past,a=derive().all;if(!a.w)return'';const sel=(id,o,v)=>`<select id="${id}">${o.map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('')}</select>`,near=n=>fmt(n>=1000?Math.round(n/100)*100:Math.round(n/10)*10);
+  const form=`<div class="form"><label class="wide">Months of training before this app<input id="e-mo" inputmode="numeric" value="${p?.mo||12}"></label><label class="wide">How often you made it<select id="e-con">${[[95,'Almost never missed'],[85,'Missed a week now and then'],[70,'Missed quite a few'],[50,'On and off']].map(([k,l])=>`<option value="${k}" ${k===(p?.con||85)?'selected':''}>${l}</option>`).join('')}</select></label><label class="wide">Weights when you started${sel('e-st',[[75,'About 75% of today'],[60,'About 60% of today'],[45,'About 45% of today']],p?.st||60)}</label></div><div class="row" style="margin-top:12px"><button class="go" data-a="past">${p?'Update':'Estimate my stats'}</button>${p?'<button class="x" data-a="nopast">Remove</button>':''}</div>`;
+  if(!p)return`<section class="card"><h3>Trained before using this app?</h3><p class="dim">Get an estimate of everything you've lifted so far, based on your first logged week.</p>${form}</section>`;
+  return`<section><h2>Since you started training</h2><div class="nums"><p class="lead"><b>${near(out(p.vol+a.vol))} ${prefs.unit}</b>Estimated total weight moved</p><p><b>${near(p.w+a.w)}</b>Workouts</p><p><b>${near(p.sets+a.sets)}</b>Sets</p><p><b>${near(p.reps+a.reps)}</b>Reps</p><p><b>${near(out(p.vol/(p.mo*52.18/12)))}</b>Average ${prefs.unit} a week</p></div>
+  <p class="dim" style="margin-top:12px">An estimate for ${span(p.mo)} before the app, plus what you've logged. It repeats your first logged week with weights climbing from ${p.st}% to 100% of today's, and counts ${p.con}% of weeks as trained. It doesn't add XP.</p><details><summary>Adjust the estimate</summary>${form}</details></section>`;
+}
 function vStats(){
   const d=derive(),from=period==='all'?0:Date.now()-period*864e5,m=blankM();hist().filter(w=>w.start>=from).forEach(w=>add(m,w,d.prOf[w.id].length));
   const rs=m.rr.reduce((a,b)=>a+b,0),lab=['Strength, 1–5','Muscle, 6–12','Endurance, 13+'],top3=Math.max(...m.rr),gs=Object.entries(m.groups).sort((a,b)=>b[1]-a[1]),gm=gs[0]?.[1]||1,cur=monday(Date.now());
   const wk=[...Array(8)].map((_,i)=>{const a=new Date(cur);a.setDate(a.getDate()-7*(7-i));return{a,v:d.wk[weekNo(a)]?.vol||0}}),mx=Math.max(1,...wk.map(w=>w.v));
   const N=(v,l,c='')=>`<p class="${c}"><b>${v}</b>${l}</p>`;
-  return`<div class="row" style="margin-bottom:20px"><h2 class="sp" style="margin:0">Your stats</h2><div class="seg">${[['all','All'],[30,'30 days'],[7,'7 days']].map(([v,l])=>`<button data-a="period" data-v="${v}" aria-pressed="${period==v}">${l}</button>`).join('')}</div></div>
+  return past()+`<div class="row" style="margin-bottom:20px"><h2 class="sp" style="margin:0">${prefs.past?'Logged in the app':'Your stats'}</h2><div class="seg">${[['all','All'],[30,'30 days'],[7,'7 days']].map(([v,l])=>`<button data-a="period" data-v="${v}" aria-pressed="${period==v}">${l}</button>`).join('')}</div></div>
   <section class="nums">${N(mass(m.vol),'Total weight moved (weight × reps, as you logged it)','lead')}${N(fmt(m.reps),'Reps')}${N(fmt(m.sets),'Sets')}${N(fmt(m.w),'Workouts')}${N(rs?fmt(Math.round(m.reps/rs*10)/10):'–','Average reps per set')}${N(m.lifted?half(out(m.vol/m.lifted))+' '+prefs.unit:'–','Average weight per rep')}${N(m.prs,'Personal bests beaten')}${N(m.hold>=60?Math.floor(m.hold/60)+'m '+m.hold%60+'s':m.hold+'s','Time in holds')}${m.time?N(m.time>=36e5?fmt(Math.round(m.time/36e4)/10)+' h':Math.round(m.time/6e4)+' min','Time training'):''}${N(d.now+(d.now===1?' week':' weeks'),'Current streak')}</section>
   <section><h2>${rs?'You mostly train for '+lab[m.rr.indexOf(top3)].split(',')[0].toLowerCase():'Rep ranges'}</h2>${lab.map((l,i)=>`<div class="h"><span>${l.replace(', ','<br>')}</span><span class="bar"><i style="width:${rs?m.rr[i]/rs*100:0}%"></i></span><span>${rs?Math.round(m.rr[i]/rs*100):0}%</span></div>`).join('')}</section>
   <section><h2>Sets by muscle</h2>${gs.length?gs.map(([g,n])=>`<div class="h"><span>${g}</span><span class="bar"><i style="width:${n/gm*100}%"></i></span><span>${n}</span></div>`).join(''):'<p class="dim">Nothing logged in this period.</p>'}</section>
@@ -322,7 +335,7 @@ const cleanW=w=>{const start=+w.start,ex=(Array.isArray(w.ex)?w.ex:[]).map(e=>({
   return start&&ex.length&&w.id?{id:String(w.id),name:String(w.name||'Workout').slice(0,80),rid:w.rid?String(w.rid):null,start,end:Math.max(start+60000,+w.end||0),unit:w.unit==='kg'?'kg':'lb',ex}:null};
 const cleanR=r=>!r.id?null:r.deleted?{id:String(r.id),deleted:true}:{id:String(r.id),name:String(r.name||'Routine').slice(0,80),ex:(Array.isArray(r.ex)?r.ex:[]).map(e=>({n:String(e.n).slice(0,80),s:Math.min(20,Math.max(1,Math.round(num(e.s)||3))),r:Math.round(num(e.r)||0),note:String(e.note||'').slice(0,200)}))};
 const isDay=k=>/^\d{4}-\d\d-\d\d$/.test(k);
-const cleanP=p=>Object.fromEntries(Object.entries({sex:p.sex==='m'||p.sex==='f'?p.sex:null,age:num(p.age),ht:num(p.ht),act:ACTIVITY.some(a=>a[0]===p.act)?p.act:null,goal:GOALS[p.goal]?p.goal:null}).filter(e=>e[1]));
+const cleanP=p=>Object.fromEntries(Object.entries({sex:p.sex==='m'||p.sex==='f'?p.sex:null,age:num(p.age),ht:num(p.ht),act:ACTIVITY.some(a=>a[0]===p.act)?p.act:null,goal:GOALS[p.goal]?p.goal:null,past:p.past&&['mo','con','st','w','sets','reps','vol'].every(k=>num(p.past[k])!=null)?Object.fromEntries(['mo','con','st','w','sets','reps','vol'].map(k=>[k,num(p.past[k])])):null}).filter(e=>e[1]));
 function csvRows(t){const rows=[];let row=[],c='',q=false;for(let i=0;i<t.length;i++){const x=t[i];if(q){if(x==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=x}else if(x==='"')q=true;else if(x===','){row.push(c);c=''}else if(x==='\n'){row.push(c.trim());rows.push(row);row=[];c=''}else c+=x}if(c||row.length){row.push(c.trim());rows.push(row)}return rows}
 function importCsv(t){const m={};for(const[d,name,n,,w,u,r]of csvRows(t)){if(!/^\d{4}-\d\d-\d\d$/.test(d)||!n)continue;const[y,mo,da]=d.split('-').map(Number),id='csv-'+d+'-'+encodeURIComponent(name),start=new Date(y,mo-1,da,12).getTime();
   const o=m[id]??={id,name,start,end:start+60000,unit:u,ex:[]};let e=o.ex.find(e=>e.n===n);if(!e)o.ex.push(e={n,sets:[]});e.sets.push({w,r})}
@@ -333,6 +346,8 @@ const A={
   savep(_,i_,j_,b){const $=i=>(b.closest('dialog')||main).querySelector('#'+i),a=num($('p-age').value),h=num($('p-ht').value),w=num($('p-bw').value),x=$('p-sex').value,k=w&&kg(w,prefs.unit);
     if(!x||!(a>=13&&a<=100)||!(h>=120&&h<=230)||!(k>=30&&k<=250))return toast(!x?'Choose male or female, the formulas need it':!(a>=13&&a<=100)?'Enter an age from 13 to 100':!(h>=120&&h<=230)?'Enter your height in cm, such as 175':'Check your weight');
     const same=prefs.bw&&Math.abs(k-prefs.bw)<.06;save('prefs',{...prefs,sex:x,age:Math.round(a),ht:h,act:+$('p-act').value});if(!same)setBw(Math.round(k*10)/10);if(dlg.open)dlg.close();render();toast('Saved')},
+  past(){const m=num($('e-mo').value);if(!(m>=1&&m<=600))return toast('Enter how many months');save('prefs',{...prefs,past:estimate(Math.round(m),+$('e-con').value,+$('e-st').value)});render();scrollTo(0,0)},
+  nopast(){const o=prefs.past;save('prefs',{...prefs,past:null});render();toast('Estimate removed',()=>{save('prefs',{...prefs,past:o});render()})},
   goal(v){save('prefs',{...prefs,goal:v});render()},
   fday(v){fday=shift(fday,+v);render()},
   addf:addFood,again_f(_,i){eat({...recent[i]})},
