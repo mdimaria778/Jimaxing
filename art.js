@@ -15,7 +15,7 @@ const PET=[['Drake','#4fa36b',0,{e:0,f:0,w:0,t:0}],['Wolf','#8393ab',0,{e:1,f:1,
 const TCOL=['#a9b4ba','#5fc27e','#5aa5f0','#b98af0','#ffb93d','#ff6f91','#7ff0e0'];
 const twink=(x,y,r,c,d)=>`<path class="twk" style="animation-delay:-${d}s" d="M${x} ${y-r}L${x+r*.28} ${y-r*.28}L${x+r} ${y}L${x+r*.28} ${y+r*.28}L${x} ${y+r}L${x-r*.28} ${y+r*.28}L${x-r} ${y}L${x-r*.28} ${y-r*.28}Z" fill="${c}"/>`;
 /* the rarer it is, the more goes on around it: sparkles, then a turning ring, then orbiting lights, then all colours */
-const aura=(t,W,H)=>{if(t<3)return'';const c=TCOL[t],X=W/2,Y=H/2,R=Math.min(W,H)*.47;return(t>3?`<circle cx="${X}" cy="${Y}" r="${R}" fill="${c}" opacity=".1"/><g class="orbit" style="transform-origin:${X}px ${Y}px"><circle cx="${X}" cy="${Y}" r="${R}" fill="none" stroke="${c}" stroke-width="${W/70}" stroke-dasharray="${W/14} ${W/9}" opacity=".75"/>${t>4?[0,1,2].map(k=>`<circle cx="${X+Math.sin(k*2.09)*R}" cy="${Y-Math.cos(k*2.09)*R}" r="${W/34}" fill="${t>5?TCOL[k+3]:'#fff'}"/>`).join(''):''}</g>`:'')+[[.1,.22,5],[.9,.3,6],[.86,.8,4],[.12,.76,5]].map(([x,y,r],k)=>twink(x*W,y*H,r*W/120*(t>4?1.25:1),k%2?'#fff':c,k*.6)).join('')};
+const aura=(t,W,H)=>{if(t<3)return'';const c=TCOL[t],X=W/2,Y=H/2,R=Math.min(W,H)*.47;return'<g class="au">'+(t>3?`<circle cx="${X}" cy="${Y}" r="${R}" fill="${c}" opacity=".1"/><g class="orbit" style="transform-origin:${X}px ${Y}px"><circle cx="${X}" cy="${Y}" r="${R}" fill="none" stroke="${c}" stroke-width="${W/70}" stroke-dasharray="${W/14} ${W/9}" opacity=".75"/>${t>4?[0,1,2].map(k=>`<circle cx="${X+Math.sin(k*2.09)*R}" cy="${Y-Math.cos(k*2.09)*R}" r="${W/34}" fill="${t>5?TCOL[k+3]:'#fff'}"/>`).join(''):''}</g>`:'')+[[.1,.22,5],[.9,.3,6],[.86,.8,4],[.12,.76,5]].map(([x,y,r],k)=>twink(x*W,y*H,r*W/120*(t>4?1.25:1),k%2?'#fff':c,k*.6)).join('')+'</g>'};
 
 const cape=(n)=>{const[,c,t]=CAPE[n];return pair('72,78 42,148 24,214 50,206 74,217 100,208 100,78',c,-.1,-.38,200)+pair('30,192 24,214 50,206 74,217 100,208 100,190 74,199 50,188',t,0,-.25,200)+pair('60,112 53,128 60,144 67,128',t,.1,-.15,200)};
 /* a ring of leaves, spikes, teeth, flames or stars around an emblem; drawn in the emblem's own 120 x 120 space */
@@ -39,7 +39,7 @@ function pet(sp,st,crack=0,col){
   if(!st){o+=b('60,24 42,38 31,64 34,90 48,109 60,112',.28,-.12)+b('60,44 50,52 52,66 60,70',.55,.3)+P('38,72 46,78 42,88 35,84',sh(c,-.35))+P('80,46 87,56 82,64 76,56',sh(c,-.4))+P('72,86 80,84 80,94 73,97',sh(c,-.4));
     if(crack>.3)o+=`<path d="M60 26L54 40L64 50L56 62${crack>.6?'L68 72L60 84M64 50L78 48M56 62L42 60':''}" fill="none" stroke="#fff4cf" stroke-width="3" stroke-linejoin="round"/>`;return o+'</svg>'}
   const k=[0,.74,.9,1][st];
-  if(st>2)o+=`<circle cx="60" cy="62" r="56" fill="${c}" opacity=".16"/><circle cx="60" cy="62" r="42" fill="${c}" opacity=".18"/>`;
+  if(st>2)o+=`<circle class="au" cx="60" cy="62" r="56" fill="${c}" opacity=".16"/><circle class="au" cx="60" cy="62" r="42" fill="${c}" opacity=".18"/>`;
   o+=`<g transform="translate(60 113) scale(${k}) translate(-60 -113)">`;
   if(G.w===0&&st>1)o+=b(st>2?'40,74 4,30 10,58 0,72 14,78 10,98 38,96':'40,76 12,50 16,70 8,82 20,86 20,98 38,96',.15,-.2);
   if(G.w===2)o+=b(st>2?'42,72 2,22 8,48 0,58 10,70 6,82 22,88 26,100 42,96':st>1?'42,74 12,46 16,66 10,78 24,88 28,98 42,96':'44,78 26,70 28,84 34,94 44,96',.3,-.05);
@@ -176,5 +176,5 @@ function door(lit,open,big){
 const doorScene=(lit,open)=>{const r=rnd(77);return`<svg viewBox="0 0 360 230" class="scene" aria-hidden="true"><defs>${grad('dg','#1c1a22','#08080b')}</defs><rect width="360" height="230" fill="url(#dg)"/><path d="M0 0H360V34${[...Array(13)].map((_,i)=>`L${360-i*30} ${i%2?58+r()*22:24+r()*12}`).join('')}Z" fill="#111015"/>${at(180,206,1.9,door(lit,open))}${[[40,214,1.3],[92,218,.8],[276,218,.9],[326,212,1.4]].map(([x,y,s])=>at(x,y,s,PROP.rock('#4a4744'))).join('')}${lit?air(9,60,300,60,200,r):''}</svg>`};
 const DOOR=[296,my(9.2)];
 const bossX=p=>mx(p)+(mx(p)>240?-66:66);
-return{TCOL,aura,SKIN,CAPE,FRAME,PET,LAND,CAMP,cape,frame,pet,chest,map,scene,doorScene,trail,spot:p=>[mx(p),my(p)],MH};
+return{twink,TCOL,aura,SKIN,CAPE,FRAME,PET,LAND,CAMP,cape,frame,pet,chest,map,scene,doorScene,trail,spot:p=>[mx(p),my(p)],MH};
 })();
