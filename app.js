@@ -10,9 +10,10 @@ const BY=Object.fromEntries(EX.map(e=>[e.n,e]));
 const info=n=>BY[n]||{n,g:'Other',how:[]};
 
 /* saved data. 'pend' holds everything, keyed w/ (workouts), r/ (routines) and prefs */
+let F={},BL={};                                           // food by day, bodyweight by day (kg)
 let W={},RT={},prefs={unit:'lb',rest:90,bw:null},pend=ls.get('pend',{}),act=ls.get('active',{at:0,w:null});
 let tab=ls.get('tab','train'),period='all',draft=null,D,rest=ls.get('rest',null),ac;
-const put=(k,v)=>{if(k[1]==='/'){const m=k[0]==='w'?W:RT;if(v)m[k.slice(2)]=v;else delete m[k.slice(2)]}else if(k==='prefs')prefs={...prefs,...v}};
+const put=(k,v)=>{if(k[1]==='/'){const m={w:W,r:RT,f:F,b:BL}[k[0]];if(v)m[k.slice(2)]=v;else delete m[k.slice(2)]}else if(k==='prefs')prefs={...prefs,...v}};
 function save(k,v){v=v&&clone(v);put(k,v);pend[k]=v;ls.set('pend',pend);D=null;if(full)setTimeout(()=>toast('This phone is out of storage. Your last change may not be saved.'))}
 const saveAct=()=>{act.at=Date.now();ls.set('active',act)};
 
@@ -126,7 +127,7 @@ function project(n){
 const half=v=>fmt(Math.max(0,Math.round(v*2)/2));
 
 /* views */
-const I={train:'<path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/>',quests:'<path d="M5 21V4h13l-3 4 3 4H5"/>',lifts:'<path d="M3 17l6-6 4 4 8-9M15 6h6v6"/>',stats:'<path d="M4 20v-7M10 20V5M16 20v-10M21 20H3"/>',log:'<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>'};
+const I={train:'<path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/>',quests:'<path d="M5 21V4h13l-3 4 3 4H5"/>',lifts:'<path d="M3 17l6-6 4 4 8-9M15 6h6v6"/>',food:'<path d="M12 7c-3-3-8-1-8 5 0 5 3 9 5.5 9 1 0 1.500-.6 2.500-.6s1.500.6 2.500.6C17 21 20 17 20 12c0-6-5-8-8-5zM12 7c0-2 1-4 3-4"/>',stats:'<path d="M4 20v-7M10 20V5M16 20v-10M21 20H3"/>',log:'<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>'};
 $('nav').innerHTML=`<div id="rest" hidden><i id="restp"></i><div class="in"><b id="restt"></b><span class="sp">Rest</span><button data-a="rest" data-v="-15">−15</button><button data-a="rest" data-v="15">+15</button><button data-a="rest" data-v="0">Skip</button></div></div><div class="in tabs">${Object.keys(I).map(k=>`<button data-a="tab" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div>`;
 const pct=(a,b)=>Math.min(100,Math.max(0,a/b*100));
 function head(){
@@ -140,7 +141,7 @@ function sub(){const w=act.w,e=$('sub');if(!e||!w)return;const n=w.ex.reduce((a,
 function render(){
   if(!I[tab])tab='train';
   document.querySelectorAll('.tabs button').forEach(b=>b.dataset.v===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-  head();main.innerHTML={train:()=>act.w?vAct():vStart(),quests:vQuests,lifts:vLifts,stats:vStats,log:vLog}[tab]();
+  head();main.innerHTML={train:()=>act.w?vAct():vStart(),quests:vQuests,lifts:vLifts,food:vFood,stats:vStats,log:vLog}[tab]();
 }
 const quest=(q,m,g,key)=>{const d=derive(),ok=!!d.items[key],v=q.v(m);return`<div class="q ${ok?'ok':''}"><b>${qt(q,g)}</b><b>${ok?'Done':'+'+q.xp+' XP'}</b><span class="bar"><i style="width:${ok?100:pct(v,g)}%"></i></span><span class="dim">${q.kg?`${fmt(Math.floor(out(v)))} of ${mass(g)}`:`${fmt(Math.min(v,g))} of ${fmt(g)}`}</span></div>`};
 const dailyQ=()=>{const d=derive(),t=Date.now();return daily(t).map(q=>quest(q,d.dy[dayNo(t)]||blankM(),q.g(),'d'+dayNo(t))).join('')};
@@ -170,7 +171,7 @@ function vQuests(){
 const liftBtn=n=>{const has=names().includes(n);return`<button class="lift" data-a="show" data-v="${esc(n)}">${fig(n)}<span><b>${esc(n)}</b><span class="dim">${has?'Best '+setTxt(top(n),n):info(n).g}</span></span></button>`};
 function vLifts(){
   const ns=names(),rest=EX.filter(e=>!ns.includes(e.n));
-  return`<section><h2>Your lifts</h2>${ns.length?`<p class="dim" style="margin-bottom:12px">Tap one for your best sets, projected max and how to do it.</p><div class="grid">${ns.map(liftBtn).join('')}</div>`:'<p>Finish a workout and your lifts appear here with projected maxes.</p>'}</section>
+  return levels()+`<section><h2>Your lifts</h2>${ns.length?`<p class="dim" style="margin-bottom:12px">Tap one for your best sets, projected max and how to do it.</p><div class="grid">${ns.map(liftBtn).join('')}</div>`:'<p>Finish a workout and your lifts appear here with projected maxes.</p>'}</section>
   <section><h2>More exercises</h2><div class="grid">${rest.map(e=>liftBtn(e.n)).join('')}</div></section>`;
 }
 function vStats(){
@@ -184,6 +185,60 @@ function vStats(){
   <section><h2>Sets by muscle</h2>${gs.length?gs.map(([g,n])=>`<div class="h"><span>${g}</span><span class="bar"><i style="width:${n/gm*100}%"></i></span><span>${n}</span></div>`).join(''):'<p class="dim">Nothing logged in this period.</p>'}</section>
   <section><h2>Weight moved each week</h2><div class="weeks">${wk.map(w=>`<div>${w.v?(out(w.v)>=1000?fmt(Math.round(out(w.v)/100)/10)+'k':Math.round(out(w.v))):0}<i style="height:${w.v/mx*105+2}px"></i>${w.a.getMonth()+1}/${w.a.getDate()}</div>`).join('')}</div></section>`;
 }
+
+/* you: strength level and nutrition */
+const full_=()=>prefs.bw&&prefs.sex&&prefs.age&&prefs.ht;
+const profile=()=>`<div class="form"><label>Sex<select id="p-sex"><option value="">Choose</option><option value="m" ${prefs.sex==='m'?'selected':''}>Male</option><option value="f" ${prefs.sex==='f'?'selected':''}>Female</option></select></label><label>Age<input id="p-age" inputmode="numeric" value="${prefs.age||''}"></label><label>Height (cm)<input id="p-ht" inputmode="decimal" value="${prefs.ht||''}"></label><label>Weight (${prefs.unit})<input id="p-bw" inputmode="decimal" value="${prefs.bw?conv(prefs.bw,'kg'):''}"></label><label class="wide">Activity<select id="p-act">${ACTIVITY.map(([v,l])=>`<option value="${v}" ${(prefs.act||1.55)==v?'selected':''}>${l}</option>`).join('')}</select></label></div><p class="dim" style="margin-block:8px 12px">The formulas need sex and age. This stays on your phone.</p><button class="go" data-a="savep">Save</button>`;
+function std(n){                                            // five levels for this bodyweight, in kg
+  const t=STD[n]?.[prefs.sex];if(!t||!prefs.bw)return null;const k=Object.keys(t).map(Number),b=Math.min(k.at(-1),Math.max(k[0],prefs.bw)),i=Math.min(k.length-2,k.findLastIndex(x=>x<=b)),q=(b-k[i])/(k[i+1]-k[i]);
+  return t[k[i]].map((v,j)=>v+(t[k[i+1]][j]-v)*q);
+}
+function level(n){
+  const s=std(n);if(!s)return'';const P=names().includes(n)?project(n):null,me=P?kg(P.cur-P.bw,prefs.unit):null,i=me==null?-1:s.findLastIndex(v=>me>=v);
+  const plus=info(n).w;
+  return`<div class="lv"><div class="row"><b class="sp">${esc(n)}</b><b class="acc">${me==null?'':i<0?'Below beginner':TIERS[i][0]}</b></div>${me==null?'':`<p class="dim">Your estimated max: ${plus?'+':''}${half(out(me))} ${prefs.unit}${i<4?`. ${half(out(s[i+1]-me))} ${prefs.unit} to ${TIERS[i+1][0].toLowerCase()}`:''}</p>`}<div class="scale">${[0,1,2,3,4].map(k=>`<i class="${me!=null&&k<=i?'on':''}"></i>`).join('')}</div><div class="ticks">${s.map((v,k)=>`<span><b>${plus&&v>=0?'+':''}${Math.round(out(v))}</b>${TIERS[k][0]}</span>`).join('')}</div></div>`;
+}
+const levels=()=>{
+  if(!prefs.bw||!prefs.sex)return`<section><h2>How strong are you?</h2><div class="card"><p>Add your details to see weak to strong weights for your size on ${Object.keys(STD).length} lifts.</p>${profile()}</div></section>`;
+  const mineF=Object.keys(STD).filter(n=>names().includes(n)),o=Object.keys(STD).filter(n=>!mineF.includes(n));
+  return`<section><h2>How strong you are at ${fmt(conv(prefs.bw,'kg'))} ${prefs.unit}</h2><p class="dim" style="margin-bottom:12px">One-rep max for each level. Beginner beats 5% of lifters, novice 20%, intermediate 50%, advanced 80%, elite 95%. Dips and pull-ups show added weight, dumbbells are for one. Machines differ between gyms, so treat those as rough.</p><div class="grid">${mineF.map(n=>`<div class="card">${level(n)}</div>`).join('')}</div><details style="margin-top:14px"><summary>Lifts you haven't logged (${o.length})</summary><div class="grid" style="margin-top:12px">${o.map(n=>`<div class="card">${level(n)}</div>`).join('')}</div></details><p class="dim" style="margin-top:10px">Published tables go by bodyweight and sex. They don't use height. Levels from <a href="https://strengthlevel.com/strength-standards">Strength Level</a>.</p></section>`};
+
+let fday=ymd(Date.now()),pickF=null;
+const okCut=()=>prefs.age>=18&&prefs.bw/(prefs.ht/100)**2>=18.5;
+function targets(g){
+  const G=GOALS[g],rmr=10*prefs.bw+6.25*prefs.ht-5*prefs.age+(prefs.sex==='m'?5:-161),tdee=rmr*(prefs.act||1.55);
+  let k=G.rate?tdee-prefs.bw*G.rate/100*7700/7:tdee*(1+(G.up||0));const floor=G.rate&&k<rmr;if(floor)k=rmr;k=Math.round(k/10)*10;
+  const p=Math.round(prefs.bw*G.p),f=Math.round(G.rate?k*.25/9:Math.min(prefs.bw,k*.3/9)),c=Math.max(0,Math.round((k-p*4-f*9)/4));
+  return{k,p,c,f,rmr:Math.round(rmr),tdee:Math.round(tdee/10)*10,floor,wk:G.rate?-(tdee-k)*7/7700:(k-tdee)*7/7700};
+}
+const goalOf=()=>{const g=GOALS[prefs.goal]?prefs.goal:'keep';return GOALS[g].rate&&!okCut()?'keep':g};
+const sumF=d=>(F[d]?.items||[]).reduce((a,i)=>({k:a.k+i.k,p:a.p+i.p,c:a.c+i.c,f:a.f+i.f}),{k:0,p:0,c:0,f:0});
+const shift=(d,n)=>{const[y,m,x]=d.split('-').map(Number);return ymd(new Date(y,m-1,x+n))};
+const noon=d=>{const[y,m,x]=d.split('-').map(Number);return new Date(y,m-1,x,12).getTime()};
+function vFood(){
+  if(!full_())return`<section><h2>Set up your calories</h2><div class="card">${profile()}</div></section>`;
+  const g=goalOf(),T=targets(g),s=sumF(fday),left=T.k-Math.round(s.k),its=F[fday]?.items||[],td=ymd(Date.now()),wk=[...Array(7)].map((_,i)=>shift(td,i-6)),mx=Math.max(T.k,...wk.map(d=>sumF(d).k)),lg=wk.filter(d=>F[d]?.items?.length),av=k=>Math.round(lg.reduce((a,d)=>a+sumF(d)[k],0)/lg.length);
+  const M=(l,k)=>`<div class="mac"><span>${l}</span><b>${Math.round(s[k])} <span class="dim">of ${T[k]} g</span></b><span class="bar"><i style="width:${pct(s[k],T[k])}%"></i></span></div>`;
+  const bl=Object.keys(BL).sort(),now=bl.at(-1),old=bl.filter(d=>noon(d)<=noon(now)-6*864e5).at(-1),first=bl.filter(d=>noon(d)>=noon(now)-28*864e5&&d<=old)[0]||old;
+  return`<div class="row" style="margin-bottom:14px"><button data-a="fday" data-v="-1" aria-label="Day before">‹</button><h2 class="sp" style="margin:0;text-align:center">${fday===td?'Today':day(noon(fday))}</h2><button data-a="fday" data-v="1" aria-label="Day after" ${fday>=td?'disabled':''}>›</button></div>
+  <section class="card fuel"><p class="big">${fmt(Math.abs(left))}</p><p>${left>=0?'kcal left':'kcal over'} <span class="dim">(${fmt(Math.round(s.k))} of ${fmt(T.k)})</span></p><span class="bar"><i style="width:${pct(s.k,T.k)}%"></i></span><div class="macs">${M('Protein','p')}${M('Carbs','c')}${M('Fat','f')}</div><button class="go" data-a="addf">Add food</button></section>
+  ${its.length?`<section><h2>Eaten</h2>${its.map((x,i)=>`<div class="fd"><span><b>${esc(x.n)}</b><span class="dim">${x.g?fmt(x.g)+' g, ':''}P ${Math.round(x.p)} C ${Math.round(x.c)} F ${Math.round(x.f)}</span></span><b>${Math.round(x.k)}</b><button class="x" data-a="delf" data-i="${i}" aria-label="Remove ${esc(x.n)}">×</button></div>`).join('')}</section>`:''}
+  <section><h2>Your goal</h2><div class="goals">${Object.entries(GOALS).map(([k,G])=>{const off=G.rate&&!okCut(),t=off?null:targets(k);return`<button data-a="goal" data-v="${k}" aria-pressed="${k===g}" ${off?'disabled':''}><b>${G.n}</b><span>${off?'Not available':fmt(t.k)+' kcal'}</span></button>`}).join('')}</div>
+  <div class="card" style="margin-top:12px"><p>${GOALS[g].t}</p><div class="nums">${[[fmt(T.k),'kcal a day'],[T.p+' g','Protein'],[T.c+' g','Carbs'],[T.f+' g','Fat']].map(([a,b])=>`<p><b>${a}</b>${b}</p>`).join('')}</div><p class="dim">You burn about ${fmt(T.tdee)} kcal a day (${fmt(T.rmr)} at rest). ${g==='keep'?'This keeps your weight steady.':`This should ${T.wk<0?'lose':'gain'} about ${fmt(Math.abs(Math.round(out(T.wk)*100)/100))} ${prefs.unit} a week.`}${T.floor?' It is capped so you never eat below your resting needs.':''}</p>${okCut()?'':'<p class="dim">Cut and shred are off because '+(prefs.age<18?'the formula is for adults. Under 18, ask a doctor or dietitian before trying to lose weight.':'your weight is already low for your height. Please speak to a doctor or dietitian before trying to lose more.')+'</p>'}</div></section>
+  <section><h2>Bodyweight</h2><div class="row"><input id="bwlog" inputmode="decimal" style="width:110px" placeholder="${conv(prefs.bw,'kg')}" aria-label="Today's weight in ${prefs.unit}"><span>${prefs.unit}</span><button data-a="logbw">Log today's weight</button></div><p class="dim" style="margin-top:8px">${old?`${fmt(conv(BL[now].kg,'kg'))} ${prefs.unit} now, ${(d=>(d>0?'up ':d<0?'down ':'no change, ')+fmt(Math.abs(Math.round(d*10)/10))+' '+prefs.unit)(out(BL[now].kg-BL[first].kg))} since ${day(noon(first))}. `:'Log it once or twice a week, in the morning. '}If your weight isn't moving as planned after 2 to 3 weeks, change your calories by about 100 to 150 a day.</p></section>
+  <section><h2>Last 7 days</h2>${lg.length?`<p style="margin-bottom:10px">On days you logged, you averaged ${fmt(av('k'))} kcal and ${av('p')} g protein.</p>`:''}<div class="weeks">${wk.map(d=>{const k=sumF(d).k;return`<div>${k?fmt(Math.round(k)):'–'}<i style="height:${k/mx*105+2}px"></i>${new Date(noon(d)).toLocaleDateString(undefined,{weekday:'short'})}</div>`}).join('')}</div></section>
+  <section><h2>Where the numbers come from</h2><p class="dim">Resting calories use the <a href="https://calculate.qxmd.com/storage/calculators/846/Mifflin-StJeorEquation.html">Mifflin-St Jeor formula</a> times your activity. Cutting follows a <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4033492/">2014 review</a> (lose 0.5 to 1% of bodyweight a week) and bulking a <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6680710/">2019 review</a> (10 to 20% extra calories). These are estimates for healthy adults, not medical advice.</p></section>`;
+}
+const mk=(b,g)=>({n:b.n.replace(/ \(.*\)$/,''),g,k:b.k*g/100,p:b.p*g/100,c:b.c*g/100,f:b.f*g/100});
+function addFood(){
+  pickF=null;const seen={},rec=[];Object.keys(F).sort().reverse().slice(0,30).forEach(d=>[...F[d].items].reverse().forEach(i=>{const k=i.n+i.g+Math.round(i.k);if(!seen[k]&&rec.length<6){seen[k]=1;rec.push(i)}}));recent=rec;
+  open(bar('Add food')+`${rec.length?`<section style="margin-top:12px"><p class="dim">Recent</p>${rec.map((x,i)=>`<button class="pick" data-a="again_f" data-i="${i}"><span class="sp">${esc(x.n)}${x.g?` <span class="dim">${fmt(x.g)} g</span>`:''}</span><span>${Math.round(x.k)} kcal</span></button>`).join('')}</section>`:''}
+  <section><h2>From the list</h2><input id="fq" class="w" placeholder="Search foods" aria-label="Search foods" autocomplete="off"><div id="flist"></div></section>
+  <section><h2>Type it in</h2><p class="dim" style="margin-bottom:8px">Use the numbers on the packet for what you ate.</p><div class="form"><label class="wide">Name<input id="c-n"></label><label>Calories<input id="c-k" inputmode="decimal"></label><label>Protein (g)<input id="c-p" inputmode="decimal"></label><label>Carbs (g)<input id="c-c" inputmode="decimal"></label><label>Fat (g)<input id="c-f" inputmode="decimal"></label></div><button class="go" data-a="cust" style="margin-top:12px">Add</button></section>`);flist();
+}
+let recent=[];
+function flist(){const l=$('fq').value.trim().toLowerCase(),a=FOODS.map((f,i)=>({f,i})).filter(x=>x.f.n.toLowerCase().includes(l)).slice(0,l?12:6);$('flist').innerHTML=a.map(({f,i})=>`<button class="pick" data-a="pf" data-i="${i}"><span class="sp">${f.n}</span><span class="dim">${f.k} kcal per 100 g</span></button>`).join('')||'<p class="dim" style="margin-top:8px">Not in the list. Type it in below.</p>'}
+function eat(x){const it=[...(F[fday]?.items||[]),x];save('f/'+fday,{items:it});dlg.close();render();toast(x.n+' added')}
 let more=30;
 function vLog(){
   const h=hist(),d=derive();if(!h.length)return'<section><h2>No workouts yet</h2><p style="margin-bottom:12px">Finish one and it shows up here with every set.</p><button class="go" data-a="tab" data-v="train">Pick a workout</button></section>';
@@ -199,13 +254,13 @@ function show(n){
   shown=n;const e=info(n),has=names().includes(n),P=has&&!e.s?project(n):null,b=has&&top(n),bw=P?.bw||0,u=prefs.unit;
   let pr='';
   if(P){const W1=[4,8,12];
-    pr=`<section><h2>Projected max</h2>${e.w&&!prefs.bw?'<p class="dim" style="margin-bottom:10px">Add your bodyweight in Settings for a better estimate. Without it, this only counts the weight you add.</p>':''}<div class="nums" style="grid-template-columns:repeat(${P.ok?4:1},minmax(0,1fr))">${[[0,'Now'],...(P.ok?W1.map(w=>[w,w+' weeks']):[])].map(([w,l])=>`<p><b style="font-size:30px">${half(P.at(w)-bw)}</b>${l}</p>`).join('')}</div>
+    pr=`<section><h2>Projected max</h2>${e.w&&!prefs.bw?'<p class="dim" style="margin-bottom:10px">Add your weight in Settings for a better estimate. Without it, this only counts the weight you add.</p>':''}<div class="nums" style="grid-template-columns:repeat(${P.ok?4:1},minmax(0,1fr))">${[[0,'Now'],...(P.ok?W1.map(w=>[w,w+' weeks']):[])].map(([w,l])=>`<p><b style="font-size:30px">${half(P.at(w)-bw)}</b>${l}</p>`).join('')}</div>
     <p class="dim" style="margin-top:8px">${P.ok?(P.slope>0?`Estimated one-rep max in ${u}${bw?', on top of your bodyweight':''}, if you keep improving at your recent pace.`:'Your recent sessions are level, so the projection is flat for now.'):`Estimated one-rep max in ${u}${bw?', on top of your bodyweight':''}. The 4, 8 and 12 week projection unlocks after 3 sessions spread over 2 weeks. You have ${P.n}${P.n===1?' session':' sessions'}.`}</p>
     ${P.raw.length>1?'<svg class="chart" id="chart" role="img" aria-label="Estimated max over time"></svg>':''}</section>
     <section><h2>What you could lift today</h2><div class="rm">${[1,3,5,8,10].map(r=>`<div><b>${half((r===1?P.cur:P.cur/(1+r/30))-bw)}</b>${r} rep${r>1?'s':''}</div>`).join('')}</div><p class="dim" style="margin-top:8px">Estimates from your best recent set. Work up in steps and use a spotter or safety bars for a heavy single.</p></section>`}
   open(bar(esc(n))+`<div class="pair" style="margin-top:12px;${mine[n]||e.one||!e.pic?'grid-template-columns:minmax(0,300px)':''}">${mine[n]||!e.pic?`<span class="fig">${inner(n)}</span>`:(e.one?['a']:['a','b']).map(s=>`<span class="fig">${layer(e.pic+'-'+s)}</span>`).join('')}</div>${e.sim&&!mine[n]?'<p class="dim" style="margin-top:6px">The picture shows a very similar movement.</p>':''}
   ${e.how.length?`<section><h2>How to do it</h2><ol>${e.how.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></section>`:''}
-  ${b?`<section><h2>Your best</h2><p class="big" style="font-size:40px">${setTxt(b,n)}</p></section>`:''}${pr}
+  ${STD[n]&&std(n)?`<section><h2>How strong is that?</h2>${level(n)}</section>`:''}${b?`<section><h2>Your best</h2><p class="big" style="font-size:40px">${setTxt(b,n)}</p></section>`:''}${pr}
   <section class="row"><button data-a="photo">${mine[n]?'Change photo':'Use my own photo'}</button>${mine[n]?'<button class="x" data-a="unphoto">Remove photo</button>':''}</section>`);
   chart(P);
 }
@@ -225,8 +280,8 @@ function redit(){
   <div class="row" style="margin-top:14px"><button data-a="radd">Add exercise</button><span class="sp"></span>${draft.isNew?'':'<button class="x" data-a="rkill">Delete</button>'}<button class="go" data-a="rsave">Save</button></div>`);
 }
 function settings(){
-  open(bar('Settings')+`<section class="row"><label class="row">Units <select id="unit"><option ${prefs.unit==='lb'?'selected':''}>lb</option><option ${prefs.unit==='kg'?'selected':''}>kg</option></select></label><label class="row">Bodyweight (${prefs.unit}) <input id="bw" inputmode="decimal" style="width:90px" value="${prefs.bw?conv(prefs.bw,'kg'):''}"></label></section><p class="dim" style="margin-top:8px">Bodyweight is optional. It makes projections for weighted dips and pull-ups more accurate.</p>
-  <section><h2>Your data</h2><p class="dim" style="margin-bottom:10px">Everything is saved on this phone only, so back it up now and then. Your own photos are not part of the backup.</p><div class="row"><button data-a="backup">Back up</button><button data-a="restore">Load backup</button><button data-a="paste">Import from CSV</button><button data-a="copy">Copy as CSV</button></div></section>
+  open(bar('Settings')+`<section class="row"><label class="row">Units <select id="unit"><option ${prefs.unit==='lb'?'selected':''}>lb</option><option ${prefs.unit==='kg'?'selected':''}>kg</option></select></label></section><section><h2>About you</h2>${profile()}</section>
+  <section><h2>Your data</h2><p class="dim" style="margin-bottom:10px">Everything is saved on this phone only, so back it up now and then. Food and weight are included. Your own photos are not.</p><div class="row"><button data-a="backup">Back up</button><button data-a="restore">Load backup</button><button data-a="paste">Import from CSV</button><button data-a="copy">Copy as CSV</button></div></section>
   <section><h2>Credits</h2><p class="dim">Exercise drawings by <a style="color:inherit" href="https://github.com/everkinetic/data">Everkinetic</a>, <a style="color:inherit" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, recoloured and resized. Drawings for handstands, front lever, L-sit, hanging raises, face pull and chest-supported row were made for this app.</p></section>`);
 }
 /* the screen after a workout: only what this workout added */
@@ -266,12 +321,26 @@ function finish(){
 const cleanW=w=>{const start=+w.start,ex=(Array.isArray(w.ex)?w.ex:[]).map(e=>({n:String(e.n).slice(0,80),sets:(Array.isArray(e.sets)?e.sets:[]).map(s=>({w:num(s.w),r:Math.round(num(s.r)||0),t:+s.t||null})).filter(s=>s.r)})).filter(e=>e.sets.length);
   return start&&ex.length&&w.id?{id:String(w.id),name:String(w.name||'Workout').slice(0,80),rid:w.rid?String(w.rid):null,start,end:Math.max(start+60000,+w.end||0),unit:w.unit==='kg'?'kg':'lb',ex}:null};
 const cleanR=r=>!r.id?null:r.deleted?{id:String(r.id),deleted:true}:{id:String(r.id),name:String(r.name||'Routine').slice(0,80),ex:(Array.isArray(r.ex)?r.ex:[]).map(e=>({n:String(e.n).slice(0,80),s:Math.min(20,Math.max(1,Math.round(num(e.s)||3))),r:Math.round(num(e.r)||0),note:String(e.note||'').slice(0,200)}))};
+const isDay=k=>/^\d{4}-\d\d-\d\d$/.test(k);
+const cleanP=p=>Object.fromEntries(Object.entries({sex:p.sex==='m'||p.sex==='f'?p.sex:null,age:num(p.age),ht:num(p.ht),act:ACTIVITY.some(a=>a[0]===p.act)?p.act:null,goal:GOALS[p.goal]?p.goal:null}).filter(e=>e[1]));
 function csvRows(t){const rows=[];let row=[],c='',q=false;for(let i=0;i<t.length;i++){const x=t[i];if(q){if(x==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=x}else if(x==='"')q=true;else if(x===','){row.push(c);c=''}else if(x==='\n'){row.push(c.trim());rows.push(row);row=[];c=''}else c+=x}if(c||row.length){row.push(c.trim());rows.push(row)}return rows}
 function importCsv(t){const m={};for(const[d,name,n,,w,u,r]of csvRows(t)){if(!/^\d{4}-\d\d-\d\d$/.test(d)||!n)continue;const[y,mo,da]=d.split('-').map(Number),id='csv-'+d+'-'+encodeURIComponent(name),start=new Date(y,mo-1,da,12).getTime();
   const o=m[id]??={id,name,start,end:start+60000,unit:u,ex:[]};let e=o.ex.find(e=>e.n===n);if(!e)o.ex.push(e={n,sets:[]});e.sets.push({w,r})}
   return Object.values(m).map(cleanW).filter(Boolean)}
 
+const setBw=k=>{save('prefs',{...prefs,bw:k});save('b/'+ymd(Date.now()),{kg:k})};
 const A={
+  savep(_,i_,j_,b){const $=i=>(b.closest('dialog')||main).querySelector('#'+i),a=num($('p-age').value),h=num($('p-ht').value),w=num($('p-bw').value),x=$('p-sex').value,k=w&&kg(w,prefs.unit);
+    if(!x||!(a>=13&&a<=100)||!(h>=120&&h<=230)||!(k>=30&&k<=250))return toast(!x?'Choose male or female, the formulas need it':!(a>=13&&a<=100)?'Enter an age from 13 to 100':!(h>=120&&h<=230)?'Enter your height in cm, such as 175':'Check your weight');
+    const same=prefs.bw&&Math.abs(k-prefs.bw)<.06;save('prefs',{...prefs,sex:x,age:Math.round(a),ht:h,act:+$('p-act').value});if(!same)setBw(Math.round(k*10)/10);if(dlg.open)dlg.close();render();toast('Saved')},
+  goal(v){save('prefs',{...prefs,goal:v});render()},
+  fday(v){fday=shift(fday,+v);render()},
+  addf:addFood,again_f(_,i){eat({...recent[i]})},
+  pf(_,i){pickF=FOODS[i];open(bar('How much?')+`<p style="margin-block:14px 10px"><b>${pickF.n}</b></p><label class="row">Grams <input id="grams" inputmode="decimal" style="width:110px" value="100"></label><p id="gsum" style="margin-block:12px"></p><button class="go w" data-a="eatg">Add</button>`);$('grams').dispatchEvent(new Event('input',{bubbles:true}));$('grams').select()},
+  eatg(){const g=num($('grams').value);if(!g||g>5000)return toast('Enter the grams');eat(mk(pickF,g))},
+  cust(){const v=i=>num($('c-'+i).value),p=v('p')||0,c=v('c')||0,f=v('f')||0,k=v('k')??p*4+c*4+f*9;if(!k||k>10000)return toast('Enter the calories or macros');eat({n:($('c-n').value.trim()||'Food').slice(0,80),g:null,k,p,c,f})},
+  delf(_,i){const d=fday,o=clone(F[d]),n=clone(o);n.items.splice(i,1);save('f/'+d,n.items.length?n:null);render();toast('Removed',()=>{save('f/'+d,o);render()})},
+  logbw(){const w=num($('bwlog').value),k=w&&kg(w,prefs.unit);if(!(k>=30&&k<=250))return toast('Enter your weight');setBw(Math.round(k*10)/10);render();toast('Weight logged. Your targets are updated.')},
   tab(v){tab=v;ls.set('tab',v);render();scrollTo(0,0)},settings,
   period(v){period=v==='all'?v:+v;render()},show,picked(v){onPick(v)},finish,close(){dlg.close()},undo(){$('toast').hidden=true;undoFn?.()},
   start(v){const r=routines().find(r=>r.id===v);begin(r?r.name:'Workout',r?.id||null,r?r.ex.map(e=>({n:e.n,r:e.r,note:e.note||'',sets:blank(e.s)})):[])},
@@ -307,7 +376,7 @@ const A={
   photo(){$('photo').click()},
   async unphoto(){const n=shown;try{await done((await store('readwrite')).delete(n))}catch{}delete mine[n];render();show(n)},
   async copy(){const q=s=>'"'+String(s).replace(/"/g,'""')+'"',t='date,workout,exercise,set,weight,unit,reps\n'+hist().reverse().flatMap(w=>w.ex.flatMap(e=>e.sets.map((s,i)=>[ymd(w.start),q(w.name),q(e.n),i+1,s.w??'',w.unit,s.r].join()))).join('\n');dlg.close();try{await navigator.clipboard.writeText(t);toast('Copied. Paste it into a spreadsheet.')}catch{toast('Copying was blocked by the browser')}},
-  async backup(){const f=new File([JSON.stringify({app:'gym-log',v:1,prefs,workouts:Object.values(W),routines:Object.values(RT)})],`gym-log-${ymd(Date.now())}.json`,{type:'application/json'});
+  async backup(){const f=new File([JSON.stringify({app:'gym-log',v:1,prefs,workouts:Object.values(W),routines:Object.values(RT),food:F,weights:BL})],`gym-log-${ymd(Date.now())}.json`,{type:'application/json'});
     if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
     const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);dlg.close();toast('Backup file downloaded')},
   restore(){$('file').click()},
@@ -317,7 +386,7 @@ const A={
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const v=b.dataset.v;A[b.dataset.a](b.dataset.a==='rest'?+v:v,+b.dataset.i,+b.dataset.j,b)});
 const plateFor=(t,v)=>{const p=main.querySelector(`[data-p="${t.dataset.i}"]`);if(p&&v)p.innerHTML=plates(v)};
 document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
-  if(t.id==='q')list();else if(t.id==='rname')draft.name=t.value;else if(d.r)draft.ex[d.i][d.r]=t.value;
+  if(t.id==='q')list();else if(t.id==='fq')flist();else if(t.id==='grams'){const g=num(t.value)||0,x=mk(pickF,g);$('gsum').textContent=`${Math.round(x.k)} kcal, P ${Math.round(x.p)} g, C ${Math.round(x.c)} g, F ${Math.round(x.f)} g`}else if(t.id==='rname')draft.name=t.value;else if(d.r)draft.ex[d.i][d.r]=t.value;
   else if(d.f){const s=act.w.ex[d.i].sets[d.j],n=num(t.value);s[d.f]=d.f==='r'&&n!=null?Math.round(n):n;
     if(s.done&&!s.r){s.done=false;const r=t.closest('.set');r.classList.remove('done');r.querySelector('.tick').setAttribute('aria-pressed',false)}
     if(d.f==='w')plateFor(t,n);saveAct();sub()}
@@ -325,11 +394,10 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
 document.addEventListener('focusin',e=>{const t=e.target;if(t.dataset?.f==='w')plateFor(t,num(t.value)??num(t.placeholder))});
 document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='unit'){const o=prefs.unit;save('prefs',{...prefs,unit:t.value});if(act.w){act.w.ex.forEach(x=>x.sets.forEach(s=>s.w=conv(s.w,o)));act.w.unit=t.value;saveAct()}render();settings()}
-  if(t.id==='bw'){const n=num(t.value);save('prefs',{...prefs,bw:n?kg(n,prefs.unit):null})}
   if(t.id==='restsel')save('prefs',{...prefs,rest:+t.value});
   if(t.id==='photo'&&t.files[0]){const n=shown;createImageBitmap(t.files[0]).then(async b=>{const k=Math.min(1,1000/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);
     const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.82)),buf=await bl.arrayBuffer();await done((await store('readwrite')).put(buf,n));mine[n]=URL.createObjectURL(bl);render();show(n)}).catch(()=>toast('That photo could not be saved'));t.value=''}
-  if(t.id==='file'&&t.files[0]){t.files[0].text().then(x=>{const d=JSON.parse(x);if(d.app!=='gym-log')throw 0;const w=d.workouts.map(cleanW).filter(Boolean);w.forEach(w=>save('w/'+w.id,w));d.routines.map(cleanR).filter(Boolean).forEach(r=>save('r/'+r.id,r));if(!act.w)save('prefs',{unit:d.prefs?.unit==='kg'?'kg':'lb',rest:Math.min(300,Math.max(30,Math.round(+d.prefs?.rest)||90)),bw:num(d.prefs?.bw)||prefs.bw});dlg.close();render();toast(`${w.length} workout${w.length===1?'':'s'} loaded`)}).catch(()=>{dlg.close();toast('That is not a Gym log backup file')});t.value=''}
+  if(t.id==='file'&&t.files[0]){t.files[0].text().then(x=>{const d=JSON.parse(x);if(d.app!=='gym-log')throw 0;const w=d.workouts.map(cleanW).filter(Boolean);w.forEach(w=>save('w/'+w.id,w));d.routines.map(cleanR).filter(Boolean).forEach(r=>save('r/'+r.id,r));for(const[k,v]of Object.entries(d.food||{}))if(isDay(k)){const it=(Array.isArray(v.items)?v.items:[]).map(i=>({n:String(i.n).slice(0,80),g:num(i.g),k:num(i.k)||0,p:num(i.p)||0,c:num(i.c)||0,f:num(i.f)||0}));if(it.length)save('f/'+k,{items:it})}for(const[k,v]of Object.entries(d.weights||{}))if(isDay(k)&&num(v.kg))save('b/'+k,{kg:num(v.kg)});if(!act.w)save('prefs',{...cleanP(d.prefs||{}),unit:d.prefs?.unit==='kg'?'kg':'lb',rest:Math.min(300,Math.max(30,Math.round(+d.prefs?.rest)||90)),bw:num(d.prefs?.bw)||prefs.bw});dlg.close();render();toast(`${w.length} workout${w.length===1?'':'s'} loaded`)}).catch(()=>{dlg.close();toast('That is not a Gym log backup file')});t.value=''}
   if(t.id==='wdate'&&t.value){const[y,m,d]=t.value.split('-').map(Number),w=act.w,n=new Date(w.start);n.setFullYear(y,m-1,d);w.end+=n.getTime()-w.start;w.start=n.getTime();saveAct();sub()}
 });
 dlg.addEventListener('close',()=>{draft=null});
