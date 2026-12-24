@@ -50,7 +50,7 @@ button.fig{padding:0;border:0;width:68px;min-height:0}
 @keyframes up{to{transform:translateY(-34px);opacity:0}}
 .plates{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--dim)}.plates svg{width:120px;flex:none}
 /* quests and stats */
-.q{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:13px 0;border-top:1.5px solid var(--line)}.q .bar{grid-column:1/-1;height:8px}.q b:last-of-type{color:var(--a)}
+.q{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:13px 0;border-top:1.5px solid var(--line)}.q .bar{grid-column:1/-1;height:8px}.q b:last-of-type{color:var(--a);justify-self:end}
 .q.ok{color:var(--dim)}.q:first-child{border:0;padding-top:0}.q:last-child{padding-bottom:0}
 .nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:20px 14px}.nums b{display:block;font:700 38px/1 "Barlow Condensed",sans-serif}.nums .lead{grid-column:1/-1}.nums .lead b{line-height:1.15;font-size:clamp(58px,17vw,92px);color:var(--a)}
 .h{display:grid;grid-template-columns:104px minmax(0,1fr) 62px;gap:10px;align-items:center;padding:5px 0;font-size:15px}.h span:last-child{text-align:right}.h .bar{height:16px;border-radius:4px}.h .bar i{border-radius:4px}

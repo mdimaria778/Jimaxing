@@ -47,6 +47,8 @@ R('legs','Legs',[['Squat',4,6],['Romanian deadlift',3,8],['Leg press',3,10],['Le
 R('full','Full body',[['Squat',3,5],['Bench press',3,5],['Barbell row',3,8],['Overhead press',2,8],['Hanging leg raise',3,10]])];
 
 /* the game. Everything is worked out from the workouts, so edits and deletes stay fair */
+/* each day keeps the target it was logged against (g), so a later change never takes XP away */
+const WATER_XP=20,waterDone=d=>H[d].ml>=(H[d].g||waterGoal(d));
 const blankM=()=>({w:0,sets:0,reps:0,vol:0,prs:0,hold:0,time:0,lifted:0,streak:0,ex:new Set(),gr:new Set(),days:new Set(),groups:{},rr:[0,0,0]});
 function add(m,w,prs){
   m.w++;m.days.add(ymd(w.start));m.prs+=prs;if(w.end-w.start>60000)m.time+=w.end-w.start;
@@ -71,6 +73,7 @@ function derive(){
     weekly(w.start).forEach((q,i)=>{const g=q.g(wk[wn-1]);if(q.v(m)>=g)give('q'+wn+'-'+i,'Weekly quest: '+qt(q,g),q.xp,w)});
     ACH.forEach((q,i)=>{if(q.v(all)>=q.g)give('a'+i,'Achievement: '+q.n,q.xp,w)});
   }
+  for(const d in H)if(waterDone(d))items['h'+d]={key:'h'+d,label:'Daily quest: Drink your water',xp:WATER_XP};
   const xp=Object.values(items).reduce((a,i)=>a+i.xp,0);
   return D={all,wk,dy,items,xpOf,prOf,xp,now:lastW!=null&&lastW>=weekNo(Date.now())-1?run:0};
 }
@@ -144,10 +147,15 @@ function render(){
   head();main.innerHTML={train:()=>act.w?vAct():vStart(),quests:vQuests,lifts:vLifts,food:vFood,stats:vStats,log:vLog}[tab]();
 }
 const quest=(q,m,g,key)=>{const d=derive(),ok=!!d.items[key],v=q.v(m);return`<div class="q ${ok?'ok':''}"><b>${qt(q,g)}</b><b>${ok?'Done':'+'+q.xp+' XP'}</b><span class="bar"><i style="width:${ok?100:pct(v,g)}%"></i></span><span class="dim">${q.kg?`${fmt(Math.floor(out(v)))} of ${mass(g)}`:`${fmt(Math.min(v,g))} of ${fmt(g)}`}</span></div>`};
-const dailyQ=()=>{const d=derive(),t=Date.now();return daily(t).map(q=>quest(q,d.dy[dayNo(t)]||blankM(),q.g(),'d'+dayNo(t))).join('')};
+const dailyQ=()=>{const d=derive(),t=Date.now();return daily(t).map(q=>quest(q,d.dy[dayNo(t)]||blankM(),q.g(),'d'+dayNo(t))).join('')+waterQ()};
+function waterQ(){
+  if(!full_())return`<div class="q"><b>Drink your water</b><b>+${WATER_XP} XP</b><span class="dim">Add your details to get your target.</span><button data-a="tab" data-v="food">Set up</button></div>`;
+  const d=ymd(Date.now()),ml=H[d]?.ml||0,ok=!!H[d]&&waterDone(d),g=ok?H[d].g||waterGoal(d):waterGoal(d);
+  return`<div class="q ${ok?'ok':''}"><b>Drink ${litres(g)} of water</b><b>${ok?'Done':'+'+WATER_XP+' XP'}</b><span class="bar"><i style="width:${ok?100:pct(ml,g)}%"></i></span><span class="dim">${litres(ml)} of ${litres(g)}</span>${ok?'':'<button data-a="drink" data-v="250">+250 ml</button>'}</div>`;
+}
 function vStart(){
   const h=hist(),last=r=>h.find(w=>w.rid===r.id)?.start,wd=new Date().toLocaleDateString('en-US',{weekday:'long'}).toLowerCase(),rs=routines(),today=rs.find(r=>r.name.trim().toLowerCase()===wd),list=today?[today,...rs.filter(r=>r!==today)]:rs;
-  return`<section><h2>Today's quest</h2><div class="card">${dailyQ()}</div></section>
+  return`<section><h2>Today's quests</h2><div class="card">${dailyQ()}</div></section>
   <section><h2>Pick a workout</h2><div class="grid">${list.map(r=>`<div class="card"><div class="row"><h3 class="sp">${esc(r.name)}</h3>${r===today?'<b class="acc">Today</b>':''}</div><div class="strip">${r.ex.slice(0,5).map(e=>fig(e.n)).join('')}</div><p class="dim">${r.ex.map(e=>esc(e.n)).join(', ')}</p><p class="dim">${last(r)?'Last done '+day(last(r)):'Not done yet'}</p><div class="row" style="margin-top:auto"><button class="go sp" data-a="start" data-v="${esc(r.id)}">Start</button><button data-a="redit" data-v="${esc(r.id)}">Edit</button></div></div>`).join('')}</div></section>
   <div class="row"><button data-a="start" data-v="">Start empty workout</button><button data-a="redit" data-v="">New routine</button></div>`;
 }
@@ -166,7 +174,7 @@ function vQuests(){
   return`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));align-items:start"><section><h2>Today</h2><div class="card">${dailyQ()}</div></section>
   <section><h2>This week</h2><div class="card" style="gap:0">${weekly(t).map((q,i)=>quest(q,m,q.g(d.wk[n-1]),'q'+n+'-'+i)).join('')}<p class="dim">New quests ${left===1?'tomorrow':`in ${left} days`}.</p></div></section></div>
   <section><h2>Achievements</h2><div class="grid">${ACH.map((q,i)=>({q,i,ok:!!d.items['a'+i]})).sort((a,b)=>a.ok-b.ok).map(({q,i,ok})=>`<div class="card"><div class="q ${ok?'ok':''}"><b>${q.n}</b><b>${ok?'Done':'+'+q.xp+' XP'}</b><span class="dim" style="grid-column:1/-1">${qt(q,q.g)}</span><span class="bar"><i style="width:${pct(q.v(d.all),q.g)}%"></i></span></div></div>`).join('')}</div></section>
-  <section><h2>How you earn XP</h2><p>Finish a workout: 50. Each set: 10, up to 40 sets a workout. Beat a personal best: 40. Quests and achievements add the rest. Rest days don't cost you anything.</p></section>`;
+  <section><h2>How you earn XP</h2><p>Finish a workout: 50. Each set: 10, up to 40 sets a workout. Beat a personal best: 40. Hit your water target: 20 a day. Quests and achievements add the rest. Rest days don't cost you anything.</p></section>`;
 }
 const liftBtn=n=>{const has=names().includes(n);return`<button class="lift" data-a="show" data-v="${esc(n)}">${fig(n)}<span><b>${esc(n)}</b><span class="dim">${has?'Best '+setTxt(top(n),n):info(n).g}</span></span></button>`};
 function vLifts(){
@@ -351,6 +359,11 @@ function importCsv(t){const m={};for(const[d,name,n,,w,u,r]of csvRows(t)){if(!/^
   const o=m[id]??={id,name,start,end:start+60000,unit:u,ex:[]};let e=o.ex.find(e=>e.n===n);if(!e)o.ex.push(e={n,sets:[]});e.sets.push({w,r})}
   return Object.values(m).map(cleanW).filter(Boolean)}
 
+function drink(d,v){
+  const before=derive(),was=!!before.items['h'+d],o=H[d],n=Math.max(0,Math.min(10000,(o?.ml||0)+v));
+  save('h/'+d,n?{ml:n,g:was&&n>=(o.g||0)?o.g||waterGoal(d):waterGoal(d)}:null);render();
+  const now=derive();if(!was&&now.items['h'+d]){if(rankOf(now.xp)>rankOf(before.xp))reward(before,'');else toast(`Water target reached. +${WATER_XP} XP`)}
+}
 const setBw=k=>{save('prefs',{...prefs,bw:k});save('b/'+ymd(Date.now()),{kg:k})};
 const A={
   savep(_,i_,j_,b){const $=i=>(b.closest('dialog')||main).querySelector('#'+i),a=num($('p-age').value),h=num($('p-ht').value),w=num($('p-bw').value),x=$('p-sex').value,k=w&&kg(w,prefs.unit);
@@ -365,7 +378,7 @@ const A={
   eatg(){const g=num($('grams').value);if(!g||g>5000)return toast('Enter the grams');eat(mk(pickF,g))},
   cust(){const v=i=>num($('c-'+i).value),p=v('p')||0,c=v('c')||0,f=v('f')||0,k=v('k')??p*4+c*4+f*9;if(!k||k>10000)return toast('Enter the calories or macros');eat({n:($('c-n').value.trim()||'Food').slice(0,80),g:null,k,p,c,f})},
   delf(_,i){const d=fday,o=clone(F[d]),n=clone(o);n.items.splice(i,1);save('f/'+d,n.items.length?n:null);render();toast('Removed',()=>{save('f/'+d,o);render()})},
-  water(v){const d=fday,o=H[d]?clone(H[d]):null,n=Math.max(0,Math.min(10000,(o?.ml||0)+ +v));save('h/'+d,n?{ml:n}:null);render()},
+  water(v){drink(fday,+v)},drink(v){drink(ymd(Date.now()),+v)},
   wset(){const n=num($('wgoal').value);if(!(n>=1&&n<=5))return toast('Enter 1 to 5 litres');save('prefs',{...prefs,water:Math.round(n*1000)});render();toast('Water target saved')},
   wreset(){save('prefs',{...prefs,water:null});render()},
   logbw(){const w=num($('bwlog').value),k=w&&kg(w,prefs.unit);if(!(k>=30&&k<=250))return toast('Enter your weight');setBw(Math.round(k*10)/10);render();toast('Weight logged. Your targets are updated.')},
@@ -425,7 +438,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='restsel')save('prefs',{...prefs,rest:+t.value});
   if(t.id==='photo'&&t.files[0]){const n=shown;createImageBitmap(t.files[0]).then(async b=>{const k=Math.min(1,1000/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);
     const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.82)),buf=await bl.arrayBuffer();await done((await store('readwrite')).put(buf,n));mine[n]=URL.createObjectURL(bl);render();show(n)}).catch(()=>toast('That photo could not be saved'));t.value=''}
-  if(t.id==='file'&&t.files[0]){t.files[0].text().then(x=>{const d=JSON.parse(x);if(d.app!=='gym-log')throw 0;const w=d.workouts.map(cleanW).filter(Boolean);w.forEach(w=>save('w/'+w.id,w));d.routines.map(cleanR).filter(Boolean).forEach(r=>save('r/'+r.id,r));for(const[k,v]of Object.entries(d.food||{}))if(isDay(k)){const it=(Array.isArray(v.items)?v.items:[]).map(i=>({n:String(i.n).slice(0,80),g:num(i.g),k:num(i.k)||0,p:num(i.p)||0,c:num(i.c)||0,f:num(i.f)||0}));if(it.length)save('f/'+k,{items:it})}for(const[k,v]of Object.entries(d.weights||{}))if(isDay(k)&&num(v.kg))save('b/'+k,{kg:num(v.kg)});for(const[k,v]of Object.entries(d.water||{}))if(isDay(k)&&num(v.ml))save('h/'+k,{ml:Math.min(10000,num(v.ml))});if(!act.w)save('prefs',{...cleanP(d.prefs||{}),unit:d.prefs?.unit==='kg'?'kg':'lb',rest:Math.min(300,Math.max(30,Math.round(+d.prefs?.rest)||90)),bw:num(d.prefs?.bw)||prefs.bw});dlg.close();render();toast(`${w.length} workout${w.length===1?'':'s'} loaded`)}).catch(()=>{dlg.close();toast('That is not a Gym log backup file')});t.value=''}
+  if(t.id==='file'&&t.files[0]){t.files[0].text().then(x=>{const d=JSON.parse(x);if(d.app!=='gym-log')throw 0;const w=d.workouts.map(cleanW).filter(Boolean);w.forEach(w=>save('w/'+w.id,w));d.routines.map(cleanR).filter(Boolean).forEach(r=>save('r/'+r.id,r));for(const[k,v]of Object.entries(d.food||{}))if(isDay(k)){const it=(Array.isArray(v.items)?v.items:[]).map(i=>({n:String(i.n).slice(0,80),g:num(i.g),k:num(i.k)||0,p:num(i.p)||0,c:num(i.c)||0,f:num(i.f)||0}));if(it.length)save('f/'+k,{items:it})}for(const[k,v]of Object.entries(d.weights||{}))if(isDay(k)&&num(v.kg))save('b/'+k,{kg:num(v.kg)});for(const[k,v]of Object.entries(d.water||{}))if(isDay(k)&&num(v.ml))save('h/'+k,{ml:Math.min(10000,num(v.ml)),g:num(v.g)||null});if(!act.w)save('prefs',{...cleanP(d.prefs||{}),unit:d.prefs?.unit==='kg'?'kg':'lb',rest:Math.min(300,Math.max(30,Math.round(+d.prefs?.rest)||90)),bw:num(d.prefs?.bw)||prefs.bw});dlg.close();render();toast(`${w.length} workout${w.length===1?'':'s'} loaded`)}).catch(()=>{dlg.close();toast('That is not a Gym log backup file')});t.value=''}
   if(t.id==='wdate'&&t.value){const[y,m,d]=t.value.split('-').map(Number),w=act.w,n=new Date(w.start);n.setFullYear(y,m-1,d);w.end+=n.getTime()-w.start;w.start=n.getTime();saveAct();sub()}
 });
 dlg.addEventListener('close',()=>{draft=null});
@@ -445,6 +458,7 @@ if(!ls.get('seeded',0)){
   const t=RT['my-thu']&&clone(RT['my-thu']),q=t?.ex?.find(e=>e.note?.startsWith('PR 100 kg. Notes say'));if(q){q.note='PR 100 kg';save('r/my-thu',t)}
 }
 ls.set('seeded',2);
+if(prefs.sex)for(const d in H)if(!H[d].g)save('h/'+d,{ml:H[d].ml,g:waterGoal(d)});   // days logged before targets were kept
 render();loadPhotos();setInterval(tick,250);tick();
 if(!ls.get('intro',0)){ls.set('intro',1);const d=derive(),i=rankOf(d.xp);if(d.all.w&&!act.w)open(`<div class="win">${emblem(i)}<p>Level ${i+1}</p><h1>You start at ${RANKS[i].n}</h1><p style="margin-block:12px 18px">Your ${d.all.w} logged workout${d.all.w>1?'s':''} earned you ${fmt(d.xp)} XP. Tick sets, beat your bests and finish quests to climb to Bedrock.</p><button class="go w" data-a="close">Let's go</button></div>`)}
 navigator.storage?.persist?.().catch(()=>{});
