@@ -61,6 +61,17 @@ Hanging leg raise|Core||legr|Hang from a bar with straight arms;Raise your strai
 Hanging knee raise|Core||knee|Hang from a bar with straight arms;Bring your knees up past hip height, curling your hips up;Lower slowly without swinging
 Cable crunch|Core||0288~|Hold the rope beside your head below a high pulley;Curl your ribs down towards your hips;Return slowly without pulling with your arms
 Ab wheel|Core||0286~|Kneel with the wheel under your shoulders;Roll forward with your stomach tight and back flat;Pull back before your lower back sags
+Advanced tuck front lever (seconds)|Back|s|flat|Start in a tuck, then push your knees away until your back is flat;Thighs point straight up, hips level with your shoulders;Keep your arms locked and pull the bar towards your hips
+One-leg front lever (seconds)|Back|s|fone|From an advanced tuck, straighten one leg;Keep your hips level and your body tight;Swap legs each set
+Straddle front lever (seconds)|Back|s|fstr|Straighten both legs and open them wide;The wider your legs, the easier it is;Squeeze your glutes and keep your back flat
+Front lever (seconds)|Back|s|ffull|Legs together and straight, body level with the bar;Arms locked, shoulder blades down and back;Stop when your hips drop
+Pike push-up|Shoulders||pike|Hands on the floor, hips high, body in an upside-down V;Lower the top of your head to the floor just in front of your hands;Press back up without dropping your hips
+Elevated pike push-up|Shoulders||epike|Put your feet on a box or bench and stack your hips over your shoulders;Lower your head to the floor in front of your hands;Press up until your arms are straight
+Freestanding handstand (seconds)|Shoulders|s|handstand|Practise in clear space and learn to step out sideways first;Kick up gently and find the balance with your fingertips;Look between your hands and keep your body tight
+Freestanding handstand push-up|Shoulders||hspu|Start in a steady freestanding handstand;Lean slightly forward as you lower, elbows in;Press up and back to balance
+Tuck L-sit (seconds)|Core|s|lsit*|Push down on bars or the floor with straight arms;Lift your feet with your knees tucked to your chest;Keep your shoulders pushed down
+One-leg L-sit (seconds)|Core|s|lone|Start in a tuck and straighten one leg in front;Keep that leg level with your hips;Swap legs each set
+L-sit (seconds)|Core|s|lsitf|Both legs straight in front, toes pointed;Arms locked, shoulders pushed down;Lean back slightly to keep your legs up
 L-sit progression (seconds)|Core|s|lsit|Push down on bars or the floor with straight arms;Lift your feet, knees tucked at first;Straighten your legs as you get stronger and hold
 Core hold (seconds)|Core|s|0113|Pictured is a side plank, but any core hold counts;Keep your body in one straight line;Breathe steadily and stop when your hips drop
 Hollow hold (seconds)|Core|s|hollow|Lie on your back, arms overhead and legs straight;Press your lower back into the floor and lift your shoulders and legs;Hold without letting your back arch. Bend your knees to make it easier
@@ -136,6 +147,11 @@ chain(2,4,'k','Lift {} on a barbell exercise',m=>m.bar,[[60,60,'Iron'],[100,200,
 }
 
 /* added once to a phone that does not have them yet */
+/* skill paths: step, exercise, target, sets needed in one workout, and an older exercise that counts too */
+const PATHS=[
+{id:'fl',n:'Front lever',s:[['Tuck front lever','Tuck front lever hold (seconds)',20,2],['Advanced tuck','Advanced tuck front lever (seconds)',15,2],['One leg out','One-leg front lever (seconds)',10,2],['Straddle','Straddle front lever (seconds)',10,2],['Full front lever','Front lever (seconds)',5,1]]},
+{id:'ls',n:'L-sit',s:[['Tuck L-sit','Tuck L-sit (seconds)',20,2,'L-sit progression (seconds)'],['One leg out','One-leg L-sit (seconds)',15,2],['Full L-sit','L-sit (seconds)',10,2],['Strong L-sit','L-sit (seconds)',30,1]]},
+{id:'hs',n:'Freestanding handstand push-up',s:[['Pike push-up','Pike push-up',10,2],['Elevated pike push-up','Elevated pike push-up',8,2],['Wall handstand push-up','Handstand push-up',5,2],['Freestanding handstand','Freestanding handstand (seconds)',20,2],['Freestanding push-up','Freestanding handstand push-up',1,1]]}];
 const SEED={"workouts":[{"id":"my-start-mon","name":"Monday","rid":"my-mon","start":1797271200000,"end":1797271260000,"unit":"kg","ex":[{"n":"Weighted dip","sets":[{"w":20,"r":12},{"w":25,"r":7},{"w":25,"r":6}]},{"n":"Incline dumbbell press","sets":[{"w":17.5,"r":12},{"w":17.5,"r":9},{"w":12,"r":4}]},{"n":"Rope triceps extension","sets":[{"w":25,"r":6},{"w":17.5,"r":6}]},{"n":"Cable crossover","sets":[{"w":7.5,"r":6}]}]},{"id":"my-start-tue","name":"Tuesday","rid":"my-tue","start":1797357600000,"end":1797357660000,"unit":"kg","ex":[{"n":"Weighted pull-up","sets":[{"w":15,"r":8},{"w":15,"r":4},{"w":10,"r":3},{"w":null,"r":2},{"w":20,"r":4},{"w":20,"r":2},{"w":10,"r":5}]},{"n":"Chest-supported row","sets":[{"w":30,"r":12},{"w":30,"r":10}]},{"n":"Reverse pec deck","sets":[{"w":42.5,"r":13},{"w":45,"r":8},{"w":45,"r":5}]},{"n":"Machine curl","sets":[{"w":50,"r":12},{"w":50,"r":8},{"w":52.5,"r":5}]}]},{"id":"my-start-wed","name":"Wednesday","rid":"my-wed","start":1797444000000,"end":1797444060000,"unit":"kg","ex":[{"n":"Handstand push-up","sets":[{"w":null,"r":12},{"w":null,"r":12},{"w":null,"r":12}]},{"n":"Tuck front lever hold (seconds)","sets":[{"w":null,"r":20},{"w":null,"r":20},{"w":null,"r":20}]}]},{"id":"my-start-thu","name":"Thursday","rid":"my-thu","start":1797530400000,"end":1797530460000,"unit":"kg","ex":[{"n":"Squat","sets":[{"w":80,"r":8}]},{"n":"Seated leg curl","sets":[{"w":54,"r":14},{"w":54,"r":12}]},{"n":"Standing calf raise","sets":[{"w":125,"r":12},{"w":135,"r":12}]}]},{"id":"my-start-fri","name":"Friday","rid":"my-fri","start":1797616800000,"end":1797616860000,"unit":"kg","ex":[{"n":"Machine chest press","sets":[{"w":80,"r":14},{"w":80,"r":12},{"w":80,"r":7}]},{"n":"Neutral-grip lat pulldown","sets":[{"w":50,"r":12},{"w":50,"r":12},{"w":50,"r":8}]},{"n":"Cable lateral raise","sets":[{"w":5,"r":12},{"w":2.5,"r":7}]},{"n":"Rope cable curl","sets":[{"w":25,"r":8},{"w":10,"r":4},{"w":25,"r":6},{"w":10,"r":2}]},{"n":"V-bar triceps pushdown","sets":[{"w":36.25,"r":6},{"w":36.25,"r":8},{"w":40,"r":4}]}]}],"routines":[{"id":"my-mon","name":"Monday","ex":[{"n":"Weighted dip","s":3,"r":0,"note":""},{"n":"Incline dumbbell press","s":3,"r":0,"note":""},{"n":"Dumbbell lateral raise","s":3,"r":0,"note":"5 kg down to 3 kg"},{"n":"Machine lateral raise","s":3,"r":0,"note":"12.5 kg"},{"n":"Rope triceps extension","s":2,"r":0,"note":""},{"n":"Cable crossover","s":2,"r":0,"note":"5 kg slow reps for overload, 7.5 kg for 6"},{"n":"Overhead triceps extension","s":3,"r":0,"note":"12.5 kg pulls"}]},{"id":"my-tue","name":"Tuesday","ex":[{"n":"Weighted pull-up","s":7,"r":0,"note":"Weight is what you add. Leave it blank for bodyweight."},{"n":"Chest-supported row","s":2,"r":0,"note":"Weight is per side"},{"n":"Reverse pec deck","s":3,"r":0,"note":""},{"n":"Machine curl","s":3,"r":0,"note":""}]},{"id":"my-wed","name":"Wednesday","ex":[{"n":"Handstand hold (seconds)","s":3,"r":0,"note":"Put seconds in the reps box"},{"n":"Handstand push-up","s":3,"r":0,"note":"Done with the holds"},{"n":"Tuck front lever hold (seconds)","s":3,"r":0,"note":"Put seconds in the reps box"},{"n":"L-sit progression (seconds)","s":3,"r":0,"note":"Put seconds in the reps box"},{"n":"Core hold (seconds)","s":3,"r":0,"note":"Put seconds in the reps box"},{"n":"Farmer's walk","s":3,"r":0,"note":"22.5 kg"}]},{"id":"my-thu","name":"Thursday","ex":[{"n":"Squat","s":3,"r":0,"note":"PR 100 kg"},{"n":"Romanian deadlift","s":3,"r":0,"note":"50 kg"},{"n":"Seated leg curl","s":2,"r":0,"note":""},{"n":"Standing calf raise","s":2,"r":0,"note":""},{"n":"Hanging knee raise","s":3,"r":0,"note":""}]},{"id":"my-fri","name":"Friday","ex":[{"n":"Machine chest press","s":3,"r":0,"note":"Last set incline"},{"n":"Neutral-grip lat pulldown","s":3,"r":0,"note":"Right side"},{"n":"Cable lateral raise","s":2,"r":0,"note":"Drop set: 5 kg for 12, then 2.5 kg for 7-8"},{"n":"Rope cable curl","s":4,"r":0,"note":"Drop sets: 25 kg, then straight to 10 kg"},{"n":"V-bar triceps pushdown","s":3,"r":0,"note":""}]}]};
 /* Strength levels: estimated one-rep max in kg by bodyweight, beginner to elite (added weight for dips and pull-ups).
    Selected rows from strengthlevel.com, read December 2026. */
@@ -216,15 +232,15 @@ Cola|42|0|10.6|0`.split('\n').map(l=>{const[n,k,p,c,f]=l.split('|');return{n,k:+
 const MNAME={ch:'Chest',sh:'Front and side delts',rd:'Rear delts',tp:'Traps',la:'Lats and upper back',lb:'Lower back',bi:'Biceps',tr:'Triceps',fo:'Forearms',ab:'Abs and obliques',gl:'Glutes',qu:'Quads',ha:'Hamstrings',ca:'Calves'};
 const MUS=Object.fromEntries(`Bench press,Incline bench press,Dumbbell bench press,Incline dumbbell press,Machine chest press,Push-up,Dip,Weighted dip|ch|sh tr
 Chest fly,Cable crossover|ch|sh
-Overhead press,Dumbbell shoulder press,Handstand push-up|sh|tr tp
-Handstand hold (seconds)|sh|tr ab
+Overhead press,Dumbbell shoulder press,Handstand push-up,Pike push-up,Elevated pike push-up,Freestanding handstand push-up|sh|tr tp
+Handstand hold (seconds),Freestanding handstand (seconds)|sh|tr ab
 Lateral raise,Dumbbell lateral raise,Machine lateral raise,Cable lateral raise|sh|tp
 Face pull,Rear delt fly,Reverse pec deck|rd|tp la
 Deadlift|gl ha lb|qu tp la fo
 Barbell row,Dumbbell row,Chest-supported row,Seated cable row|la|rd bi tp
 Lat pulldown,Neutral-grip lat pulldown,Pull-up,Weighted pull-up,Chin-up|la|bi rd
 Shrug|tp|fo
-Tuck front lever hold (seconds)|la ab|rd
+Tuck front lever hold (seconds),Advanced tuck front lever (seconds),One-leg front lever (seconds),Straddle front lever (seconds),Front lever (seconds)|la ab|rd
 Squat,Front squat,Goblet squat,Leg press,Lunge,Bulgarian split squat|qu gl|ha
 Romanian deadlift|ha gl|lb
 Hip thrust|gl|ha
@@ -235,7 +251,7 @@ Barbell curl,Dumbbell curl,Machine curl,Rope cable curl|bi|fo
 Hammer curl|bi fo|
 Triceps pushdown,V-bar triceps pushdown,Rope triceps extension,Overhead triceps extension,Skull crusher|tr|
 Hanging leg raise,Hanging knee raise|ab|fo
-Cable crunch,Ab wheel,L-sit progression (seconds),Core hold (seconds),Hollow hold (seconds)|ab|
+Cable crunch,Ab wheel,L-sit progression (seconds),Tuck L-sit (seconds),One-leg L-sit (seconds),L-sit (seconds),Core hold (seconds),Hollow hold (seconds)|ab|
 Farmer's walk,Farmer's hold (seconds)|fo tp|ab`.split('\n').flatMap(l=>{const[n,a,b]=l.split('|'),k=x=>x?x.split(' '):[];return n.split(',').map(n=>[n,[k(a),k(b)]])}));
 /* one half of the body; the app mirrors it */
 const BODY={base:'M50.5 4C42 4 40 10 40.5 17C41 23 44 26 45 28L45 32C40 36 33 36 28 39C21 43 20.5 52 19.5 60C18 70 14.5 78 13 88C11 97 9 104 8 110L5 118L8 125L14 123L17.5 112C21 102 25 94 26.5 84L30 68C32 76 33 84 33 92C31 100 28.5 108 28.5 120C29 134 32 144 33 152C31.5 164 34 178 36 192L32 201L45 202L45.5 192C48 178 48.5 164 47 154C48.5 142 49 130 50.5 116Z',
