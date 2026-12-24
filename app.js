@@ -281,7 +281,7 @@ function sub(){const w=act.w,e=$('sub');if(!e||!w)return;const n=w.ex.reduce((a,
 function render(){
   if(!I[tab])tab='train';
   document.querySelectorAll('.tabs button').forEach(b=>b.dataset.v===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-  head();main.innerHTML={train:()=>act.w?vAct():vStart(),quests:vQuests,lifts:vLifts,food:vFood,stats:vStats,log:vLog}[tab]();
+  head();main.innerHTML={train:()=>act.w?vAct():vStart(),quests:vQuests,lifts:vLifts,food:vFood,stats:vStats,log:vLog}[tab]();drawStr();
 }
 const quest=(q,m,g,key)=>{const d=derive(),ok=!!d.items[key],v=q.v(m);return`<div class="q ${ok?'ok':''}"><b>${qt(q,g)}</b><b>${ok?'Done':'+'+dbl(qxp(q.xp,held()))+' XP'}</b><span class="bar"><i style="width:${ok?100:pct(v,g)}%"></i></span><span class="dim">${q.kg?`${fmt(Math.floor(out(v)))} of ${mass(g)}`:`${fmt(Math.min(v,g))} of ${fmt(g)}`}</span></div>`};
 const dailyQ=brief=>{const d=derive(),t=Date.now();return daily(t).map(q=>quest(q,d.dy[dayNo(t)]||blankM(),q.g(),'d'+dayNo(t))).join('')+waterQ()+(brief?bossRow():'')};
@@ -523,15 +523,52 @@ function std(n){                                            // five levels for t
   const t=STD[n]?.[prefs.sex];if(!t||!prefs.bw)return null;const k=Object.keys(t).map(Number),b=Math.min(k.at(-1),Math.max(k[0],prefs.bw)),i=Math.min(k.length-2,k.findLastIndex(x=>x<=b)),q=(b-k[i])/(k[i+1]-k[i]);
   return t[k[i]].map((v,j)=>v+(t[k[i+1]][j]-v)*q);
 }
+/* strength graph: your estimated max after each session (the same number as the heading), against the level lines */
+function strPts(n){
+  const P=project(n);if(!P)return null;const W12=12*6048e5;
+  const pts=P.raw.map((p,i)=>({t:p.t,y:Math.max(...P.raw.slice(Math.max(0,i-5),i+1).filter(q=>q.t>p.t-W12).map(q=>q.y))-P.bw})).slice(-40);
+  return{P,pts,f:P.ok&&P.slope>0?[0,3,6,9,12].map(k=>({t:Date.now()+k*6048e5,y:P.at(k)-P.bw})):[]};
+}
+const sgDay=t=>new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+function drawStr(){
+  document.querySelectorAll('svg.sg').forEach(c=>{
+    const n=c.dataset.n,d=strPts(n),w=c.clientWidth;if(!d||!w)return;
+    const lv=std(n).map(out),H=176,B=150,R=w-(w<250?88:104),{pts,f}=d,ys=[...pts,...f].map(p=>p.y),mn=Math.min(...ys),mx=Math.max(...ys),below=lv.filter(v=>v<=mn).at(-1),above=lv.find(v=>v>mx),gap=(mx-mn)||Math.abs(mx)*.1||5;
+    let lo=below??mn-gap*.6,hi=above??mx+gap*.12;const pad=(hi-lo)*.09;lo-=pad;hi+=pad;
+    const t0=pts[0].t,t1=(f.at(-1)||pts.at(-1)).t,X=t=>t1===t0?R/2:8+(t-t0)/(t1-t0)*(R-16),Y=v=>B-(v-lo)/(hi-lo)*(B-8),L=a=>a.map(p=>X(p.t).toFixed(1)+','+Y(p.y).toFixed(1)).join(' '),now=pts.at(-1),k=lv.findLastIndex(v=>now.y>=v),plus=info(n).w;
+    let ly=1e9;const lines=lv.map((v,i)=>{if(v<lo||v>hi)return'';const y=Y(v),lab=ly-y>=15;if(lab)ly=y;return`<line x1="0" x2="${R}" y1="${y}" y2="${y}" class="ref"/>${lab?`<text x="${R+6}" y="${y+4}"><tspan class="v">${plus&&v>=0?'+':''}${Math.round(v)}</tspan> ${TIERS[i][0]}</text>`:''}`}).join('');
+    const top_=k>=4?8:Math.max(8,Y(lv[k+1])),bot=k<0?B:Math.min(B,Y(lv[k]));
+    c.innerHTML=`<rect x="0" y="${top_}" width="${R}" height="${Math.max(0,bot-top_)}" class="band"/>${lines}<line x1="0" x2="${R}" y1="${B}" y2="${B}" stroke="var(--line)"/>`
+      +(f.length?`<polyline points="${L([now,...f.slice(1)])}" class="fut"/><circle cx="${X(f.at(-1).t)}" cy="${Y(f.at(-1).y)}" r="4" class="futd"/>`:'')
+      +(pts.length>1?`<polyline points="${L(pts)}" class="you"/>`:'')+(pts.length<2||(X(now.t)-X(t0))/(pts.length-1)>=18?pts:[now]).map(p=>`<circle cx="${X(p.t)}" cy="${Y(p.y)}" r="${p===now?5.5:4}" class="dot"/>`).join('')
+      +`<g class="cur"></g>`+(pts.length>1||f.length?`<text x="0" y="${H-6}">${sgDay(t0)}</text>${f.length?`<text x="${R}" y="${H-6}" text-anchor="end">In 12 weeks</text>`:`<text x="${R}" y="${H-6}" text-anchor="end">${sgDay(t1)}</text>`}`:`<text x="${R/2}" y="${H-6}" text-anchor="middle">${sgDay(t0)}. Log it again to start your line</text>`);
+    const say=v=>(plus&&v>=0?'+':'')+half(v)+' '+prefs.unit;
+    c.setAttribute('aria-label',`${n}: estimated max ${say(pts[0].y)} on ${sgDay(t0)}${pts.length>1?`, ${say(now.y)} on ${sgDay(now.t)}`:''}${f.length?`, projected ${say(f.at(-1).y)} in 12 weeks`:''}. Use the arrow keys to read each point.`);
+    c.pts=[...pts.map(p=>({...p,l:sgDay(p.t)})),...f.slice(1).map((p,i)=>({...p,l:`In ${(i+1)*3} weeks (projected)`}))].map(p=>({...p,x:X(p.t),yy:Y(p.y),v:say(p.y),k:lv.findLastIndex(v=>p.y>=v)}));c.at=null;
+  });
+}
+function sgTip(c,i){
+  const t=c.nextElementSibling,g=c.querySelector('.cur');c.at=i;if(i==null||!c.pts){t.hidden=true;if(g)g.innerHTML='';return}
+  const p=c.pts[i];g.innerHTML=`<line x1="${p.x}" x2="${p.x}" y1="8" y2="150" stroke="var(--dim)"/><circle cx="${p.x}" cy="${p.yy}" r="6.5" class="dot"/>`;
+  t.replaceChildren(Object.assign(document.createElement('b'),{textContent:p.v}),Object.assign(document.createElement('span'),{textContent:`${p.k<0?'Below beginner':TIERS[p.k][0]}. ${p.l}`}));
+  t.hidden=false;t.style.left=Math.min(Math.max(0,p.x-t.offsetWidth/2),c.clientWidth-t.offsetWidth)+'px';t.style.top=(p.yy>78?Math.max(-6,p.yy-t.offsetHeight-14):p.yy+14)+'px';
+}
+for(const e of['pointerdown','pointermove'])document.addEventListener(e,x=>{
+  const c=x.target.closest?.('svg.sg');document.querySelectorAll('svg.sg').forEach(o=>{if(o!==c&&o.at!=null)sgTip(o,null)});if(!c?.pts)return;
+  const q=x.clientX-c.getBoundingClientRect().left;sgTip(c,c.pts.reduce((b,p,i)=>Math.abs(p.x-q)<Math.abs(c.pts[b].x-q)?i:b,0));
+});
+document.addEventListener('keydown',x=>{const c=x.target;if(!c.matches?.('svg.sg')||!c.pts)return;const m={ArrowLeft:-1,ArrowRight:1}[x.key];if(m){x.preventDefault();sgTip(c,Math.min(c.pts.length-1,Math.max(0,(c.at??(m>0?-1:c.pts.length))+m)))}else if(x.key==='Escape'&&c.at!=null){x.preventDefault();sgTip(c,null)}});
+document.addEventListener('focusout',x=>{if(x.target.matches?.('svg.sg'))sgTip(x.target,null)});
+addEventListener('resize',drawStr);
 function level(n){
   const s=std(n);if(!s)return'';const P=names().includes(n)?project(n):null,me=P?kg(P.cur-P.bw,prefs.unit):null,i=me==null?-1:s.findLastIndex(v=>me>=v);
   const plus=info(n).w;
-  return`<div class="lv"><div class="row"><b class="sp">${esc(n)}</b><b class="acc">${me==null?'':i<0?'Below beginner':TIERS[i][0]}</b></div>${me==null?'':`<p class="dim">Your estimated max: ${plus?'+':''}${half(out(me))} ${prefs.unit}${i<4?`. ${half(out(s[i+1]-me))} ${prefs.unit} to ${TIERS[i+1][0].toLowerCase()}`:''}</p>`}<div class="scale">${[0,1,2,3,4].map(k=>`<i class="${me!=null&&k<=i?'on':''}"></i>`).join('')}</div><div class="ticks">${s.map((v,k)=>`<span><b>${plus&&v>=0?'+':''}${Math.round(out(v))}</b>${TIERS[k][0]}</span>`).join('')}</div></div>`;
+  return`<div class="lv"><div class="row"><b class="sp">${esc(n)}</b><b class="acc">${me==null?'':i<0?'Below beginner':TIERS[i][0]}</b></div>${me==null?'':`<p class="dim">Your estimated max: ${plus?'+':''}${half(out(me))} ${prefs.unit}${i<4?`. ${half(out(s[i+1]-me))} ${prefs.unit} to ${TIERS[i+1][0].toLowerCase()}`:''}</p>`}${me==null?`<div class="scale">${'<i></i>'.repeat(5)}</div>`:`<div class="sgw"><svg class="sg" data-n="${esc(n)}" tabindex="0" role="img"></svg><div class="sgt" hidden></div></div>`}<div class="ticks">${s.map((v,k)=>`<span class="${me!=null&&k===i?'at':''}"><b>${plus&&v>=0?'+':''}${Math.round(out(v))}</b>${TIERS[k][0]}</span>`).join('')}</div></div>`;
 }
 const levels=()=>{
   if(!prefs.bw||!prefs.sex)return`<section><h2>How strong are you?</h2><div class="card"><p>Add your details to see weak to strong weights for your size on ${Object.keys(STD).length} lifts.</p>${profile()}</div></section>`;
   const mineF=Object.keys(STD).filter(n=>names().includes(n)),o=Object.keys(STD).filter(n=>!mineF.includes(n));
-  return`<section><h2>How strong you are at ${fmt(conv(prefs.bw,'kg'))} ${prefs.unit}</h2><p class="dim" style="margin-bottom:12px">One-rep max for each level. Beginner beats 5% of lifters, novice 20%, intermediate 50%, advanced 80%, elite 95%. Dips and pull-ups show added weight, dumbbells are for one. Machines differ between gyms, so treat those as rough.</p><div class="grid">${mineF.map(n=>`<div class="card">${level(n)}</div>`).join('')}</div><details style="margin-top:14px"><summary>Lifts you haven't logged (${o.length})</summary><div class="grid" style="margin-top:12px">${o.map(n=>`<div class="card">${level(n)}</div>`).join('')}</div></details><p class="dim" style="margin-top:10px">Published tables go by bodyweight and sex. They don't use height. Levels from <a href="https://strengthlevel.com/strength-standards">Strength Level</a>.</p></section>`};
+  return`<section><h2>How strong you are at ${fmt(conv(prefs.bw,'kg'))} ${prefs.unit}</h2><p class="dim" style="margin-bottom:12px">One-rep max for each level. Beginner beats 5% of lifters, novice 20%, intermediate 50%, advanced 80%, elite 95%. Dips and pull-ups show added weight, dumbbells are for one. Machines differ between gyms, so treat those as rough.</p><p class="sgk"><span><i></i>You</span><span><i class="p"></i>Projected</span><span><i class="r"></i>Strength levels</span></p><div class="grid">${mineF.map(n=>`<div class="card">${level(n)}</div>`).join('')}</div><details style="margin-top:14px"><summary>Lifts you haven't logged (${o.length})</summary><div class="grid" style="margin-top:12px">${o.map(n=>`<div class="card">${level(n)}</div>`).join('')}</div></details><p class="dim" style="margin-top:10px">Published tables go by bodyweight and sex. They don't use height. Levels from <a href="https://strengthlevel.com/strength-standards">Strength Level</a>.</p></section>`};
 
 let fday=ymd(Date.now()),pickF=null;
 const okCut=()=>prefs.age>=18&&prefs.bw/(prefs.ht/100)**2>=18.5;
@@ -605,7 +642,7 @@ function show(n){
   ${e.how.length?`<section><h2>How to do it</h2><ol>${e.how.map(s=>`<li>${esc(s)}</li>`).join('')}</ol></section>`:''}
   ${STD[n]&&std(n)?`<section><h2>How strong is that?</h2>${level(n)}</section>`:''}${b?`<section><h2>Your best</h2><p class="big" style="font-size:40px">${setTxt(b,n)}</p></section>`:''}${pr}
   <section class="row"><button data-a="photo">${mine[n]?'Change photo':'Use my own photo'}</button>${mine[n]?'<button class="x" data-a="unphoto">Remove photo</button>':''}</section>`);
-  chart(P);
+  chart(P);drawStr();
 }
 function chart(P){
   const c=$('chart');if(!c||!P)return;const d=P.raw.slice(-24).map(p=>({t:p.t,y:p.y-P.bw})),w=c.clientWidth,f=P.ok&&P.slope>0?[0,4,8,12].map(k=>({t:Date.now()+k*6048e5,y:P.at(k)-P.bw})):[],all=[...d,...f];
