@@ -59,7 +59,7 @@ dialog::backdrop{background:#0009}
 dialog input:not(.n){width:100%}
 .pick{display:block;width:100%;text-align:left;border-width:0 0 1.5px;border-radius:0;padding:8px 4px}
 .pick span{color:var(--dim);font-weight:400;float:right}
-.re{display:grid;grid-template-columns:minmax(0,1fr) 54px 54px 40px 40px;gap:6px;align-items:center;margin-block:6px}.re input{width:100%;padding:0 4px;text-align:center}.re button{padding:0}
+.re{display:grid;grid-template-columns:minmax(0,1fr) 54px 54px 40px 40px;gap:6px;align-items:center;margin-block:6px}.re input{width:100%;padding:0 4px;text-align:center}.re button{padding:0}.re .note{grid-column:1/-1;text-align:left;padding:0 10px;font-weight:400}
 .hist{border-top:1.5px solid var(--line);padding-block:16px}.hist ul{margin:8px 0;padding:0;list-style:none}.hist li{padding:2px 0}
 .stats{display:flex;flex-wrap:wrap;gap:12px 36px;margin-block:14px}.stats b{display:block;font:700 40px/1 "Barlow Condensed",sans-serif}
 .weeks{display:flex;gap:8px;align-items:flex-end;height:150px}.weeks div{flex:1;text-align:center;font-size:13px}.weeks i{display:block;background:var(--y);border-radius:4px 4px 0 0;margin-bottom:4px}
@@ -177,7 +177,7 @@ const clock=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.fl
 const prev=(n,skip)=>{for(const w of hist())if(w.id!==skip){const e=w.ex.find(e=>e.n===n);if(e)return e.sets.map(s=>({w:conv(s.w,w.unit),r:s.r}))}return[]};
 const setTxt=s=>(s.w?fmt(s.w)+' × ':'')+s.r+(s.w?'':' reps');
 const best=(e,u)=>e.sets.reduce((b,s)=>{const w=conv(s.w,u)||0,v=w?e1(w,s.r):0;return v>b.v||(v===b.v&&s.r>b.r)?{v,w,r:s.r}:b},{v:0,w:0,r:0});
-const routines=()=>[...BUILT.map(b=>RT[b.id]||b),...Object.values(RT).filter(r=>!BUILT.some(b=>b.id===r.id))].filter(r=>!r.deleted);
+const routines=()=>[...Object.values(RT).filter(r=>!BUILT.some(b=>b.id===r.id)),...BUILT.map(b=>RT[b.id]||b)].filter(r=>!r.deleted);
 
 /* barbell */
 const PL={lb:[[45,'#1f55c4',176,34],[35,'#f3f0e6',156,30],[25,'#23834a',136,28],[10,'#d8d5ca',104,24],[5,'#c9201a',80,20],[2.5,'#55524a',62,20]],kg:[[25,'#c9201a',176,34],[20,'#1f55c4',176,30],[15,'#f3f0e6',160,28],[10,'#23834a',140,26],[5,'#d8d5ca',104,22],[2.5,'#c9201a',80,20],[1.25,'#55524a',62,20]]};
@@ -211,24 +211,24 @@ const unitSel=()=>`<select id="unit" aria-label="Weight unit"><option ${prefs.un
 function vStart(){
   const h=hist(),last=r=>h.find(w=>w.rid===r.id)?.start;
   return `<section><div class="row"><h2 style="margin:0">Pick a workout</h2><span class="sp"></span>${unitSel()}</div><p class="dim" id="stat" style="margin-block:4px 14px"></p>
-  <div class="grid">${routines().map(r=>`<div class="card"><h3>${esc(r.name)}</h3><p>${r.ex.map(e=>`${esc(e.n)} <span class="dim">${e.s} × ${e.r}</span>`).join('<br>')}</p><p class="dim">${last(r)?'Last done '+day(last(r)):'Not done yet'}</p><div class="row"><button class="go" data-a="start" data-v="${esc(r.id)}" ${ready?'':'disabled'}>Start</button><button data-a="redit" data-v="${esc(r.id)}">Edit</button></div></div>`).join('')}</div></section>
+  <div class="grid">${routines().map(r=>`<div class="card"><h3>${esc(r.name)}</h3><p>${r.ex.map(e=>`${esc(e.n)} <span class="dim">${e.r?`${e.s} × ${e.r}`:`${e.s} set${e.s>1?"s":""}`}</span>`).join('<br>')}</p><p class="dim">${last(r)?'Last done '+day(last(r)):'Not done yet'}</p><div class="row"><button class="go" data-a="start" data-v="${esc(r.id)}" ${ready?'':'disabled'}>Start</button><button data-a="redit" data-v="${esc(r.id)}">Edit</button></div></div>`).join('')}</div></section>
   <div class="row"><button data-a="start" data-v="" ${ready?'':'disabled'}>Start empty workout</button><button data-a="redit" data-v="">New routine</button></div>`;
 }
 function vAct(){
   const w=act.w;
   return `<div class="row" style="margin-bottom:16px"><label class="row">Rest <select id="restsel">${[30,60,90,120,150,180,240,300].map(s=>`<option value="${s}" ${prefs.rest===s?'selected':''}>${clock(s)}</option>`).join('')}</select></label>${unitSel()}${w.edit?`<input type="date" id="wdate" aria-label="Workout date" value="${ymd(w.start)}">`:''}</div><p class="dim" id="stat"></p>
   <div class="grid" style="margin-block:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))">${w.ex.map((e,i)=>{const p=prev(e.n,w.id);return `<div class="card" style="gap:4px"><div class="row" style="margin:0"><h3 class="sp">${esc(e.n)}</h3><button class="x" data-a="up" data-i="${i}" aria-label="Move ${esc(e.n)} up" ${i?'':'disabled'}>↑</button><button class="x" data-a="delex" data-i="${i}">Remove</button></div>
-  <div class="set hd"><span>Set</span><span>Last time</span><span>${prefs.unit}</span><span>Reps</span><span>Done</span><span></span></div>
-  ${e.sets.map((s,j)=>`<div class="set ${s.done?'done':''}"><span>${j+1}</span><span class="dim">${p[j]?setTxt(p[j]):'–'}</span><input inputmode="decimal" data-f="w" data-i="${i}" data-j="${j}" aria-label="${esc(e.n)} set ${j+1} weight" value="${s.w??''}" placeholder="${p[j]?.w??p.at(-1)?.w??''}"><input inputmode="numeric" data-f="r" data-i="${i}" data-j="${j}" aria-label="${esc(e.n)} set ${j+1} reps" value="${s.r??''}" placeholder="${e.r||p[j]?.r||''}"><button class="tick" data-a="tick" data-i="${i}" data-j="${j}" aria-pressed="${!!s.done}" aria-label="Set ${j+1} done">✓</button><button class="x" data-a="delset" data-i="${i}" data-j="${j}" aria-label="Remove set ${j+1}">×</button></div>`).join('')}
+  ${e.note?`<p class="dim">${esc(e.note)}</p>`:''}<div class="set hd"><span>Set</span><span>Last time</span><span>${prefs.unit}</span><span>Reps</span><span>Done</span><span></span></div>
+  ${e.sets.map((s,j)=>`<div class="set ${s.done?'done':''}"><span>${j+1}</span><span class="dim">${p[j]?setTxt(p[j]):'–'}</span><input inputmode="decimal" data-f="w" data-i="${i}" data-j="${j}" aria-label="${esc(e.n)} set ${j+1} weight" value="${s.w??''}" placeholder="${(p[j]||p.at(-1))?.w??''}"><input inputmode="numeric" data-f="r" data-i="${i}" data-j="${j}" aria-label="${esc(e.n)} set ${j+1} reps" value="${s.r??''}" placeholder="${e.r||p[j]?.r||''}"><button class="tick" data-a="tick" data-i="${i}" data-j="${j}" aria-pressed="${!!s.done}" aria-label="Set ${j+1} done">✓</button><button class="x" data-a="delset" data-i="${i}" data-j="${j}" aria-label="Remove set ${j+1}">×</button></div>`).join('')}
   <div class="row" style="margin-top:6px"><button data-a="addset" data-i="${i}">Add set</button></div></div>`}).join('')}</div>
   <div class="row"><button data-a="pick">Add exercise</button><span class="sp"></span><button class="x" data-a="discard">${w.edit?'Cancel edit':'Discard'}</button><button class="go" data-a="finish">${w.edit?'Save changes':'Finish workout'}</button></div>`;
 }
 function vHist(){
   const h=hist();
-  const bk=`<div class="row" style="margin-block:14px"><button data-a="backup">Back up</button><button data-a="restore">Restore</button><button data-a="paste">Import from CSV</button><input type="file" id="file" accept=".json,application/json" hidden></div>`;
+  const bk=`<div class="row" style="margin-block:14px"><button data-a="backup">Back up</button><button data-a="restore">Load backup</button><button data-a="paste">Import from CSV</button><input type="file" id="file" accept=".json,application/json" hidden></div>`;
   if(!h.length)return `<section><h2>No workouts yet</h2><p id="stat" class="dim"></p><p style="margin-block:10px">Finish one and it shows up here with every set.</p><button class="go" data-a="tab" data-v="train">Pick a workout</button>${bk}</section>`;
   return `<div class="row"><h2 style="margin:0">${h.length} workout${h.length>1?'s':''}</h2><span class="sp"></span><button data-a="copy">Copy as CSV</button></div><p id="stat" class="dim" style="margin-block:4px 14px"></p>${bk}`+h.slice(0,ls.get('more',30)).map(w=>{const vol=w.ex.reduce((a,e)=>a+e.sets.reduce((b,s)=>b+(conv(s.w,w.unit)||0)*s.r,0),0);
-  return `<div class="hist"><h3>${esc(w.name)}</h3><p class="dim">${day(w.start)}, ${Math.max(1,Math.round((w.end-w.start)/60000))} min${vol?`, ${fmt(Math.round(vol))} ${prefs.unit} lifted`:''}</p><ul>${w.ex.map(e=>`<li><b>${esc(e.n)}</b> ${e.sets.map(s=>setTxt({w:conv(s.w,w.unit),r:s.r})).join(', ')}</li>`).join('')}</ul><div class="row"><button data-a="again" data-v="${esc(w.id)}">Do it again</button><button data-a="edit" data-v="${esc(w.id)}">Edit</button><button class="x" data-a="delw" data-v="${esc(w.id)}">Delete</button></div></div>`}).join('')+(h.length>ls.get('more',30)?'<button data-a="more">Show more</button>':'');
+  return `<div class="hist"><h3>${esc(w.name)}</h3><p class="dim">${day(w.start)}${w.end-w.start>60000?`, ${Math.round((w.end-w.start)/60000)} min`:''}${vol?`, ${fmt(Math.round(vol))} ${prefs.unit} lifted`:''}</p><ul>${w.ex.map(e=>`<li><b>${esc(e.n)}</b> ${e.sets.map(s=>setTxt({w:conv(s.w,w.unit),r:s.r})).join(', ')}</li>`).join('')}</ul><div class="row"><button data-a="again" data-v="${esc(w.id)}">Do it again</button><button data-a="edit" data-v="${esc(w.id)}">Edit</button><button class="x" data-a="delw" data-v="${esc(w.id)}">Delete</button></div></div>`}).join('')+(h.length>ls.get('more',30)?'<button data-a="more">Show more</button>':'');
 }
 const names=()=>[...new Set(hist().flatMap(w=>w.ex.map(e=>e.n)))];
 const series=n=>hist().reverse().flatMap(w=>w.ex.filter(e=>e.n===n).map(e=>({t:w.start,...best(e,w.unit)})));
@@ -261,7 +261,7 @@ function list(){
 }
 function redit(){
   dlg.innerHTML=`<div class="row"><h2 class="sp" style="margin:0">Routine</h2><button data-a="close">Close</button></div><input id="rname" aria-label="Routine name" placeholder="Name, such as Upper body" style="margin-block:12px" value="${esc(draft.name)}">
-  ${draft.ex.length?'<div class="re dim"><span>Exercise</span><span>Sets</span><span>Reps</span></div>':''}${draft.ex.map((e,i)=>`<div class="re"><span>${esc(e.n)}</span><input class="n" inputmode="numeric" data-r="s" data-i="${i}" aria-label="${esc(e.n)} sets" value="${e.s}"><input class="n" inputmode="numeric" data-r="r" data-i="${i}" aria-label="${esc(e.n)} reps" value="${e.r}"><button data-a="rup" data-i="${i}" aria-label="Move up" ${i?'':'disabled'}>↑</button><button data-a="rdel" data-i="${i}" aria-label="Remove">×</button></div>`).join('')}
+  ${draft.ex.length?'<div class="re dim"><span>Exercise</span><span>Sets</span><span>Reps</span></div>':''}${draft.ex.map((e,i)=>`<div class="re"><span>${esc(e.n)}</span><input class="n" inputmode="numeric" data-r="s" data-i="${i}" aria-label="${esc(e.n)} sets" value="${e.s}"><input class="n" inputmode="numeric" data-r="r" data-i="${i}" aria-label="${esc(e.n)} reps" value="${e.r||''}"><button data-a="rup" data-i="${i}" aria-label="Move up" ${i?'':'disabled'}>↑</button><button data-a="rdel" data-i="${i}" aria-label="Remove">×</button><input class="note" data-r="note" data-i="${i}" placeholder="Note (optional)" aria-label="${esc(e.n)} note" value="${esc(e.note)}"></div>`).join('')}
   <div class="row" style="margin-top:14px"><button data-a="radd">Add exercise</button><span class="sp"></span>${draft.isNew?'':'<button class="x" data-a="rkill">Delete</button>'}<button class="go" data-a="rsave">Save</button></div>`;
   if(!dlg.open)dlg.showModal();
 }
@@ -299,7 +299,7 @@ function finish(){
 /* backup, restore and import: everything read from a file is checked before it is kept */
 const cleanW=w=>{const start=+w.start,ex=(Array.isArray(w.ex)?w.ex:[]).map(e=>({n:String(e.n).slice(0,80),sets:(Array.isArray(e.sets)?e.sets:[]).map(s=>({w:num(s.w),r:Math.round(num(s.r)||0),t:+s.t||null})).filter(s=>s.r)})).filter(e=>e.sets.length);
   return start&&ex.length&&w.id?{id:String(w.id),name:String(w.name||'Workout').slice(0,80),rid:w.rid?String(w.rid):null,start,end:Math.max(start+60000,+w.end||0),unit:w.unit==='kg'?'kg':'lb',ex}:null};
-const cleanR=r=>!r.id?null:r.deleted?{id:String(r.id),deleted:true}:{id:String(r.id),name:String(r.name||'Routine').slice(0,80),ex:(Array.isArray(r.ex)?r.ex:[]).map(e=>({n:String(e.n).slice(0,80),s:Math.min(20,Math.max(1,Math.round(num(e.s)||3))),r:Math.max(1,Math.round(num(e.r)||10))}))};
+const cleanR=r=>!r.id?null:r.deleted?{id:String(r.id),deleted:true}:{id:String(r.id),name:String(r.name||'Routine').slice(0,80),ex:(Array.isArray(r.ex)?r.ex:[]).map(e=>({n:String(e.n).slice(0,80),s:Math.min(20,Math.max(1,Math.round(num(e.s)||3))),r:Math.round(num(e.r)||0),note:String(e.note||'').slice(0,200)}))};
 function csvRows(t){const rows=[];let row=[],c='',q=false;for(let i=0;i<t.length;i++){const x=t[i];if(q){if(x==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=x}else if(x==='"')q=true;else if(x===','){row.push(c);c=''}else if(x==='\n'){row.push(c.trim());rows.push(row);row=[];c=''}else c+=x}if(c||row.length){row.push(c.trim());rows.push(row)}return rows}
 function importCsv(t){const m={};for(const[d,name,n,,w,u,r]of csvRows(t)){if(!/^\d{4}-\d\d-\d\d$/.test(d)||!n)continue;const[y,mo,da]=d.split('-').map(Number),id='csv-'+d+'-'+encodeURIComponent(name),start=new Date(y,mo-1,da,12).getTime();
   const o=m[id]??={id,name,start,end:start+3600000,unit:u,ex:[]};let e=o.ex.find(e=>e.n===n);if(!e)o.ex.push(e={n,sets:[]});e.sets.push({w,r})}
@@ -313,7 +313,7 @@ const A={
   csvgo(){const l=importCsv($('csv').value);if(!l.length)return void($('csv').value='',$('csv').placeholder='No workouts found in that text. Copy it again and paste it here.');l.forEach(w=>save('w/'+w.id,w));dlg.close();render();toast(`${l.length} workout${l.length>1?'s':''} imported`)},
   tab(v){tab=v;ls.set('tab',v);render();scrollTo(0,0)},
   bar(v){const u=prefs.unit;barW=Math.max(0,(barW??(u==='lb'?135:60))+v*(u==='lb'?5:2.5));document.activeElement.blur?.();drawBar()},
-  start(v){const r=routines().find(r=>r.id===v);begin(r?r.name:'Workout',r?.id||null,r?r.ex.map(e=>({n:e.n,r:e.r,sets:blank(e.s)})):[])},
+  start(v){const r=routines().find(r=>r.id===v);begin(r?r.name:'Workout',r?.id||null,r?r.ex.map(e=>({n:e.n,r:e.r,note:e.note||'',sets:blank(e.s)})):[])},
   again(v){const w=W[v];begin(w.name,w.rid,w.ex.map(e=>({n:e.n,r:e.sets[0].r,sets:blank(e.sets.length)})))},
   edit(v){if(act.w)return toast('Finish your current workout first');const w=clone(W[v]);w.ex.forEach(e=>e.sets.forEach(s=>{s.w=conv(s.w,w.unit);s.done=true}));w.unit=prefs.unit;w.edit=true;act.w=w;tab='train';saveAct();render();scrollTo(0,0)},
   delw(v){const o=W[v];save('w/'+v,null);render();toast('Workout deleted',()=>{save('w/'+v,o);render()})},
@@ -325,7 +325,7 @@ const A={
       s.w=num(iw.value)??num(iw.placeholder);s.r=Math.round(num(ir.value)??num(ir.placeholder)??0);
       if(!s.r){s.r=null;ir.focus();return toast('Enter the reps first')}
       iw.value=s.w??'';ir.value=s.r;s.done=true;s.t=Date.now();
-      const nx=e.sets[j+1],ni=main.querySelector(`[data-f=w][data-i="${i}"][data-j="${j+1}"]`);if(nx&&!nx.done&&nx.w==null&&s.w!=null)ni.placeholder=s.w;
+      const nx=e.sets[j+1],ni=main.querySelector(`[data-f=w][data-i="${i}"][data-j="${j+1}"]`);if(nx&&!nx.done&&nx.w==null&&s.w!=null&&!prev(e.n,act.w.id)[j+1])ni.placeholder=s.w;
       if(!act.w.edit){try{ac??=new AudioContext();ac.resume()}catch{}rest={end:Date.now()+prefs.rest*1000,len:prefs.rest};ls.set('rest',rest);tick()}
     }
     row.classList.toggle('done',s.done);b.setAttribute('aria-pressed',s.done);saveAct();
@@ -346,7 +346,7 @@ const A={
   radd(){picker(n=>{draft.ex.push({n,s:3,r:10});redit()})},
   rkill(){const id=draft.id,o=RT[id]||null;save('r/'+id,BUILT.some(b=>b.id===id)?{id,deleted:true}:null);dlg.close();render();toast('Routine deleted',()=>{save('r/'+id,o);render()})},
   rsave(){if(!draft.name.trim()){$('rname').focus();return}if(!draft.ex.length)return A.radd();
-    draft.ex.forEach(e=>{e.s=Math.min(20,Math.max(1,Math.round(num(e.s)||3)));e.r=Math.max(1,Math.round(num(e.r)||10))});const{id,name,ex}=draft;save('r/'+id,{id,name:name.trim(),ex});dlg.close();render()},
+    draft.ex.forEach(e=>{e.s=Math.min(20,Math.max(1,Math.round(num(e.s)||3)));e.r=Math.round(num(e.r)||0);e.note=String(e.note||'').slice(0,200)});const{id,name,ex}=draft;save('r/'+id,{id,name:name.trim(),ex});dlg.close();render()},
   async copy(){const q=s=>'"'+String(s).replace(/"/g,'""')+'"',t='date,workout,exercise,set,weight,unit,reps\n'+hist().reverse().flatMap(w=>w.ex.flatMap(e=>e.sets.map((s,i)=>[ymd(w.start),q(w.name),q(e.n),i+1,s.w??'',w.unit,s.r].join()))).join('\n');try{await navigator.clipboard.writeText(t);toast('Copied. Paste it into a spreadsheet.')}catch{toast('Copying was blocked by the browser')}}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const v=b.dataset.v;A[b.dataset.a](['bar','rest'].includes(b.dataset.a)?+v:v,+b.dataset.i,+b.dataset.j,b)});
