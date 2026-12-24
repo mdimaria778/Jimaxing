@@ -533,10 +533,11 @@ const sgDay=t=>new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeri
 function drawStr(){
   document.querySelectorAll('svg.sg').forEach(c=>{
     const n=c.dataset.n,d=strPts(n),w=c.clientWidth;if(!d||!w)return;
-    const lv=std(n).map(out),H=176,B=150,R=w-(w<250?88:104),{pts,f}=d,ys=[...pts,...f].map(p=>p.y),mn=Math.min(...ys),mx=Math.max(...ys),below=lv.filter(v=>v<=mn).at(-1),above=lv.find(v=>v>mx),gap=(mx-mn)||Math.abs(mx)*.1||5;
-    let lo=below??mn-gap*.6,hi=above??mx+gap*.12;const pad=(hi-lo)*.09;lo-=pad;hi+=pad;
+    const lv=std(n).map(out),H=236,B=210,R=w-(w<250?88:104),{pts,f}=d,ys=[...pts,...f].map(p=>p.y),mn=Math.min(...ys),mx=Math.max(...ys);
+    let lo=Math.min(lv[0],mn),hi=Math.max(lv[4],mx);const pad=(hi-lo)*.05;   // all five levels, always
+    lo-=pad;hi+=pad;
     const t0=pts[0].t,t1=(f.at(-1)||pts.at(-1)).t,X=t=>t1===t0?R/2:8+(t-t0)/(t1-t0)*(R-16),Y=v=>B-(v-lo)/(hi-lo)*(B-8),L=a=>a.map(p=>X(p.t).toFixed(1)+','+Y(p.y).toFixed(1)).join(' '),now=pts.at(-1),k=lv.findLastIndex(v=>now.y>=v),plus=info(n).w;
-    let ly=1e9;const lines=lv.map((v,i)=>{if(v<lo||v>hi)return'';const y=Y(v),lab=ly-y>=15;if(lab)ly=y;return`<line x1="0" x2="${R}" y1="${y}" y2="${y}" class="ref"/>${lab?`<text x="${R+6}" y="${y+4}"><tspan class="v">${plus&&v>=0?'+':''}${Math.round(v)}</tspan> ${TIERS[i][0]}</text>`:''}`}).join('');
+    let ly=1e9;const lines=lv.map((v,i)=>{const y=Y(v),lab=ly-y>=15;if(lab)ly=y;return`<line x1="0" x2="${R}" y1="${y}" y2="${y}" class="ref"/>${lab?`<text x="${R+6}" y="${y+4}" class="${i===k?'at':''}"><tspan class="v">${plus&&v>=0?'+':''}${Math.round(v)}</tspan> ${TIERS[i][0]}</text>`:''}`}).join('');
     const top_=k>=4?8:Math.max(8,Y(lv[k+1])),bot=k<0?B:Math.min(B,Y(lv[k]));
     c.innerHTML=`<rect x="0" y="${top_}" width="${R}" height="${Math.max(0,bot-top_)}" class="band"/>${lines}<line x1="0" x2="${R}" y1="${B}" y2="${B}" stroke="var(--line)"/>`
       +(f.length?`<polyline points="${L([now,...f.slice(1)])}" class="fut"/><circle cx="${X(f.at(-1).t)}" cy="${Y(f.at(-1).y)}" r="4" class="futd"/>`:'')
@@ -549,7 +550,7 @@ function drawStr(){
 }
 function sgTip(c,i){
   const t=c.nextElementSibling,g=c.querySelector('.cur');c.at=i;if(i==null||!c.pts){t.hidden=true;if(g)g.innerHTML='';return}
-  const p=c.pts[i];g.innerHTML=`<line x1="${p.x}" x2="${p.x}" y1="8" y2="150" stroke="var(--dim)"/><circle cx="${p.x}" cy="${p.yy}" r="6.5" class="dot"/>`;
+  const p=c.pts[i];g.innerHTML=`<line x1="${p.x}" x2="${p.x}" y1="8" y2="210" stroke="var(--dim)"/><circle cx="${p.x}" cy="${p.yy}" r="6.5" class="dot"/>`;
   t.replaceChildren(Object.assign(document.createElement('b'),{textContent:p.v}),Object.assign(document.createElement('span'),{textContent:`${p.k<0?'Below beginner':TIERS[p.k][0]}. ${p.l}`}));
   t.hidden=false;t.style.left=Math.min(Math.max(0,p.x-t.offsetWidth/2),c.clientWidth-t.offsetWidth)+'px';t.style.top=(p.yy>78?Math.max(-6,p.yy-t.offsetHeight-14):p.yy+14)+'px';
 }
@@ -563,7 +564,7 @@ addEventListener('resize',drawStr);
 function level(n){
   const s=std(n);if(!s)return'';const P=names().includes(n)?project(n):null,me=P?kg(P.cur-P.bw,prefs.unit):null,i=me==null?-1:s.findLastIndex(v=>me>=v);
   const plus=info(n).w;
-  return`<div class="lv"><div class="row"><b class="sp">${esc(n)}</b><b class="acc">${me==null?'':i<0?'Below beginner':TIERS[i][0]}</b></div>${me==null?'':`<p class="dim">Your estimated max: ${plus?'+':''}${half(out(me))} ${prefs.unit}${i<4?`. ${half(out(s[i+1]-me))} ${prefs.unit} to ${TIERS[i+1][0].toLowerCase()}`:''}</p>`}${me==null?`<div class="scale">${'<i></i>'.repeat(5)}</div>`:`<div class="sgw"><svg class="sg" data-n="${esc(n)}" tabindex="0" role="img"></svg><div class="sgt" hidden></div></div>`}<div class="ticks">${s.map((v,k)=>`<span class="${me!=null&&k===i?'at':''}"><b>${plus&&v>=0?'+':''}${Math.round(out(v))}</b>${TIERS[k][0]}</span>`).join('')}</div></div>`;
+  return`<div class="lv"><div class="row"><b class="sp">${esc(n)}</b><b class="acc">${me==null?'':i<0?'Below beginner':TIERS[i][0]}</b></div>${me==null?'':`<p class="dim">Your estimated max: ${plus?'+':''}${half(out(me))} ${prefs.unit}${i<4?`. ${half(out(s[i+1]-me))} ${prefs.unit} to ${TIERS[i+1][0].toLowerCase()}`:''}</p>`}${me==null?`<div class="scale">${'<i></i>'.repeat(5)}</div>`:`<div class="sgw"><svg class="sg" data-n="${esc(n)}" tabindex="0" role="img"></svg><div class="sgt" hidden></div></div>`}${me!=null?'':`<div class="ticks">${s.map((v,k)=>`<span><b>${plus&&v>=0?'+':''}${Math.round(out(v))}</b>${TIERS[k][0]}</span>`).join('')}</div>`}</div>`;
 }
 const levels=()=>{
   if(!prefs.bw||!prefs.sex)return`<section><h2>How strong are you?</h2><div class="card"><p>Add your details to see weak to strong weights for your size on ${Object.keys(STD).length} lifts.</p>${profile()}</div></section>`;
