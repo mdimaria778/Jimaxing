@@ -34,7 +34,7 @@ header{background:var(--p);padding-top:env(safe-area-inset-top,0)}
 .fig{position:relative;display:block;background:var(--p2);border-radius:8px;overflow:hidden;aspect-ratio:1;flex:none}
 .fig i{position:absolute;inset:7%;background:var(--ink);-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat}
 .fig i+i{background:var(--a);opacity:0}.fig img{width:100%;height:100%;object-fit:cover;display:block}
-.play i{animation:f 2.4s steps(1) infinite}.play i+i{animation-name:g}
+.play i:not(:only-child){animation:f 2.4s steps(1) infinite}.play i+i:not(:only-child){animation-name:g}
 @keyframes f{0%,100%{opacity:1}50%{opacity:0}}@keyframes g{0%,100%{opacity:0}50%{opacity:1}}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pair .fig i+i{opacity:1}
 .strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
@@ -133,3 +133,13 @@ dialog #toast{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px))}.aim i{f
 .seg.four{gap:5px}.seg.four button{padding:0 4px;font-size:15px}
 button.road{background:none;border:0;padding:0;border-radius:6px}
 .rk{list-style:none;padding:0;display:grid;gap:8px}.rk li{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:8px 12px;align-items:center;background:var(--p);border:1.5px solid var(--p);border-radius:10px;padding:10px 14px 10px 10px}.rk svg{width:58px;height:58px}.rk .dim{display:block;font-size:14px}.rk b{display:block;font:700 23px/1.1 "Barlow Condensed",sans-serif}.rk .need{text-align:right;font-size:14px}.rk .need b{display:inline;margin-right:4px}.rk .bar{grid-column:1/-1;height:8px}.rk .now{border-color:var(--a)}.rk .off svg{opacity:.55}
+/* left or right hand, and how an exercise is counted */
+.hand{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:2px 0 10px}.hand button{min-height:44px;padding:0 4px;font-size:15px;color:var(--dim)}.hand [aria-pressed=true]{border-color:var(--a);color:var(--a)}[data-a=hands][aria-pressed=true]{border-color:var(--a);color:var(--a)}
+.newx{padding-block:16px}.newx b{display:block;margin-bottom:10px}
+/* claiming a quest */
+.q.ready .bar i{background:var(--a)}.q.ready .go{min-width:92px;animation:rdy 1.6s ease-in-out infinite}@keyframes rdy{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--a) 28%,transparent)}}
+.q .go:disabled{opacity:.6;animation:none}
+.orb,.orbt{position:fixed;left:0;top:0;z-index:60;pointer-events:none}.orb{width:20px;height:22px;background:linear-gradient(135deg,#fff,var(--a) 45%);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}.orbt{font:700 30px/1 "Barlow Condensed",sans-serif;color:var(--a);text-shadow:0 2px 0 var(--k),0 0 8px var(--k);white-space:nowrap}
+.xpbar i{transition:width .7s cubic-bezier(.2,.8,.3,1)}.xpbar.gain{animation:gain .75s}@keyframes gain{30%{box-shadow:0 0 0 4px color-mix(in srgb,var(--a) 45%,transparent);transform:scaleY(1.5)}}
+.xps{position:fixed;z-index:55;top:calc(env(safe-area-inset-top,0px) + 10px);left:12px;right:12px;max-width:480px;margin:auto;display:grid;grid-template-columns:46px minmax(0,1fr);gap:12px;align-items:center;background:var(--p2);border:1.5px solid var(--a);border-radius:12px;padding:10px 14px}.xps svg{width:46px;height:46px}.xps .bar{height:9px;margin-top:6px}
+nav .tabs button{position:relative}nav .tabs [data-n]::after{justify-self:start;width:max-content;content:attr(data-n);position:absolute;top:5px;left:calc(50% + 7px);min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--a);color:var(--k);font:700 14px/20px "Barlow Condensed",sans-serif;text-align:center}

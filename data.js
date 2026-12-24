@@ -63,7 +63,17 @@ Cable crunch|Core||0288~|Hold the rope beside your head below a high pulley;Curl
 Ab wheel|Core||0286~|Kneel with the wheel under your shoulders;Roll forward with your stomach tight and back flat;Pull back before your lower back sags
 L-sit progression (seconds)|Core|s|lsit|Push down on bars or the floor with straight arms;Lift your feet, knees tucked at first;Straighten your legs as you get stronger and hold
 Core hold (seconds)|Core|s|0113|Pictured is a side plank, but any core hold counts;Keep your body in one straight line;Breathe steadily and stop when your hips drop
-Farmer's walk|Core||0115*|Pick up a heavy weight in each hand with a flat back;Walk tall with short, quick steps;Keep your shoulders back and don't lean`.split('\n').map(l=>{const[n,g,f,p,how]=l.split('|');return{n,g,b:f.includes('b'),s:f.includes('s'),w:f.includes('w'),pic:p.replace(/[~*]/,''),sim:p.includes('~'),one:p.includes('*'),how:how.split(';')}});
+Hollow hold (seconds)|Core|s|hollow|Lie on your back, arms overhead and legs straight;Press your lower back into the floor and lift your shoulders and legs;Hold without letting your back arch. Bend your knees to make it easier
+Farmer's hold (seconds)|Core|s|0115*|Stand tall with a heavy weight in each hand, or in one hand at a time;Squeeze the handles and keep your shoulders back;Don't lean, even with one weight
+Farmer's walk|Core||0115*|Pick up a heavy weight in each hand with a flat back;Walk tall with short, quick steps;Keep your shoulders back and don't lean
+Walk|Cardio|sc|walk|Stand tall and look ahead;Swing your arms and roll from heel to toe;A brisk pace still lets you talk
+Run|Cardio|sc|run|Lean slightly forward from the ankles;Take short, quick steps that land under your hips;Keep your shoulders and hands relaxed
+Treadmill walk|Cardio|sc|tread|Set the speed first, then raise the incline;Stay tall and let go of the rails if you can;Clip on the safety key
+Cycling|Cardio|sc|bike|Set the seat so your knee is slightly bent at the bottom;Keep a light grip and your back flat;Pedal smoothly at a steady pace
+Rowing machine|Cardio|sc|rower|Push with your legs first, then lean back, then pull to your ribs;Reverse the order on the way in;Keep your back straight
+Stair climber|Cardio|sc|stairs|Put your whole foot on each step;Stay upright and hold the rails lightly;Push through your heels
+Cross trainer|Cardio|sc|cross|Stand tall with your feet flat on the pedals;Push and pull the handles in time with your legs;Keep the movement smooth
+Jump rope|Cardio|sc|rope|Turn the rope with your wrists, elbows close;Jump just high enough to clear it;Land softly on the balls of your feet`.split('\n').map(l=>{const[n,g,f,p,how]=l.split('|');return{n,g,b:f.includes('b'),s:f.includes('s'),c:f.includes('c'),w:f.includes('w'),pic:p.replace(/[~*]/,''),sim:p.includes('~'),one:p.includes('*'),how:how.split(';')}});
 
 /* xp is the total needed to reach the rank. accent is the on-screen colour, gem the emblem's own colour */
 const RANKS=[
@@ -225,8 +235,8 @@ Barbell curl,Dumbbell curl,Machine curl,Rope cable curl|bi|fo
 Hammer curl|bi fo|
 Triceps pushdown,V-bar triceps pushdown,Rope triceps extension,Overhead triceps extension,Skull crusher|tr|
 Hanging leg raise,Hanging knee raise|ab|fo
-Cable crunch,Ab wheel,L-sit progression (seconds),Core hold (seconds)|ab|
-Farmer's walk|fo tp|ab`.split('\n').flatMap(l=>{const[n,a,b]=l.split('|'),k=x=>x?x.split(' '):[];return n.split(',').map(n=>[n,[k(a),k(b)]])}));
+Cable crunch,Ab wheel,L-sit progression (seconds),Core hold (seconds),Hollow hold (seconds)|ab|
+Farmer's walk,Farmer's hold (seconds)|fo tp|ab`.split('\n').flatMap(l=>{const[n,a,b]=l.split('|'),k=x=>x?x.split(' '):[];return n.split(',').map(n=>[n,[k(a),k(b)]])}));
 /* one half of the body; the app mirrors it */
 const BODY={base:'M50.5 4C42 4 40 10 40.5 17C41 23 44 26 45 28L45 32C40 36 33 36 28 39C21 43 20.5 52 19.5 60C18 70 14.5 78 13 88C11 97 9 104 8 110L5 118L8 125L14 123L17.5 112C21 102 25 94 26.5 84L30 68C32 76 33 84 33 92C31 100 28.5 108 28.5 120C29 134 32 144 33 152C31.5 164 34 178 36 192L32 201L45 202L45.5 192C48 178 48.5 164 47 154C48.5 142 49 130 50.5 116Z',
 front:[['tp','M45 32L45.5 38L34 38.5C39 37 43 35 45 32Z'],['ch','M49 42L49 60C44 65 35 64 31 57C31 49 35 43 41 41Z'],['sh','M39 40C31 38 23 43 22 56L29.5 57.5C30 50 33 44 39 40Z'],['bi','M22 59L29 60.5C29 68 27 76 24.5 81L18 78C18.5 70 20 64 22 59Z'],['fo','M17.5 81L24 84C23 93 19 102 16 109L10.5 107C12 97 14 89 17.5 81Z'],['ab','M49 66L49 108C44 103 41.5 96 41.5 88L41.5 67Z'],['ab','M39.5 66.5L39.5 90C39.5 94 37 98 34.5 101C36 90 34 78 31.5 64C34 65 37 66.5 39.5 66.5Z'],['qu','M47.5 117C47 130 45.5 142 43 151L35.5 149C31 138 29.5 122 33 105C37 111 42 114 47.5 117Z'],['ca','M35 157L44 159C45 170 44 180 42 188L38 188C35 178 34 168 35 157Z']],
