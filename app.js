@@ -86,7 +86,7 @@ const bossHp=(mo,n)=>Math.round(Math.min(200000,Math.max(40000,(mo[n-1]||0)*1.05
    each workout (and each day's water) keeps the weapon it was done with, and it only counts if that boss was already beaten */
 const weekend=t=>[0,6].includes(new Date(t).getDay()),dbl=(xp,t=Date.now())=>xp*(weekend(t)?2:1);
 const KIND=['Axe: +10% boss damage','Mace: +10% XP from quests','Crystal: +10 XP for each personal best'];
-const qxp=(xp,k)=>Math.round(xp*(k===1?1.1:1));
+const qxp=(xp,k,f=0)=>Math.round(xp*(1+(k===1?.1:0)+f/100));
 const held=()=>has(prefs.wpn)?(prefs.wpn-1)%3:-1;           // kind of weapon in hand now
 /* until: work it out as things stood then, for a recap */
 function derive(until){
@@ -97,22 +97,22 @@ function derive(until){
   const skills=(w,t)=>ACH.forEach(q=>{if((!q.p||items['a'+q.p])&&q.v(all)>=q.g)give('a'+q.id,'Skill unlocked: '+q.n,q.xp,w,t)});
   for(const w of hist().reverse()){
     if(until&&w.start>=until)break;
-    const kd=kind(w.wpn),prs=[];for(const e of w.ex){const b=best(e,'kg'===prefs.unit?'kg':prefs.unit);if(pb[e.n]&&beats(b,pb[e.n]))prs.push(e.n);if(!pb[e.n]||beats(b,pb[e.n]))pb[e.n]=b}
+    const kd=kind(w.wpn),fx=w.fx||{},prs=[];for(const e of w.ex){const b=best(e,'kg'===prefs.unit?'kg':prefs.unit);if(pb[e.n]&&beats(b,pb[e.n]))prs.push(e.n);if(!pb[e.n]||beats(b,pb[e.n]))pb[e.n]=b}
     prOf[w.id]=prs;const wn=weekNo(w.start),dn=dayNo(w.start),m=wk[wn]??=blankM(),d=dy[dn]??=blankM();
     add(all,w,prs.length);add(m,w,prs.length);add(d,w,prs.length);
     if(wn!==lastW){run=lastW===wn-1?run+1:1;lastW=wn}all.streak=Math.max(all.streak,run);
     const n=w.ex.reduce((a,e)=>a+flat(e.sets).length,0),nx=w.ex.reduce((a,e)=>a+flat(e.sets).reduce((b,s)=>b+setN(e.n,s),0),0);
-    give('w'+w.id,'Workout finished',50,w);give('s'+w.id,`${n} ${w.dl?'deload ':''}set${n===1?'':'s'}`,Math.min(w.dl?nx*2:nx,40)*10,w);const cx=comboXp(w.ex);if(cx)give('c'+w.id,'Combo bonus',cx,w);
-    prs.forEach(p=>give('p'+w.id+p,'New best: '+p,kd===2?50:40,w));
-    daily(w.start).forEach(q=>{if(q.v(d)>=q.g())give('d'+dn,'Daily quest: '+qt(q,q.g()),qxp(q.xp,kd),w)});
-    weekly(w.start).forEach((q,i)=>{const g=q.g(wk[wn-1]);if(q.v(m)>=g)give('q'+wn+'-'+i,'Weekly quest: '+qt(q,g),qxp(q.xp,kd),w)});
-    const mn=monthNo(w.start),vol=w.ex.reduce((a,e)=>a+(info(e.n).s?0:flat(e.sets).reduce((b,s)=>b+kg(s.w,w.unit)*s.r,0)),0);mo[mn]=(mo[mn]||0)+vol;dm[mn]=(dm[mn]||0)+(w.g?w.ex.reduce((a,e)=>a+e.sets.reduce((b,s)=>b+hitOf(e.n,s,w.unit,w.g,mn),0),0):vol)*(kd===0?1.1:1);
+    give('w'+w.id,'Workout finished',50+(fx.f||0),w);give('s'+w.id,`${n} ${w.dl?'deload ':''}set${n===1?'':'s'}`,Math.min(w.dl?nx*2:nx,40)*10,w);const cx=comboXp(w.ex);if(cx)give('c'+w.id,'Combo bonus',cx,w);
+    prs.forEach(p=>give('p'+w.id+p,'New best: '+p,(kd===2?50:40)+(fx.p||0),w));
+    daily(w.start).forEach(q=>{if(q.v(d)>=q.g())give('d'+dn,'Daily quest: '+qt(q,q.g()),qxp(q.xp,kd,fx.q),w)});
+    weekly(w.start).forEach((q,i)=>{const g=q.g(wk[wn-1]);if(q.v(m)>=g)give('q'+wn+'-'+i,'Weekly quest: '+qt(q,g),qxp(q.xp,kd,fx.q),w)});
+    const mn=monthNo(w.start),vol=w.ex.reduce((a,e)=>a+(info(e.n).s?0:flat(e.sets).reduce((b,s)=>b+kg(s.w,w.unit)*s.r,0)),0);mo[mn]=(mo[mn]||0)+vol;dm[mn]=(dm[mn]||0)+(w.g?w.ex.reduce((a,e)=>a+e.sets.reduce((b,s)=>b+hitOf(e.n,s,w.unit,w.g,mn),0),0):vol)*(1+(kd===0?.1:0)+(fx.b||0)/100);
     if(dm[mn]>=bossHp(mo,mn))give('m'+mn,'Boss defeated: '+BOSS[mn%12][0],BOSS_XP,w);
     for(const[id,g]of Object.entries(G))if(w.end>=g.made&&w.ex.some(e=>e.n===g.n&&e.sets.some(s=>kg(s.w,w.unit)>=g.kg-.3)))give('g'+id,`Goal reached: ${g.n}`,GOAL_XP,w);
     for(const e of w.ex)for(const P of PATHS){const k=P.s.findLastIndex(q=>pathHit(q,e));for(let i=0;i<=k;i++)give('y'+P.id+i,`${P.n} step: ${P.s[i][0]}`,PATH_XP,w)}
     skills(w);
   }
-  for(const d of Object.keys(H).sort())if((!until||d<ymd(until))&&waterDone(d)){all.water++;give('h'+d,'Daily quest: Drink your water',qxp(WATER_XP,kind(H[d].w)),null,noon(d));if(all.w)skills(null,noon(d))}
+  for(const d of Object.keys(H).sort())if((!until||d<ymd(until))&&waterDone(d)){all.water++;give('h'+d,'Daily quest: Drink your water',qxp(WATER_XP,kind(H[d].w))+(H[d].x||0),null,noon(d));if(all.w)skills(null,noon(d))}
   if(prefs.keep)give('x','Kept when weeks moved to Sunday',prefs.keep);
   for(const n in CH)if(CH[n].i==='xp'&&(!until||CH[n].t<until))give('k'+n,'Treasure chest',CHEST_XP);
   if(all.w)skills();
@@ -139,7 +139,24 @@ const LOOT=[['Rust Cleaver','Rust'],['Frost Mace','Frost'],['Mossheart','Moss'],
 const has=n=>!!n&&derive().loot.has(n-1);
 /* chest rewards: 'skin-1', 'cape-3' and so on. prefs.skin, cape, frame and pet hold the number in use. pet 9 means none */
 const KITS={skin:ART.SKIN,cape:ART.CAPE,frame:ART.FRAME,pet:ART.PET},KITN={skin:'Fighter outfits',cape:'Capes',frame:'Badge frames',pet:'Pets'},CHEST_XP=100;
-const REWARDS=Object.entries(KITS).flatMap(([k,l])=>l.map((_,i)=>k+'-'+(i+1))).filter(x=>x!=='pet-1');
+const REWARDS=Object.entries(KITS).flatMap(([k,l])=>l.map((x,i)=>x&&k+'-'+(i+1))).filter(x=>x&&x!=='pet-1');
+/* rarity: seven tiers. A chest rolls a tier by these weights, among tiers that still hold something you don't have, so rarer ones get likelier as you collect */
+const TIER=['Common','Uncommon','Rare','Epic','Legendary','Mythical','Secret'],TW=[34,26,18,12,6,3,1];
+const GT={skin:[1,2,0,4,5,3,6],cape:[4,1,3,5,2,0,6],frame:[0,2,1,4,5,3,6]};
+const tierOf=id=>{const[k,n]=id.split('-');return k==='pet'?ART.PET[n-1][3]?.t??6:GT[k][n-1]??6};
+/* bonuses: how strong each kind is at each tier, and which ones an item has. Rarer means stronger and more of them */
+const FXT={q:[3,4,6,8,11,15,20],b:[4,6,9,13,18,24,32],f:[3,5,7,10,14,18,25],p:[3,5,7,10,14,18,25],w:[2,3,5,7,10,14,20],l:[5,10,15,25,35,50,75]};
+const FXN={q:n=>`+${n}% XP from quests`,b:n=>`+${n}% boss damage`,f:n=>`+${n} XP for each workout`,p:n=>`+${n} XP for each personal best`,w:n=>`+${n} XP for your daily water`,l:n=>`+${n}% luck in chests`};
+const PFX={1:'f',2:'b',3:'qfb',4:'lq',5:'w',6:'q',7:'p',8:'l',10:'fp',11:'bq',12:'bf',13:'pb',14:'bl',15:'bpf',16:'qwl',17:'bqfp',18:'lqwf',19:'lqpfb',20:'bfqpw'},GFX={skin:'fqpw',cape:'bfpl',frame:'qwlb'};
+const fxOf=(id,st=1)=>{const[k,n]=id.split('-'),t=tierOf(id),l=k==='pet'?(PFX[n]||'lqbfp'):GFX[k].slice(0,[1,1,1,2,2,3,4][t]);return[...l].map(x=>[x,Math.round(FXT[x][t]*[0,1,1.25,1.5][st])])};
+/* everything you have on, added up. Saved with each workout, so changing gear later never changes XP you already earned */
+function fxNow(){const o={};for(const k in KITS){const n=worn(k);if(n)for(const[x,v]of fxOf(k+'-'+n,k==='pet'?petStage(petN(n)):1))if(v)o[x]=(o[x]||0)+v}return Object.keys(o).length?o:null}
+const fxList=(id,st)=>fxOf(id,st).map(([x,v])=>`<span class="fxl">${FXN[x](v)}</span>`).join('');
+const chip=t=>`<span class="tier t${t}" style="--c:${ART.TCOL[t]}">${TIER[t]}</span>`;
+const pool=pet=>REWARDS.filter(x=>x.startsWith('pet')===pet&&!ownsKit(x));
+function odds(pet){const l=pool(pet),k=1+(fxNow()?.l||0)/100,w=TW.map((x,t)=>l.some(i=>tierOf(i)===t)?x*(t>2?k:1):0),s=w.reduce((a,b)=>a+b,0);return w.map(x=>s?x/s*100:0)}
+function roll(pet){const l=pool(pet);if(!l.length)return null;const o=odds(pet);let r=Math.random()*100,t=o.findIndex(x=>(r-=x)<0&&x>0);if(t<0)t=o.findLastIndex(x=>x>0);const c=l.filter(i=>tierOf(i)===t);return c[Math.floor(Math.random()*c.length)]}
+const pc1=x=>x>=9.95?Math.round(x)+'%':x>=.95?Math.round(x*10)/10+'%':x>0?Math.max(.1,Math.round(x*10)/10)+'%':'';
 /* the door in the last land. What is behind it sits scrambled in vault.js and only runs once it is open */
 const DOOR_XP=100000;let vault=null;
 const unlockV=()=>vault??=new Function('c',new TextDecoder().decode(Uint8Array.from(atob(VAULT),x=>x.charCodeAt(0))))({ART,derive,rankOf,fighter,hist,mass,fmt,tone,noise,row:kitRow,on:()=>!!prefs.glow,pet:()=>worn('pet')?petPic(worn('pet')):'',date:t=>new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}),lifts:()=>names().filter(n=>!info(n).s&&!info(n).c).map(n=>[n,top(n),project(n)]).filter(x=>x[1]?.w).sort((a,b)=>(b[2]?.cur||0)-(a[2]?.cur||0)).slice(0,5).map(x=>[esc(x[0]),setTxt(x[1],x[0])])});
@@ -153,40 +170,49 @@ function unseal(v,_i,_j,b){
   if(prefs.vault||derive().xp<DOOR_XP)return;b.disabled=true;save('prefs',{...prefs,vault:Date.now()});unlockV();if(!prefs.mute&&ac)try{heard++;vault.snd()}catch{}buzz([200,80,200,80,500]);const d=$('dsc');d.classList.add('shk','rum');
   setTimeout(()=>{if(!$('dsc'))return render();d.classList.remove('shk','rum');d.innerHTML=ART.doorScene(5,true);sparks(d,22)},1500);setTimeout(()=>{render();if($('dsc')){open(bar('Behind the door')+vault.page(true))}},3300);
 }
-const ownsKit=id=>id==='pet-1'||secret(id)||Object.values(CH).some(c=>c.i===id);
+const ownsKit=id=>id==='pet-1'||secret(id)||Object.values(CH).some(c=>c.i===id||c.p===id);
 const worn=k=>{const v=prefs[k];return k==='pet'?(v===9?0:v&&ownsKit('pet-'+v)?v:1):v&&ownsKit(k+'-'+v)?v:0};
 const kitName=id=>{const[k,n]=id.split('-');return KITS[k][n-1][0]};
 /* pets grow with every workout finished after you got them, whether they are out or not. Nothing makes them shrink */
-const GROW=[3,12,30],STAGE=['Egg','Baby','Grown','Legendary'];
-const petFrom=n=>n===1?prefs.egg||Infinity:secret('pet-'+n)?prefs.vault:Object.values(CH).find(c=>c.i==='pet-'+n)?.t??Infinity;
+const GROW=[3,12,30],STAGE=['Egg','Baby','Grown','Elder'];
+const petFrom=n=>n===1?prefs.egg||Infinity:secret('pet-'+n)?prefs.vault:Object.values(CH).find(c=>c.i==='pet-'+n||c.p==='pet-'+n)?.t??Infinity;
 const petN=n=>{const t=petFrom(n);return hist().filter(w=>w.end>t).length},petStage=c=>GROW.filter(g=>c>=g).length;
 const petPic=n=>{const c=petN(n);return ART.pet(n-1,petStage(c),c/GROW[0])};
-const petLine=n=>{const c=petN(n),s=petStage(c),l=GROW[s]-c;return s>2?'Fully grown':`${l} more workout${l===1?'':'s'} ${['to hatch','to grow up','to become legendary'][s]}`};
+const petLine=n=>{const c=petN(n),s=petStage(c),l=GROW[s]-c;return s>2?'Fully grown':`${l} more workout${l===1?'':'s'} ${['to hatch','to grow up','to become an elder'][s]}`};
 const framed=i=>{const f=worn('frame'),e=emblem(i);return f?e.replace('viewBox="0 0 120 120"','viewBox="-20 -20 160 160" class="fr"').replace('aria-hidden="true">','aria-hidden="true">'+ART.frame(f-1)):e};
-const kitPic=id=>{const[k,n]=id.split('-');return k==='pet'?petPic(+n):k==='frame'?emblem(rankOf(derive().xp)).replace('viewBox="0 0 120 120"','viewBox="-20 -20 160 160"').replace('aria-hidden="true">','aria-hidden="true">'+ART.frame(n-1)):fighter(rankOf(derive().xp),{[k]:+n})};
+const kitPic=id=>{const[k,n]=id.split('-');return k==='pet'?petPic(+n):k==='frame'?emblem(rankOf(derive().xp)).replace('viewBox="0 0 120 120"','viewBox="-20 -20 160 160"').replace('aria-hidden="true">','aria-hidden="true">'+ART.frame(n-1)):fighter(rankOf(derive().xp),{skin:0,cape:0,[k]:+n})};
 /* a chest for every week in which all weekly quests were finished */
 const chests=()=>{const it=derive().items;return[...new Set(Object.keys(it).filter(k=>/^q\d+-0$/.test(k)).map(k=>+k.slice(1,-2)))].filter(n=>!CH[n]&&[1,2,3].every(i=>it['q'+n+'-'+i])).sort((a,b)=>a-b)};
-function kitRow(id){const[k,n]=id.split('-'),on=worn(k)===+n;return`<div class="kit" data-kit="${id}">${kitPic(id)}<div><b>${kitName(id)}</b>${k==='pet'?`<span class="dim">${STAGE[petStage(petN(+n))]}. ${petLine(+n)}.</span>`:''}<button data-a="kit" data-v="${id}" aria-pressed="${on}">${k==='pet'?(on?'With you':'Bring along'):on?'Wearing':'Wear'}</button></div></div>`}
-/* every pet there is: yours, and the eggs still to find */
-function eggs(){
-  const all=KITS.pet.map((_,i)=>'pet-'+(i+1)),mine=all.filter(ownsKit),left=all.length-mine.length;
-  return`<h3 id="pets" style="margin-block:14px 4px">Pets and eggs</h3><p class="dim" style="margin-bottom:10px">${left?`${mine.length} of ${all.length} found. The other ${left} egg${left===1?' is':'s are'} in weekly chests: finish all 4 weekly quests to earn one. A chest holds one random reward, so not every chest has an egg.`:'You found every egg.'} An egg hatches after ${GROW[0]} workouts, and pets keep growing while they stay home.</p><div class="kits">${mine.map(kitRow).join('')}${all.filter(x=>!ownsKit(x)).map(x=>`<div class="kit egg0">${ART.pet(+x.slice(4)-1,0)}<div><b>Mystery egg</b><span class="dim">In a weekly chest</span></div></div>`).join('')}</div>`;
-}
+function kitRow(id){const[k,n]=id.split('-'),on=worn(k)===+n,t=tierOf(id),s=k==='pet'?petStage(petN(+n)):1;return`<div class="kit tb t${t}" style="--c:${ART.TCOL[t]}" data-kit="${id}">${kitPic(id)}<div>${chip(t)}<b>${kitName(id)}</b>${k==='pet'?`<span class="dim">${STAGE[s]}. ${petLine(+n)}.</span>`:''}${s?fxList(id,s):'<span class="dim">Its bonuses start when it hatches.</span>'}<button data-a="kit" data-v="${id}" aria-pressed="${on}">${k==='pet'?(on?'With you':'Bring along'):on?'Wearing':'Wear'}</button></div></div>`}
+let lo='mine';
 function vKit(){
-  const l=chests(),n=weekNo(Date.now()),it=derive().items,q=[0,1,2,3].filter(i=>it['q'+n+'-'+i]).length,own=Object.keys(KITS).flatMap(k=>KITS[k].map((_,i)=>k+'-'+(i+1)).filter(ownsKit)),got=own.filter(x=>!secret(x)).length-1;
-  return`<section><h2>Weekly chest</h2><div class="card ch">${ART.chest()}<div>${l.length?`<h3>${l.length===1?'A chest is':l.length+' chests are'} waiting</h3><button class="go" data-a="chest" style="margin-top:10px">Open ${l.length===1?'it':'one'}</button>`:CH[n]?'<h3>Opened this week</h3><p class="dim">Next chance starts Sunday.</p>':`<h3>${q} of 4 weekly quests</h3><p class="dim">Finish all four for a chest with a random outfit, cape, badge frame or pet.</p><span class="bar" style="margin-top:8px"><i style="width:${q*25}%"></i></span>`}</div></div></section>
-  <section><h2>Your collection</h2><p class="dim" style="margin-bottom:12px">${got} of ${REWARDS.length} chest rewards found. ${got<REWARDS.length?'You never get the same one twice.':'You have them all, so each new chest holds '+CHEST_XP+' XP.'}</p>${eggs()}${Object.keys(KITS).map(k=>{const m=own.filter(x=>x.startsWith(k));return m.length&&k!=='pet'?`<h3 style="margin-block:14px 8px">${KITN[k]}</h3><div class="kits">${m.map(kitRow).join('')}</div>`:''}).join('')}</section>`;
+  const l=chests(),n=weekNo(Date.now()),it=derive().items,q=[0,1,2,3].filter(i=>it['q'+n+'-'+i]).length,own=Object.keys(KITS).flatMap(k=>KITS[k].map((x,i)=>x&&k+'-'+(i+1)).filter(x=>x&&ownsKit(x))),fx=fxNow(),lp=pool(true).length,lg=pool(false).length;
+  return`<section><h2>Weekly chest</h2><div class="card ch">${ART.chest()}<div>${l.length?`<h3>${l.length===1?'A chest is':l.length+' chests are'} waiting</h3><button class="go" data-a="chest" style="margin-top:10px">Open ${l.length===1?'it':'one'}</button>`:CH[n]?'<h3>Opened this week</h3><p class="dim">Next chance starts Sunday.</p>':`<h3>${q} of 4 weekly quests</h3><p class="dim">Finish all four for a chest. ${lp&&lg?'Every chest holds an egg and a piece of loot.':lp?'You have all the loot, so each one holds an egg and '+CHEST_XP+' XP.':lg?'You have every pet, so each one holds a piece of loot.':'You have everything, so each one holds '+CHEST_XP+' XP.'}</p><span class="bar" style="margin-top:8px"><i style="width:${q*25}%"></i></span>`}</div></div></section>
+  <section><h2>Your bonuses</h2><div class="card">${fx?`<div class="fxs">${Object.entries(fx).map(([x,v])=>`<span>${FXN[x](v)}</span>`).join('')}</div>`:'<p>None yet. Your pet starts helping when it hatches.</p>'}<p class="dim">Added up from your pet, outfit, cape and badge frame. They count for workouts you finish and water you log while wearing them. Pets get 25% stronger when grown and 50% as elders.</p></div></section>
+  ${Object.keys(KITS).reverse().map(k=>{const m=own.filter(x=>x.startsWith(k)).sort((a,b)=>tierOf(b)-tierOf(a));return m.length?`<section><h2 ${k==='pet'?'id="pets"':''}>${KITN[k]}</h2><div class="kits">${m.map(kitRow).join('')}</div></section>`:''}).join('')}`;
+}
+/* the index: everything there is, by rarity. Secret ones stay hidden until you find them */
+function vIndex(pet){
+  const all=REWARDS.concat('pet-1',vault?vault.ids:[]).filter(x=>x.startsWith('pet')===pet),o=odds(pet),mine=all.filter(ownsKit).length,luck=fxNow()?.l;
+  return`<section><h2>${pet?'Pet':'Gear'} index</h2><p>${mine} of ${all.length} found.</p><p class="dim" style="margin-block:4px 6px">The percentage is your chance of that rarity in your next chest. You never get the same one twice, so as you finish a rarity, the rarer ones get more likely.${luck?` Your ${luck}% luck is included: it makes epic and rarer more likely.`:''}</p></section>${TIER.map((n,t)=>{const l=all.filter(x=>tierOf(x)===t),h=l.filter(ownsKit).length;return l.length?`<section class="tsec" style="--c:${ART.TCOL[t]}"><div class="thd"><h3>${n}</h3><span class="dim">${h} of ${l.length} found</span><b>${o[t]?pc1(o[t]):h===l.length?'Complete':''}</b></div><div class="idx">${l.map(x=>{const got=ownsKit(x),hid=t===6&&!got;return`<button class="ix tb t${t} ${got?'':'no'}" data-a="item" data-v="${x}">${pet?ART.pet(x.slice(4)-1,got?Math.max(1,petStage(petN(+x.slice(4)))):2):kitPic(x)}<b>${hid?'? ? ?':kitName(x)}</b></button>`}).join('')}</div></section>`:''}).join('')}`;
+}
+function item(id){
+  const[k,n]=id.split('-'),got=ownsKit(id),t=tierOf(id),pet=k==='pet',hid=t===6&&!got,s=pet&&got?petStage(petN(+n)):1,left=pool(pet).filter(x=>tierOf(x)===t).length,ch=got?0:odds(pet)[t]/left;
+  open(bar(hid?'? ? ?':kitName(id))+`<div class="win ${got?'':'no'}" style="--c:${ART.TCOL[t]}"><div class="stage itm">${pet?ART.pet(n-1,got?s:2,got?petN(+n)/GROW[0]:0):kitPic(id)}</div><p style="margin-block:10px">${chip(t)}</p></div>
+  ${hid?'<p style="text-align:center">Nobody can tell you what this is. You have to find it.</p>':`<h3 style="margin-bottom:8px">Bonuses${pet?' once hatched':''}</h3><div class="fxs">${fxOf(id,Math.max(1,s)).map(([x,v])=>`<span>${FXN[x](v)}</span>`).join('')}</div>${pet?`<div class="sts">${STAGE.map((l,i)=>`<div class="${got&&i<=s?'':'no'}">${ART.pet(n-1,i)}<span class="dim">${l}</span></div>`).join('')}</div>`:''}`}
+  <p class="dim" style="margin-block:14px">${got?pet?`${STAGE[s]}. ${petLine(+n)}.`:'In your collection.':`Not found yet. About ${pc1(ch)} chance in your next chest.`}</p>${got?`<button class="go w" data-a="kit" data-v="${id}">${worn(k)===+n?pet?'Leave it home':'Take it off':pet?'Bring it along':'Wear it'}</button>`:''}`);
 }
 function chest(){
-  const l=chests();if(!l.length)return toast('No chest yet. Finish all 4 weekly quests.');
-  open(bar('Weekly chest')+`<div class="win"><div class="chw">${ART.chest()}</div><p style="margin-block:10px 16px">You finished every weekly quest.</p><button class="go w" data-a="chestgo" data-v="${l[0]}">Open</button></div>`);
+  const l=chests();if(!l.length)return toast('No chest yet. Finish all 4 weekly quests.');const o=odds(true);
+  open(bar('Weekly chest')+`<div class="win"><div class="chw">${ART.chest()}</div><p style="margin-block:10px 14px">You finished every weekly quest.</p><button class="go w" data-a="chestgo" data-v="${l[0]}">Open</button>${pool(true).length?`<p class="dim" style="margin-block:16px 8px">Your egg chances</p><div class="odds">${o.map((x,t)=>x?`<span style="--c:${ART.TCOL[t]}">${TIER[t]}<b>${pc1(x)}</b></span>`:'').join('')}</div>`:''}</div>`);
 }
 function chestGo(v,_i,_j,b){
-  if(CH[v]||!chests().includes(+v))return;b.disabled=true;const left=REWARDS.filter(x=>!ownsKit(x)),id=left.length?left[Math.floor(Math.random()*left.length)]:'xp',x=dlg.querySelector('.chw');
-  save('k/'+v,{i:id,t:Date.now()});x.classList.add('shk');snd('drum');
-  setTimeout(()=>{if(!x.isConnected)return render();snd('chest');x.classList.remove('shk');x.innerHTML=ART.chest(1);buzz([40,60,90]);sparks(x,18);
-    const more=chests().length;x.parentNode.querySelector('p').outerHTML=id==='xp'?`<h1>+${CHEST_XP} XP</h1><p style="margin-block:8px 16px">You already have every reward.</p>`:`<h1>${kitName(id)}</h1><div class="prize">${id.startsWith('pet')?ART.pet(id.slice(4)-1,0):kitPic(id)}</div><p style="margin-block:8px 16px">${id.startsWith('pet')?`A new egg. It hatches after ${GROW[0]} workouts.`:'Added to your collection.'}</p>`;
-    b.outerHTML=(id==='xp'?'':`<button class="go w" data-a="kit" data-v="${id}" style="margin-bottom:8px">${id.startsWith('pet')?'Bring it along':'Wear it now'}</button>`)+(more?'<button class="w" style="margin-bottom:8px" data-a="chest">Open the next one</button>':'')+'<button class="w" data-a="close">Close</button>';render()},950);
+  if(CH[v]||!chests().includes(+v))return;b.disabled=true;const p=roll(true),g=roll(false),x=dlg.querySelector('.chw'),t=Math.max(p?tierOf(p):0,g?tierOf(g):0);
+  save('k/'+v,{i:g||'xp',t:Date.now(),...(p?{p}:{})});x.classList.add('shk');snd('drum');dlg.querySelector('.odds')?.previousElementSibling.remove();dlg.querySelector('.odds')?.remove();
+  setTimeout(()=>{if(!x.isConnected)return render();snd(t>2?'fan':'chest');x.classList.remove('shk');x.innerHTML=ART.chest(1);buzz(t>2?[60,60,60,60,300]:[40,60,90]);sparks(x,18+t*5);
+    const more=chests().length,card=(id,pic,txt)=>`<div class="kit tb t${tierOf(id)} prz" style="--c:${ART.TCOL[tierOf(id)]}"><div class="prize">${pic}</div><div>${chip(tierOf(id))}<b>${txt}</b>${fxList(id)}</div></div>`;
+    x.parentNode.querySelector('p').outerHTML=`<div class="kits two">${p?card(p,ART.pet(p.slice(4)-1,0),kitName(p)+' egg'):''}${g?card(g,kitPic(g),kitName(g)):`<div class="kit"><div><b>+${CHEST_XP} XP</b><span class="dim">You already have ${p?'all the loot':'everything'}.</span></div></div>`}</div>${p?`<p class="dim" style="margin-block:12px 14px">The egg hatches after ${GROW[0]} workouts, even while it stays home.</p>`:'<p style="height:14px"></p>'}`;
+    b.outerHTML=(g?`<button class="go w" data-a="kit" data-v="${g}" style="margin-bottom:8px">Wear the ${esc(kitName(g).toLowerCase())}</button>`:'')+(more?'<button class="w" style="margin-bottom:8px" data-a="chest">Open the next one</button>':'')+'<button class="w" data-a="close">Close</button>';render()},950);
 }
 function kit(id){
   const[k,n]=id.split('-');if(!ownsKit(id))return;const on=worn(k)===+n;save('prefs',{...prefs,[k]:on?(k==='pet'?9:null):+n});
@@ -194,7 +220,7 @@ function kit(id){
 }
 function petCard(){
   const n=worn('pet');if(!n)return;const c=petN(n),s=petStage(c),a=s?GROW[s-1]:0;
-  open(bar(kitName('pet-'+n))+`<div class="stage">${petPic(n)}</div><p style="text-align:center;margin-block:8px"><b class="big acc" style="font-size:28px">${STAGE[s]}</b></p>${s>2?'':`<span class="bar"><i style="width:${pct(c-a,GROW[s]-a)}%"></i></span>`}<p style="text-align:center;margin-block:8px 16px">${petLine(n)}.</p><p class="dim">It grows each time you finish a workout. Rest days never hurt it. More eggs turn up in weekly chests.</p><button class="w" style="margin-top:14px" data-a="pets">All pets, and how to get more eggs</button>`);
+  open(bar(kitName('pet-'+n))+`<div class="stage">${petPic(n)}</div><p style="text-align:center;margin-block:8px"><b class="big acc" style="font-size:28px">${STAGE[s]}</b></p>${s>2?'':`<span class="bar"><i style="width:${pct(c-a,GROW[s]-a)}%"></i></span>`}<p style="text-align:center;margin-block:8px">${chip(tierOf('pet-'+n))}</p><p style="text-align:center;margin-block:8px 12px">${petLine(n)}.</p><div class="fxs" style="margin-bottom:14px">${s?fxOf('pet-'+n,s).map(([x,v])=>`<span>${FXN[x](v)}</span>`).join(''):'<span>Bonuses start when it hatches</span>'}</div><p class="dim">It grows each time you finish a workout. Rest days never hurt it. Every weekly chest holds a new egg.</p><button class="w" style="margin-top:14px" data-a="pets">See the pet index</button>`);
 }
 function themeCol(i){                                        // lighten until it reads well on the dark background
   const c=BOSS[i][1],lum=h=>[1,3,5].map(k=>parseInt(h.slice(k,k+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,k)=>a+v*[.2126,.7152,.0722][k],0);
@@ -247,11 +273,12 @@ function vRanks(){
 }
 function vLoot(){
   const d=derive(),cur=new Date().getMonth(),l=[...Array(12)].map((_,k)=>(cur+k)%12),mine=l.filter(i=>d.loot.has(i)),rest_=l.filter(i=>!d.loot.has(i));
-  return vKit()+`<section><h2>Boss loot</h2><p class="dim" style="margin-bottom:12px">Every monthly boss drops a weapon for your fighter and a colour theme for the app. Bosses come back each year, so you can catch one you miss.</p><p class="dim" style="margin-bottom:12px">A weapon's bonus counts for workouts you finish and water you log while it's equipped. You can hold one at a time.</p>${mine.length?`<div class="grid">${mine.map(lootRow).join('')}</div>`:`<div class="card"><p>Nothing yet. Beat the ${BOSS[cur][0]} this month for your first drop.</p></div>`}</section>${rest_.length?`<section><h2>Still to win</h2><div class="grid">${rest_.map(lootRow).join('')}</div></section>`:''}`;
+  const sg=seg3('lo',[['mine','Mine'],['pets','Pets'],['gear','Gear'],['boss','Bosses']],lo);if(lo==='mine')return sg+vKit();if(lo!=='boss')return sg+vIndex(lo==='pets');
+  return sg+`<section><h2>Boss loot</h2><p class="dim" style="margin-bottom:12px">Every monthly boss drops a weapon for your fighter and a colour theme for the app. Bosses come back each year, so you can catch one you miss.</p><p class="dim" style="margin-bottom:12px">A weapon's bonus counts for workouts you finish and water you log while it's equipped. You can hold one at a time.</p>${mine.length?`<div class="grid">${mine.map(lootRow).join('')}</div>`:`<div class="card"><p>Nothing yet. Beat the ${BOSS[cur][0]} this month for your first drop.</p></div>`}</section>${rest_.length?`<section><h2>Still to win</h2><div class="grid">${rest_.map(lootRow).join('')}</div></section>`:''}`;
 }
 function fighter(i,o={}){
-  const skin=o.skin||worn('skin'),cp=o.cape||worn('cape'),g=RANKS[i].gem,ac=RANKS[i].accent,cl=skin?ART.SKIN[skin-1][1]:'#46525b',le='#6f4d35',sh=(c,l)=>l>0?mix(c,255,l):mix(c,0,-l),P=(p,f,s='')=>`<polygon points="${p}" fill="${f}" stroke="#0b0e10" stroke-width="2" stroke-linejoin="round" ${s}/>`,flip=p=>p.split(' ').map(q=>{const[x,y]=q.split(',');return(200-x)+','+y}).join(' '),both=(p,c,a=.18,b=-.2)=>P(p,sh(c,a))+P(flip(p),sh(c,b));
-  let s='<svg viewBox="0 0 200 236" class="hero-f" aria-hidden="true"><ellipse cx="100" cy="228" rx="62" ry="6" fill="#0b0e10"/>';
+  const skin=o.skin??worn('skin'),cp=o.cape??worn('cape'),g=RANKS[i].gem,ac=RANKS[i].accent,cl=skin?ART.SKIN[skin-1][1]:'#46525b',le='#6f4d35',sh=(c,l)=>l>0?mix(c,255,l):mix(c,0,-l),P=(p,f,s='')=>`<polygon points="${p}" fill="${f}" stroke="#0b0e10" stroke-width="2" stroke-linejoin="round" ${s}/>`,flip=p=>p.split(' ').map(q=>{const[x,y]=q.split(',');return(200-x)+','+y}).join(' '),both=(p,c,a=.18,b=-.2)=>P(p,sh(c,a))+P(flip(p),sh(c,b));
+  let s='<svg viewBox="0 0 200 236" class="hero-f" aria-hidden="true"><ellipse cx="100" cy="228" rx="62" ry="6" fill="#0b0e10"/>'+ART.aura(Math.max(skin?tierOf('skin-'+skin):0,cp?tierOf('cape-'+cp):0),200,236);
   if(i>8)s+=`<circle cx="100" cy="112" r="96" fill="${ac}" opacity=".13"/><circle cx="100" cy="112" r="74" fill="${ac}" opacity=".13"/>`;
   if(i>7)s+=both('66,92 8,30 24,74 2,84 26,102 12,124 60,122',g,.3,.05)+both('66,92 24,74 26,102',g,.5,.2);
   if(cp)s+=ART.cape(cp-1);else if(i>4)s+=both('74,80 54,150 44,216 72,210 100,220 100,80',g,-.35,-.55);
@@ -405,14 +432,14 @@ function head(){
   $('top').innerHTML=tab==='train'?`<div class="hero"><button class="fb" data-a="fighter" aria-label="Your fighter">${fighter(i)}</button>${worn('pet')?`<button class="pb" data-a="pet" aria-label="Your pet, ${kitName('pet-'+worn('pet'))}">${petPic(worn('pet'))}</button>`:''}<div><p>Level ${i+1}</p><h1>${r.n}</h1>${prefs.glow&&vault?`<p><b>${vault.title}</b></p>`:d.items['a'+prefs.title]?`<p><b>${ACH.find(q=>q.id===prefs.title).n}</b></p>`:''}<p class="dim" style="margin-block:6px"><span class="xpn">${fmt(d.xp)}</span>${nx?` of ${fmt(nx.xp)} XP to ${nx.n}`:' XP. Top rank.'}</p><span class="bar xpbar"><i style="width:${p}%"></i></span></div>${gear}<button class="road" data-a="ranks" aria-label="See all ranks">${RANKS.map((x,k)=>`<span class="${k===i?'now':k>i?'off':''}" title="${x.n}: ${fmt(x.xp)} XP">${emblem(k)}</span>`).join('')}</button></div>`
   :`<div class="mini">${framed(i)}<div class="sp"><b>${r.n}</b> <span class="dim"><span class="xpn">${fmt(d.xp)}</span> XP</span><span class="bar xpbar"><i style="width:${p}%"></i></span></div>${gear}</div>`;
 }
-function sub(){const w=act.w,e=$('sub');if(!e||!w)return;const n=w.ex.reduce((a,x)=>a+flat(x.sets.filter(s=>s.done)).reduce((b,s)=>b+setN(x.n,s),0),0);e.innerHTML=w.edit?'Editing '+day(w.start):`${clock((Date.now()-w.start)/1000)} <b class="acc">${n?`+${dbl(50+Math.min(w.dl?n*2:n,40)*10+comboXp(w.ex.map(x=>({sets:x.sets.filter(s=>s.done)}))),w.start)} XP${weekend(w.start)?', double':''}`:'0 XP'}</b>`}
+function sub(){const w=act.w,e=$('sub');if(!e||!w)return;const n=w.ex.reduce((a,x)=>a+flat(x.sets.filter(s=>s.done)).reduce((b,s)=>b+setN(x.n,s),0),0);e.innerHTML=w.edit?'Editing '+day(w.start):`${clock((Date.now()-w.start)/1000)} <b class="acc">${n?`+${dbl(50+(fxNow()?.f||0)+Math.min(w.dl?n*2:n,40)*10+comboXp(w.ex.map(x=>({sets:x.sets.filter(s=>s.done)}))),w.start)} XP${weekend(w.start)?', double':''}`:'0 XP'}</b>`}
 function render(){
   if(!I[tab])tab='train';
   document.querySelectorAll('.tabs button').forEach(b=>b.dataset.v===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   const nq=unclaimed().length+chests().length,qb=document.querySelector('.tabs [data-v=quests]');if(nq){qb.dataset.n=nq;qb.setAttribute('aria-label',`Quests, ${nq} to claim`)}else{delete qb.dataset.n;qb.removeAttribute('aria-label')}
   head();main.innerHTML={train:()=>act.w?vAct():vStart(),quests:vQuests,lifts:vLifts,food:vFood,stats:vStats,log:vLog}[tab]();drawStr();drawM();walk();
 }
-const quest=(q,m,g,key)=>{const d=derive(),it=d.items[key],ok=!!it,v=q.v(m);if(ok&&!it.un)return'';return`<div class="q ${it?.un?'ready':ok?'ok':''}"><b>${qt(q,g)}</b><b>${it?.un?`+${it.xp} XP`:ok?'Done':'+'+dbl(qxp(q.xp,held()))+' XP'}</b><span class="bar"><i style="width:${ok?100:pct(v,g)}%"></i></span><span class="dim">${q.kg?`${fmt(Math.floor(out(v)))} of ${mass(g)}`:`${fmt(Math.min(v,g))} of ${fmt(g)}`}</span>${it?.un?claimBtn(key):''}</div>`};
+const quest=(q,m,g,key)=>{const d=derive(),it=d.items[key],ok=!!it,v=q.v(m);if(ok&&!it.un)return'';return`<div class="q ${it?.un?'ready':ok?'ok':''}"><b>${qt(q,g)}</b><b>${it?.un?`+${it.xp} XP`:ok?'Done':'+'+dbl(qxp(q.xp,held(),fxNow()?.q))+' XP'}</b><span class="bar"><i style="width:${ok?100:pct(v,g)}%"></i></span><span class="dim">${q.kg?`${fmt(Math.floor(out(v)))} of ${mass(g)}`:`${fmt(Math.min(v,g))} of ${fmt(g)}`}</span>${it?.un?claimBtn(key):''}</div>`};
 const claimBtn=k=>`<button class="go" data-a="claim" data-v="${k}">Claim</button>`;
 const readyRow=i=>`<div class="q ready"><b>${esc(i.label.replace(/^\w+ quest: /,''))}</b><b>+${i.xp} XP</b><span class="dim">${i.label.split(':')[0]} complete</span>${claimBtn(i.key)}</div>`;
 const readyList=l=>l.map(readyRow).join('')+(l.length>1?'<button class="w" data-a="claim" data-v="*" style="margin-top:12px">Claim all</button>':'');
@@ -420,9 +447,9 @@ const waiting=(...skip)=>(l=>l.length?`<section><h2>Ready to claim</h2><div clas
 const todayKeys=()=>['d'+dayNo(Date.now()),'h'+ymd(Date.now())];
 const dailyQ=brief=>{const d=derive(),t=Date.now();return daily(t).map(q=>quest(q,d.dy[dayNo(t)]||blankM(),q.g(),'d'+dayNo(t))).join('')+waterQ()+(brief?bossRow():'')||'<p>All done for today. New quests tomorrow.</p>'};
 function waterQ(){
-  if(!full_())return`<div class="q"><b>Drink your water</b><b>+${dbl(qxp(WATER_XP,held()))} XP</b><span class="dim">Add your details to get your target.</span><button data-a="tab" data-v="food">Set up</button></div>`;
+  if(!full_())return`<div class="q"><b>Drink your water</b><b>+${dbl(qxp(WATER_XP,held())+(fxNow()?.w||0))} XP</b><span class="dim">Add your details to get your target.</span><button data-a="tab" data-v="food">Set up</button></div>`;
   const d=ymd(Date.now()),ml=H[d]?.ml||0,ok=!!H[d]&&waterDone(d),g=ok?H[d].g||waterGoal(d):waterGoal(d),it=derive().items['h'+d];if(ok&&it&&!it.un)return'';
-  return`<div class="q ${it?.un?'ready':ok?'ok':''}"><b>Drink ${litres(g)} of water</b><b>${it?.un?`+${it.xp} XP`:ok?'Done':'+'+dbl(qxp(WATER_XP,held()))+' XP'}</b><span class="bar"><i style="width:${ok?100:pct(ml,g)}%"></i></span><span class="dim">${litres(ml)} of ${litres(g)}</span>${it?.un?claimBtn(it.key):ok?'':'<button data-a="drink" data-v="250">+250 ml</button>'}</div>`;
+  return`<div class="q ${it?.un?'ready':ok?'ok':''}"><b>Drink ${litres(g)} of water</b><b>${it?.un?`+${it.xp} XP`:ok?'Done':'+'+dbl(qxp(WATER_XP,held())+(fxNow()?.w||0))+' XP'}</b><span class="bar"><i style="width:${ok?100:pct(ml,g)}%"></i></span><span class="dim">${litres(ml)} of ${litres(g)}</span>${it?.un?claimBtn(it.key):ok?'':'<button data-a="drink" data-v="250">+250 ml</button>'}</div>`;
 }
 function nudge(){
   const last=ls.get('backed',0),own=hist().some(w=>!w.id.startsWith('my-start'));if(!own||Date.now()<ls.get('later',0)||Date.now()-last<30*864e5)return'';
@@ -987,7 +1014,7 @@ const SND={
   pip(){tone(660,0,.12,'sine',.22)},go(){tone(1320,0,.35,'sine',.26)},end(){tone(880,0,.14,'sine',.2);tone(587,.14,.25,'sine',.2)}};
 let heard=0;function snd(k,v){heard++;if(prefs.mute||!ac)return;try{SND[k](v)}catch{}}
 /* which sound a button makes. Ones that already make their own stay silent here, opening a window has its own, and the rest get a soft tap */
-const TAPS={};for(const[s,l]of Object.entries({tab:'tab pets',sel:'door qv lv sv gv cal cw period seg tree lift land jump plan ranks calday week fday goal rate eff hand hands kind drops super rss',close:'close',add:'addset adddrop addx radd rup up eatg again_f eatmeal copyday warm swapto addto2 picked newx',del:'delset deldrop delex discard rdel delw delf delmeal gdel shotdel dlend',undo:'undo',start:'start again',drip:'drink water',save:'rsave zsave  savep logbw savemeal gset wset past backup copy csvgo shotsave psave dlstart',equip:'wield theme wear kit',shutter:'addshot'}))l.split(' ').forEach(a=>TAPS[a]=s);
+const TAPS={};for(const[s,l]of Object.entries({tab:'tab pets',sel:'door lo qv lv sv gv cal cw period seg tree lift land jump plan ranks calday week fday goal rate eff hand hands kind drops super rss',close:'close',add:'addset adddrop addx radd rup up eatg again_f eatmeal copyday warm swapto addto2 picked newx',del:'delset deldrop delex discard rdel delw delf delmeal gdel shotdel dlend',undo:'undo',start:'start again',drip:'drink water',save:'rsave zsave  savep logbw savemeal gset wset past backup copy csvgo shotsave psave dlstart',equip:'wield theme wear kit',shutter:'addshot'}))l.split(' ').forEach(a=>TAPS[a]=s);
 function tapSnd(a,n0,was,q0,b){
   if(a==='tick'&&heard===n0)snd(act.w?.ex[b.dataset.i]?.sets[b.dataset.j]?.done?'clink':'untick');
   if(heard===n0&&!['tick','claim','finish','chestgo','tgo'].includes(a))snd(!was&&dlg.open&&a!=='start'?'open':was&&!dlg.open&&!TAPS[a]?'close':TAPS[a]||'tap');
@@ -1004,7 +1031,7 @@ function fxNext(){const f=fxq.shift();if(!f){fxOn=false;return}fxOn=true;const e
 
 /* the boss on the workout screen: every ticked set is a hit */
 function fightNow(){
-  const d=derive(),n=monthNo(Date.now()),w=act.w,live=w.ex.reduce((a,e)=>a+e.sets.reduce((b,s)=>b+(s.done?hitOf(e.n,s,w.unit,3,n):0),0),0)*(held()===0?1.1:1),hp=bossHp(d.mo,n),sum=(d.dm[n]||0)+live;
+  const d=derive(),n=monthNo(Date.now()),w=act.w,live=w.ex.reduce((a,e)=>a+e.sets.reduce((b,s)=>b+(s.done?hitOf(e.n,s,w.unit,3,n):0),0),0)*(1+(held()===0?.1:0)+(fxNow()?.b||0)/100),hp=bossHp(d.mo,n),sum=(d.dm[n]||0)+live;
   return{i:n%12,name:BOSS[n%12][0],hp,sum,mn:n,left:Math.max(0,hp-sum),old:!!d.items['m'+n]};
 }
 const fightTxt=f=>f.left?`${mass(f.left)} of health left`:f.old?`Beaten. ${mass(f.sum-f.hp)} extra damage`:'Beaten! Finish your workout for the loot';
@@ -1071,18 +1098,19 @@ function finish(){
   const w=clone(act.w),ex=w.ex.map((e,q)=>{const p=prev(e.n,w.id),ho=handOn(e,p);return{n:e.n,ss:!!e.ss&&!!w.ex[q+1]?.sets.some(s=>s.done),sets:e.sets.flatMap((s,j)=>{const h=ho&&handOf(s,p[j]);return s.done?[{w:s.w,r:s.r,t:s.t||null,e:s.e||null,c:s.c||null,dr:s.dr?.some(x=>x.r)?s.dr.filter(x=>x.r):null,d:s.d||null,h:h==='l'||h==='r'?h:null}]:[]})}}).filter(e=>e.sets.length);
   if(!ex.length)return toast('Tick at least one set first');
   const skipped=w.ex.reduce((a,e)=>a+e.sets.filter(s=>!s.done&&s.r).length,0),end=w.edit?w.end:Math.max(w.start+60000,...ex.flatMap(e=>e.sets.map(s=>s.t||0)));
-  const old=clone(act),was=W[w.id]?clone(W[w.id]):null,before=derive(),pn=worn('pet'),pc=pn&&petN(pn),c0=chests();
-  save('w/'+w.id,{id:w.id,name:w.name,rid:w.rid||null,start:w.start,end,unit:w.unit,wpn:w.edit?w.wpn||null:has(prefs.wpn)?prefs.wpn:null,dl:!!w.dl,g:w.edit?w.g||null:3,ex});
+  const old=clone(act),was=W[w.id]?clone(W[w.id]):null,before=derive(),pn=worn('pet'),pets0=ART.PET.map((x,i)=>x&&ownsKit('pet-'+(i+1))?[i+1,petStage(petN(i+1))]:0).filter(Boolean),c0=chests();
+  save('w/'+w.id,{id:w.id,name:w.name,rid:w.rid||null,start:w.start,end,unit:w.unit,wpn:w.edit?w.wpn||null:has(prefs.wpn)?prefs.wpn:null,fx:w.edit?w.fx||null:fxNow(),dl:!!w.dl,g:w.edit?w.g||null:3,ex});
   act.w=null;saveAct();rest=null;ls.set('rest',null);tab=w.edit?'log':'train';ls.set('tab',tab);render();scrollTo(0,0);
   if(!w.edit){
-    const up=pn&&petStage(petN(pn))>petStage(pc),ch=chests().some(n=>!c0.includes(n));if(!(rankOf(derive().xp)>rankOf(before.xp)))snd(up?'chest':'finish');
-    reward(before,'Workout complete',weekDone()&&!weekend(w.start),(ch?`<div class="card ch" style="margin-bottom:16px;text-align:left">${ART.chest()}<div><h3>Weekly chest earned</h3><button class="go" data-a="chest" style="margin-top:10px">Open it</button></div></div>`:'')+(pn?`<div class="card ch" style="margin-bottom:16px;text-align:left">${petPic(pn)}<div><h3>${up?petStage(petN(pn))===1?'Your egg hatched!':kitName('pet-'+pn)+' grew!':kitName('pet-'+pn)}</h3><p class="dim">${petLine(pn)}.</p></div></div>`:''));if(up)snd('fan')}
+    const grew=pets0.filter(([n,s])=>petStage(petN(n))>s).map(x=>x[0]),up=grew.length>0,ch=chests().some(n=>!c0.includes(n));if(!(rankOf(derive().xp)>rankOf(before.xp)))snd(up?'chest':'finish');
+    reward(before,'Workout complete',weekDone()&&!weekend(w.start),(ch?`<div class="card ch" style="margin-bottom:16px;text-align:left">${ART.chest()}<div><h3>Weekly chest earned</h3><button class="go" data-a="chest" style="margin-top:10px">Open it</button></div></div>`:'')+[...new Set([...(pn?[pn]:[]),...grew])].map(n=>`<div class="card ch" style="margin-bottom:16px;text-align:left">${petPic(n)}<div><h3>${grew.includes(n)?petStage(petN(n))===1?'Your '+kitName('pet-'+n).toLowerCase()+' hatched!':kitName('pet-'+n)+' grew!':kitName('pet-'+n)}</h3><p class="dim">${petLine(n)}.${grew.includes(n)?' Its bonuses are now stronger.':''}</p></div></div>`).join(''));if(up)snd('fan')}
   toast((w.edit?'Changes saved':'Workout saved')+(skipped?`. ${skipped} unticked set${skipped>1?'s':''} left out`:''),()=>{act=old;save('w/'+w.id,was);tab='train';saveAct();dlg.close();render()});
 }
 
 /* backup and import: everything read from outside is checked before it is kept */
+const cleanX=x=>{if(!x||typeof x!=='object')return null;const o={};for(const k of'qbfpw')if(num(x[k])>0)o[k]=Math.min(150,num(x[k]));return Object.keys(o).length?o:null};
 const cleanW=w=>{const start=+w.start,ex=(Array.isArray(w.ex)?w.ex:[]).map(e=>({n:String(e.n).slice(0,80),ss:!!e.ss,sets:(Array.isArray(e.sets)?e.sets:[]).map(s=>({w:num(s.w),r:Math.round(num(s.r)||0),t:+s.t||null,e:[1,2,3].includes(s.e)?s.e:null,d:num(s.d)||null,h:s.h==='l'||s.h==='r'?s.h:null,c:[1,2,3,4,5].includes(s.c)?s.c:null,dr:(l=>l.length?l:null)((Array.isArray(s.dr)?s.dr:[]).slice(0,6).map(x=>({w:num(x.w),r:Math.round(num(x.r)||0),c:[1,2,3,4,5].includes(x.c)?x.c:null})).filter(x=>x.r))})).filter(s=>s.r)})).filter(e=>e.sets.length);
-  return start&&ex.length&&w.id?{id:String(w.id),name:String(w.name||'Workout').slice(0,80),rid:w.rid?String(w.rid):null,start,end:Math.max(start+60000,+w.end||0),unit:w.unit==='kg'?'kg':'lb',wpn:LOOT[w.wpn-1]?w.wpn:null,dl:!!w.dl,g:w.g===2||w.g===3?w.g:null,ex}:null};
+  return start&&ex.length&&w.id?{id:String(w.id),name:String(w.name||'Workout').slice(0,80),rid:w.rid?String(w.rid):null,start,end:Math.max(start+60000,+w.end||0),unit:w.unit==='kg'?'kg':'lb',wpn:LOOT[w.wpn-1]?w.wpn:null,fx:cleanX(w.fx),dl:!!w.dl,g:w.g===2||w.g===3?w.g:null,ex}:null};
 const cleanR=r=>!r.id?null:r.deleted?{id:String(r.id),deleted:true}:{id:String(r.id),name:String(r.name||'Routine').slice(0,80),ex:(Array.isArray(r.ex)?r.ex:[]).map(e=>({n:String(e.n).slice(0,80),s:Math.min(20,Math.max(1,Math.round(num(e.s)||3))),r:Math.round(num(e.r)||0),ss:!!e.ss,note:String(e.note||'').slice(0,200)}))};
 const cleanF=l=>(Array.isArray(l)?l:[]).map(i=>({n:String(i.n).slice(0,80),g:num(i.g),k:num(i.k)||0,p:num(i.p)||0,c:num(i.c)||0,f:num(i.f)||0}));
 const isDay=k=>/^\d{4}-\d\d-\d\d$/.test(k);
@@ -1098,7 +1126,7 @@ function wear(k,n){
 }
 function drink(d,v){
   const before=derive(),was=!!before.items['h'+d],o=H[d],n=Math.max(0,Math.min(10000,(o?.ml||0)+v));
-  const kept=was&&n>=(o.g||0);save('h/'+d,n?{ml:n,g:kept?o.g||waterGoal(d):waterGoal(d),w:kept?o.w||null:has(prefs.wpn)?prefs.wpn:null}:null);render();
+  const kept=was&&n>=(o.g||0);save('h/'+d,n?{ml:n,g:kept?o.g||waterGoal(d):waterGoal(d),w:kept?o.w||null:has(prefs.wpn)?prefs.wpn:null,x:kept?o.x||null:fxNow()?.w||null}:null);render();
   const now=derive();if(!was&&now.items['h'+d]){if(rankOf(now.xp)>rankOf(before.xp)||Object.keys(now.items).length-Object.keys(before.items).length>1)reward(before,'Skill unlocked');else toast(`Water quest complete. Claim your ${now.items['h'+d].xp} XP.`)}
 }
 const setBw=k=>{save('prefs',{...prefs,bw:k});save('b/'+ymd(Date.now()),{kg:k})};
@@ -1110,7 +1138,7 @@ const A={
   nopast(){const o=prefs.past;save('prefs',{...prefs,past:null});render();toast('Estimate removed',()=>{save('prefs',{...prefs,past:o});render()})},
   lv(v){lv=v;render()},sv(v){sv=v;cw=null;render()},gv(v){gv=v;calM=0;render()},cal(v){calM+=+v;render()},calday:calDay,cw(v){cw=coachWeek()+ +v;render()},coachgo(v){ls.set('coach',+v);cw=+v;sv='coach';A.tab('stats')},coachx(v){ls.set('coach',+v);render()},addto:addTo,addto2:addTo2,zsave:zSave,addshot(){$('shot').click()},shot,shotsave:shotSave,shotdel:shotDel,
   chest,chestgo:chestGo,kit,pet:petCard,timer,tgo,tstop,
-  claim,qv(v){qv=v;render();if(v==='map')document.getElementById('me')?.scrollIntoView({block:'center'})},jump:hop,land,door,knock,unseal,prism(){save('prefs',{...prefs,glow:prefs.glow?null:1});render();open(bar('Behind the door')+vault.page())},pets(){dlg.close();qv='loot';A.tab('quests');$('pets')?.scrollIntoView({block:'start'})},bossgo(){open(bar('Boss fight')+bossCard())},tree(v){tree=+v;render()},skill,
+  claim,qv(v){qv=v;render();if(v==='map')document.getElementById('me')?.scrollIntoView({block:'center'})},jump:hop,land,door,knock,unseal,prism(){save('prefs',{...prefs,glow:prefs.glow?null:1});render();open(bar('Behind the door')+vault.page())},pets(){dlg.close();qv='loot';lo='pets';A.tab('quests')},lo(v){lo=v;render()},item,bossgo(){open(bar('Boss fight')+bossCard())},tree(v){tree=+v;render()},skill,
   wear(v){save('prefs',{...prefs,title:prefs.title===v?null:v});dlg.close();render();toast(prefs.title?'Title on. It shows under your rank.':'Title removed')},
   ranks(){qv='ranks';tab='quests';ls.set('tab',tab);render();scrollTo(0,0)},plan,week:setWeek,deload,swap,swapto:swapTo,swapany(){picker(swapTo)},
   dlsnooze(){ls.set('dlsnooze',Date.now()+7*864e5);render()},
@@ -1217,7 +1245,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='restsel')save('prefs',{...prefs,rest:+t.value});
   if(t.id==='photo'&&t.files[0]){const n=shown;createImageBitmap(t.files[0]).then(async b=>{const k=Math.min(1,1000/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);
     const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.82)),buf=await bl.arrayBuffer();await done((await store('readwrite')).put(buf,n));mine[n]=URL.createObjectURL(bl);render();show(n)}).catch(()=>toast('That photo could not be saved'));t.value=''}
-  if(t.id==='file'&&t.files[0]){t.files[0].text().then(x=>{const d=JSON.parse(x);if(d.app!=='gym-log')throw 0;const w=d.workouts.map(cleanW).filter(Boolean);w.forEach(w=>save('w/'+w.id,w));d.routines.map(cleanR).filter(Boolean).forEach(r=>save('r/'+r.id,r));for(const[k,v]of Object.entries(d.food||{}))if(isDay(k)){const it=cleanF(v.items);if(it.length)save('f/'+k,{items:it})}for(const[k,v]of Object.entries(d.weights||{}))if(isDay(k)&&num(v.kg))save('b/'+k,{kg:num(v.kg)});for(const[k,v]of Object.entries(d.meals||{})){const it=cleanF(v.items);if(it.length)save('l/'+k,{n:String(v.n).slice(0,80),items:it})}for(const[k,v]of Object.entries(d.goals||{}))if(num(v.kg)&&num(v.made))save('g/'+k.replace(/[^a-z0-9]/gi,''),{n:String(v.n).slice(0,80),kg:num(v.kg),from:num(v.from)||0,made:num(v.made),by:isDay(v.by)?v.by:null});for(const[k,v]of Object.entries(d.water||{}))if(isDay(k)&&num(v.ml))save('h/'+k,{ml:Math.min(10000,num(v.ml)),g:num(v.g)||null,w:LOOT[v.w-1]?v.w:null});if(d.prefs?.vault)unlockV();if(!act.w)save('prefs',{...(prefs.keep?{keep:prefs.keep}:{}),...(prefs.vault?{vault:prefs.vault}:{}),...cleanP(d.prefs||{}),unit:d.prefs?.unit==='kg'?'kg':'lb',rest:Math.min(300,Math.max(30,Math.round(+d.prefs?.rest)||90)),bw:num(d.prefs?.bw)||prefs.bw});for(const[k,v]of Object.entries(d.measures||{}))if(isDay(k)&&v){const o=Object.fromEntries(MEAS.map(m=>[m[0],num(v[m[0]])]).filter(x=>x[1]>=15&&x[1]<=250));if(Object.keys(o).length)save('z/'+k,o)}for(const[k,v]of Object.entries(d.chests||{}))if(/^\d+$/.test(k)&&v&&(REWARDS.includes(v.i)||v.i==='xp')&&num(v.t))save('k/'+k,{i:v.i,t:num(v.t)});fixNames();moveStart();if(Array.isArray(d.claimed))claimed(d.claimed.filter(k=>/^[dqh]\d[\d-]*$/.test(k)));else claimOld();dlg.close();render();toast(`${w.length} workout${w.length===1?'':'s'} loaded`)}).catch(()=>{dlg.close();toast('That is not a Gym log backup file')});t.value=''}
+  if(t.id==='file'&&t.files[0]){t.files[0].text().then(x=>{const d=JSON.parse(x);if(d.app!=='gym-log')throw 0;const w=d.workouts.map(cleanW).filter(Boolean);w.forEach(w=>save('w/'+w.id,w));d.routines.map(cleanR).filter(Boolean).forEach(r=>save('r/'+r.id,r));for(const[k,v]of Object.entries(d.food||{}))if(isDay(k)){const it=cleanF(v.items);if(it.length)save('f/'+k,{items:it})}for(const[k,v]of Object.entries(d.weights||{}))if(isDay(k)&&num(v.kg))save('b/'+k,{kg:num(v.kg)});for(const[k,v]of Object.entries(d.meals||{})){const it=cleanF(v.items);if(it.length)save('l/'+k,{n:String(v.n).slice(0,80),items:it})}for(const[k,v]of Object.entries(d.goals||{}))if(num(v.kg)&&num(v.made))save('g/'+k.replace(/[^a-z0-9]/gi,''),{n:String(v.n).slice(0,80),kg:num(v.kg),from:num(v.from)||0,made:num(v.made),by:isDay(v.by)?v.by:null});for(const[k,v]of Object.entries(d.water||{}))if(isDay(k)&&num(v.ml))save('h/'+k,{ml:Math.min(10000,num(v.ml)),g:num(v.g)||null,w:LOOT[v.w-1]?v.w:null,x:num(v.x)>0?Math.min(150,num(v.x)):null});if(d.prefs?.vault)unlockV();if(!act.w)save('prefs',{...(prefs.keep?{keep:prefs.keep}:{}),...(prefs.vault?{vault:prefs.vault}:{}),...cleanP(d.prefs||{}),unit:d.prefs?.unit==='kg'?'kg':'lb',rest:Math.min(300,Math.max(30,Math.round(+d.prefs?.rest)||90)),bw:num(d.prefs?.bw)||prefs.bw});for(const[k,v]of Object.entries(d.measures||{}))if(isDay(k)&&v){const o=Object.fromEntries(MEAS.map(m=>[m[0],num(v[m[0]])]).filter(x=>x[1]>=15&&x[1]<=250));if(Object.keys(o).length)save('z/'+k,o)}for(const[k,v]of Object.entries(d.chests||{}))if(/^\d+$/.test(k)&&v&&(REWARDS.includes(v.i)||v.i==='xp')&&num(v.t))save('k/'+k,{i:v.i,t:num(v.t),...(REWARDS.includes(v.p)?{p:v.p}:{})});fixNames();moveStart();if(Array.isArray(d.claimed))claimed(d.claimed.filter(k=>/^[dqh]\d[\d-]*$/.test(k)));else claimOld();dlg.close();render();toast(`${w.length} workout${w.length===1?'':'s'} loaded`)}).catch(()=>{dlg.close();toast('That is not a Gym log backup file')});t.value=''}
   if(t.id==='wdate'&&t.value){const[y,m,d]=t.value.split('-').map(Number),w=act.w,n=new Date(w.start);n.setFullYear(y,m-1,d);w.end+=n.getTime()-w.start;w.start=n.getTime();saveAct();sub()}
 });
 dlg.addEventListener('close',()=>{draft=null;tmr=null;wake?.release();wake=null;document.body.append(...dlg.querySelectorAll('.moment'));document.body.append($('toast'))});
