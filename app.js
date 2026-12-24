@@ -129,6 +129,10 @@ function weapon(i){
 const gearPic=i=>`<svg viewBox="94 -2 92 92" aria-hidden="true">${weapon(i)}</svg>`;
 const mName=(i,l='long')=>new Date(2026,i,1).toLocaleDateString('en-US',{month:l});
 const lootRow=i=>{const got=has(i+1),w=prefs.wpn===i+1,t=prefs.theme===i+1,now=new Date().getMonth()===i;return`<div class="loot ${got?'':'off'}" data-loot="${i}">${gearPic(i)}<div><b>${LOOT[i][0]}</b><span class="dim"><i style="background:${themeCol(i)}"></i>${LOOT[i][1]} colours</span><span class="fx">${KIND[i%3]}</span>${got?`<span class="row"><button data-a="wield" data-v="${i+1}" aria-pressed="${w}">${w?'Equipped':'Equip'}</button><button data-a="theme" data-v="${i+1}" aria-pressed="${t}">${t?'Colours on':'Use colours'}</button></span>`:`<span class="dim">${now?'Beat':'Dropped by'} ${BOSS[i][0]}${now?' this month':' in '+mName(i)}</span>`}</div></div>`};
+function vRanks(){
+  const xp=derive().xp,me=rankOf(xp);
+  return`<section><h2>All ranks</h2><p class="dim" style="margin-bottom:12px">You have ${fmt(xp)} XP. The number on each rank is the total XP you need to reach it.</p><ol class="rk">${RANKS.map((x,k)=>`<li class="${k===me?'now':k>me?'off':''}" ${k===me?'aria-current="true"':''}>${emblem(k)}<div><span class="dim">Level ${k+1}</span><b style="color:${x.accent}">${x.n}</b><span class="dim">${GEAR[k]}</span></div><div class="need"><b>${fmt(x.xp)}</b>XP<span class="dim">${k===me?'You are here':k<me?'Reached':fmt(x.xp-xp)+' to go'}</span></div>${k===me+1?`<span class="bar"><i style="width:${pct(xp-RANKS[me].xp,x.xp-RANKS[me].xp)}%"></i></span>`:''}</li>`).join('')}</ol></section>`;
+}
 function vLoot(){
   const d=derive(),cur=new Date().getMonth(),l=[...Array(12)].map((_,k)=>(cur+k)%12),mine=l.filter(i=>d.loot.has(i)),rest_=l.filter(i=>!d.loot.has(i));
   return`<section><h2>Your loot</h2><p class="dim" style="margin-bottom:12px">Every monthly boss drops a weapon for your fighter and a colour theme for the app. Bosses come back each year, so you can catch one you miss.</p><p class="dim" style="margin-bottom:12px">A weapon's bonus counts for workouts you finish and water you log while it's equipped. You can hold one at a time.</p>${mine.length?`<div class="grid">${mine.map(lootRow).join('')}</div>`:`<div class="card"><p>Nothing yet. Beat the ${BOSS[cur][0]} this month for your first drop.</p></div>`}</section>${rest_.length?`<section><h2>Still to win</h2><div class="grid">${rest_.map(lootRow).join('')}</div></section>`:''}`;
@@ -274,7 +278,7 @@ function head(){
   const d=derive(),i=rankOf(d.xp),r=RANKS[i],nx=RANKS[i+1],p=nx?pct(d.xp-r.xp,nx.xp-r.xp):100;document.documentElement.style.setProperty('--a',accent());
   const gear='<button class="gear" data-a="settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:middle"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button>';
   if(act.w&&tab==='train'){$('top').innerHTML=`<div class="mini">${emblem(i)}<div class="sp"><h1>${esc(act.w.name)}</h1><p class="dim" id="sub"></p></div>${gear}</div>`;return sub()}
-  $('top').innerHTML=tab==='train'?`<div class="hero"><button class="fb" data-a="fighter" aria-label="Your fighter">${fighter(i)}</button><div><p>Level ${i+1}</p><h1>${r.n}</h1>${d.items['a'+prefs.title]?`<p><b>${ACH.find(q=>q.id===prefs.title).n}</b></p>`:''}<p class="dim" style="margin-block:6px">${nx?`${fmt(d.xp)} of ${fmt(nx.xp)} XP to ${nx.n}`:fmt(d.xp)+' XP. Top rank.'}</p><span class="bar"><i style="width:${p}%"></i></span></div>${gear}<div class="road">${RANKS.map((x,k)=>`<span class="${k===i?'now':k>i?'off':''}" title="${x.n}: ${fmt(x.xp)} XP">${emblem(k)}</span>`).join('')}</div></div>`
+  $('top').innerHTML=tab==='train'?`<div class="hero"><button class="fb" data-a="fighter" aria-label="Your fighter">${fighter(i)}</button><div><p>Level ${i+1}</p><h1>${r.n}</h1>${d.items['a'+prefs.title]?`<p><b>${ACH.find(q=>q.id===prefs.title).n}</b></p>`:''}<p class="dim" style="margin-block:6px">${nx?`${fmt(d.xp)} of ${fmt(nx.xp)} XP to ${nx.n}`:fmt(d.xp)+' XP. Top rank.'}</p><span class="bar"><i style="width:${p}%"></i></span></div>${gear}<button class="road" data-a="ranks" aria-label="See all ranks">${RANKS.map((x,k)=>`<span class="${k===i?'now':k>i?'off':''}" title="${x.n}: ${fmt(x.xp)} XP">${emblem(k)}</span>`).join('')}</button></div>`
   :`<div class="mini">${emblem(i)}<div class="sp"><b>${r.n}</b> <span class="dim">${fmt(d.xp)} XP</span><span class="bar"><i style="width:${p}%"></i></span></div>${gear}</div>`;
 }
 function sub(){const w=act.w,e=$('sub');if(!e||!w)return;const n=w.ex.reduce((a,x)=>a+x.sets.filter(s=>s.done).length,0);e.innerHTML=w.edit?'Editing '+day(w.start):`${clock((Date.now()-w.start)/1000)} <b class="acc">${n?`+${dbl(50+Math.min(w.dl?n*2:n,40)*10,w.start)} XP${weekend(w.start)?', double':''}`:'0 XP'}</b>`}
@@ -409,8 +413,8 @@ function skill(id){
   open(bar(q.n)+`<p style="margin-block:14px 10px">${qt(q,q.g)}.</p><span class="bar"><i style="width:${ok?100:pct(v,q.g)}%"></i></span><p class="dim" style="margin-block:8px 14px">${ok?`Unlocked. It earned you ${d.items['a'+id].xp} XP.`:`${f(v)} of ${f(q.g)}${q.kg?' '+prefs.unit:''}. Worth ${dbl(q.xp)} XP.${op?'':` Unlock ${p.n} first.`}`}</p>${ok?`<button class="go w" data-a="wear" data-v="${id}">${prefs.title===id?'Stop wearing this title':'Wear as my title'}</button>`:''}`);
 }
 function vQuests(){
-  const seg=`<div class="seg" style="margin-bottom:20px">${[['quests','Quests'],['tree','Skill tree'],['loot','Loot']].map(([k,l])=>`<button class="sp" data-a="qv" data-v="${k}" aria-pressed="${qv===k}">${l}</button>`).join('')}</div>`;
-  if(qv==='tree')return seg+vTree();if(qv==='loot')return seg+vLoot();
+  const seg=`<div class="seg four" style="margin-bottom:20px">${[['quests','Quests'],['tree','Skill tree'],['loot','Loot'],['ranks','Ranks']].map(([k,l])=>`<button class="sp" data-a="qv" data-v="${k}" aria-pressed="${qv===k}">${l}</button>`).join('')}</div>`;
+  if(qv==='tree')return seg+vTree();if(qv==='loot')return seg+vLoot();if(qv==='ranks')return seg+vRanks();
   const d=derive(),t=Date.now(),n=weekNo(t),left=7-(new Date().getDay()+6)%7,m=d.wk[n]||blankM();
   return seg+`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));align-items:start"><section><h2>Today</h2><div class="card">${dailyQ()}</div></section>
   <section><h2>This week</h2><div class="card" style="gap:0">${weekly(t).map((q,i)=>quest(q,m,q.g(d.wk[n-1]),'q'+n+'-'+i)).join('')}<p class="dim">New quests ${left===1?'tomorrow':`in ${left} days`}.</p></div></section></div>
@@ -729,7 +733,7 @@ const A={
   nopast(){const o=prefs.past;save('prefs',{...prefs,past:null});render();toast('Estimate removed',()=>{save('prefs',{...prefs,past:o});render()})},
   qv(v){qv=v;render()},tree(v){tree=+v;render()},skill,
   wear(v){save('prefs',{...prefs,title:prefs.title===v?null:v});dlg.close();render();toast(prefs.title?'Title on. It shows under your rank.':'Title removed')},
-  plan,week:setWeek,deload,swap,swapto:swapTo,swapany(){picker(swapTo)},
+  ranks(){qv='ranks';tab='quests';ls.set('tab',tab);render();scrollTo(0,0)},plan,week:setWeek,deload,swap,swapto:swapTo,swapany(){picker(swapTo)},
   dlsnooze(){ls.set('dlsnooze',Date.now()+7*864e5);render()},
   dlstart(v){const o=prefs.dls||null;setDls([...dls(),{s:v,e:shift(v,7)}]);dlg.close();render();toast(v===today()?'Deload week started':'Deload week planned',()=>{save('prefs',{...prefs,dls:o});render()})},
   dlend(){const o=prefs.dls,d=dlNow()||dlNext();setDls(dls().flatMap(x=>x!==d?[x]:d.s>=today()?[]:[{s:d.s,e:today()}]));dlg.close();render();toast(d.s>today()?'Deload cancelled':'Deload ended',()=>{save('prefs',{...prefs,dls:o});render()})},
