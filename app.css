@@ -117,3 +117,4 @@ dialog #toast{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px))}.aim i{f
 .rc img{width:100%;height:auto;display:block;border-radius:10px}.rc{min-height:200px}.w{width:100%}
 .loot .fx{display:block;font-size:15px;font-weight:600}
 .wkd{flex-direction:row;align-items:center;gap:16px;border:1.5px solid var(--a)}.wkd .big{flex:none;font-size:46px;color:var(--a)}.wkd span b{display:block}
+.exh .row{gap:0;flex-wrap:nowrap}.exh .x{padding:0 8px}
