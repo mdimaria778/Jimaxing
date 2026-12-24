@@ -78,6 +78,9 @@ const RANKS=[
 {n:'Obsidian',xp:52000,gem:'#4b4560',accent:'#b3a8d6',cut:.36,p:[[58,6],[76,34],[70,62],[54,94],[32,68],[24,36],[42,26]]},
 {n:'Bedrock',xp:75000,gem:'#74706a',accent:'#ff8150',cut:.55,p:[[50,9],[86,30],[86,70],[50,91],[14,70],[14,30]]}];
 
+/* the armour piece each rank adds to the fighter */
+const GEAR=['Bracers and plate hammer','Shoulder guards','Chest plate','Helmet and shield','Leg armour','Battle cape','Crest and chest gem','Spiked shoulders','Horns and wings','Bedrock core'];
+
 /* m: that period's totals. kg targets are always counted in kg */
 const DAILY=[
 {t:'Complete 12 sets',xp:40,g:()=>12,v:m=>m.sets},
@@ -198,3 +201,33 @@ Pizza, cheese|266|11|33|10
 Chips or fries|312|3.4|41|15
 Ice cream|207|3.5|24|11
 Cola|42|0|10.6|0`.split('\n').map(l=>{const[n,k,p,c,f]=l.split('|');return{n,k:+k,p:+p,c:+c,f:+f}});
+
+/* muscle map: main muscles / helpers for each exercise */
+const MNAME={ch:'Chest',sh:'Front and side delts',rd:'Rear delts',tp:'Traps',la:'Lats and upper back',lb:'Lower back',bi:'Biceps',tr:'Triceps',fo:'Forearms',ab:'Abs and obliques',gl:'Glutes',qu:'Quads',ha:'Hamstrings',ca:'Calves'};
+const MUS=Object.fromEntries(`Bench press,Incline bench press,Dumbbell bench press,Incline dumbbell press,Machine chest press,Push-up,Dip,Weighted dip|ch|sh tr
+Chest fly,Cable crossover|ch|sh
+Overhead press,Dumbbell shoulder press,Handstand push-up|sh|tr tp
+Handstand hold (seconds)|sh|tr ab
+Lateral raise,Dumbbell lateral raise,Machine lateral raise,Cable lateral raise|sh|tp
+Face pull,Rear delt fly,Reverse pec deck|rd|tp la
+Deadlift|gl ha lb|qu tp la fo
+Barbell row,Dumbbell row,Chest-supported row,Seated cable row|la|rd bi tp
+Lat pulldown,Neutral-grip lat pulldown,Pull-up,Weighted pull-up,Chin-up|la|bi rd
+Shrug|tp|fo
+Tuck front lever hold (seconds)|la ab|rd
+Squat,Front squat,Goblet squat,Leg press,Lunge,Bulgarian split squat|qu gl|ha
+Romanian deadlift|ha gl|lb
+Hip thrust|gl|ha
+Leg extension|qu|
+Leg curl,Seated leg curl|ha|
+Calf raise,Standing calf raise|ca|
+Barbell curl,Dumbbell curl,Machine curl,Rope cable curl|bi|fo
+Hammer curl|bi fo|
+Triceps pushdown,V-bar triceps pushdown,Rope triceps extension,Overhead triceps extension,Skull crusher|tr|
+Hanging leg raise,Hanging knee raise|ab|fo
+Cable crunch,Ab wheel,L-sit progression (seconds),Core hold (seconds)|ab|
+Farmer's walk|fo tp|ab`.split('\n').flatMap(l=>{const[n,a,b]=l.split('|'),k=x=>x?x.split(' '):[];return n.split(',').map(n=>[n,[k(a),k(b)]])}));
+/* one half of the body; the app mirrors it */
+const BODY={base:'M50.5 4C42 4 40 10 40.5 17C41 23 44 26 45 28L45 32C40 36 33 36 28 39C21 43 20.5 52 19.5 60C18 70 14.5 78 13 88C11 97 9 104 8 110L5 118L8 125L14 123L17.5 112C21 102 25 94 26.5 84L30 68C32 76 33 84 33 92C31 100 28.5 108 28.5 120C29 134 32 144 33 152C31.5 164 34 178 36 192L32 201L45 202L45.5 192C48 178 48.5 164 47 154C48.5 142 49 130 50.5 116Z',
+front:[['tp','M45 32L45.5 38L34 38.5C39 37 43 35 45 32Z'],['ch','M49 42L49 60C44 65 35 64 31 57C31 49 35 43 41 41Z'],['sh','M39 40C31 38 23 43 22 56L29.5 57.5C30 50 33 44 39 40Z'],['bi','M22 59L29 60.5C29 68 27 76 24.5 81L18 78C18.5 70 20 64 22 59Z'],['fo','M17.5 81L24 84C23 93 19 102 16 109L10.5 107C12 97 14 89 17.5 81Z'],['ab','M49 66L49 108C44 103 41.5 96 41.5 88L41.5 67Z'],['ab','M39.5 66.5L39.5 90C39.5 94 37 98 34.5 101C36 90 34 78 31.5 64C34 65 37 66.5 39.5 66.5Z'],['qu','M47.5 117C47 130 45.5 142 43 151L35.5 149C31 138 29.5 122 33 105C37 111 42 114 47.5 117Z'],['ca','M35 157L44 159C45 170 44 180 42 188L38 188C35 178 34 168 35 157Z']],
+back:[['tp','M49 27L46 30C45 35 39 37.5 33 39L42 46L49 73Z'],['rd','M31 40C25 42 22.5 47 22 57L29.5 55.5C31 51 35 48 39.5 46.5Z'],['la','M41 48.5C36 50 32 54 30 58.5C31 70 34 80 36.5 88L48.5 83L48.5 76Z'],['lb','M49 86L37 91C36 96 35 100 35 103L49 105Z'],['tr','M22 60L29 58.5C29 68 27 76 24.5 81L18 78C18.5 70 20 65 22 60Z'],['fo','M17.5 81L24 84C23 93 19 102 16 109L10.5 107C12 97 14 89 17.5 81Z'],['gl','M49 108C42 105 36 105 33.5 107C29 116 30 125 36 129C42 131 47 129 49 124Z'],['ha','M48 130C42 134 36 133 30.5 128C31 138 33 146 35 152L45 152C47 144 48 137 48 130Z'],['ca','M35 155L46 155C47.5 166 46 175 43 184L37.5 184C34.5 174 33.5 165 35 155Z']]};

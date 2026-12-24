@@ -23,7 +23,7 @@ button{cursor:pointer}button:disabled{opacity:.35}
 header{background:var(--p);padding-top:env(safe-area-inset-top,0)}
 /* rank banner */
 .hero{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 16px;align-items:center;padding-block:16px 18px}
-.hero>svg{width:clamp(108px,30vw,168px);height:auto;margin-block:-4px}
+.hero .fb{width:clamp(116px,33vw,180px);padding:0;border:0;background:none;border-radius:10px}.hero .fb svg{width:100%;height:auto;display:block}
 .hero h1{color:var(--a)}
 .bar{height:12px;border-radius:6px;background:var(--bg);overflow:hidden;display:block}.bar i{display:block;height:100%;background:var(--a);border-radius:6px;transition:width .9s}
 .road{grid-column:1/-1;display:flex;justify-content:space-between;gap:2px;margin-top:10px}.road span{flex:1;text-align:center;max-width:62px}.road svg{width:100%;max-width:40px;height:auto;display:block;margin:auto}
@@ -97,3 +97,18 @@ dialog #toast{bottom:auto;top:calc(12px + env(safe-area-inset-top,0px))}.aim i{f
 .node{position:absolute;transform:translateX(-50%);background:none;border:0;padding:0;display:grid;justify-items:center;align-content:start;height:100px;font:600 15px/1.05 "Barlow Condensed",sans-serif;color:var(--dim)}
 .node svg{width:60px;height:60px}.node .h{fill:var(--p);stroke:var(--line);stroke-width:2.5}.node .pr{fill:none;stroke:var(--a);stroke-width:4}.node .ic{fill:none;stroke:#66727a;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .node span{background:var(--bg);padding:2px 3px}.node.next{color:var(--ink)}.node.next .h{fill:var(--p2);stroke:var(--dim)}.node.next .ic{stroke:var(--ink)}.node.on{color:var(--a)}.node.on .h{fill:var(--a);stroke:var(--a)}.node.on .ic{stroke:var(--k)}
+/* effort */
+.rate{min-height:44px;padding:0;border:0;background:none;color:inherit;text-align:left;font:500 14px/1.2 Barlow,sans-serif}.rate b{display:block;font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.eff{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px 0 10px}.eff button{min-height:52px;padding:4px;font:500 13px/1.25 Barlow,sans-serif;color:var(--dim)}.eff b{display:block;font-size:16px;color:var(--ink)}.eff [aria-pressed=true]{border-color:var(--a)}.eff [aria-pressed=true] b{color:var(--a)}
+/* muscle map */
+.body{width:100%;max-width:440px;margin:auto;display:block}.body text{fill:var(--dim);font:500 8px Barlow,sans-serif;text-anchor:middle}.body .sil{fill:#39444b}.body path[data-a]{cursor:pointer;stroke:var(--p);stroke-width:1.1;stroke-linejoin:round}
+.m0{fill:#56636b;background:#56636b}.m1{fill:color-mix(in srgb,var(--a) 38%,#39444b);background:color-mix(in srgb,var(--a) 38%,#39444b)}.m2{fill:color-mix(in srgb,var(--a) 68%,#39444b);background:color-mix(in srgb,var(--a) 68%,#39444b)}.m3{fill:var(--a);background:var(--a)}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;font-size:14px}.key i,.mus i{display:inline-block;width:14px;height:14px;border-radius:3px;flex:none}.key i{margin-right:6px;vertical-align:-2px}
+.mus{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:0 20px}.mus button{display:flex;gap:10px;align-items:center;background:none;border:0;border-bottom:1.5px solid var(--line);border-radius:0;padding:0;text-align:left;font-weight:500}
+/* fighter */
+.arena{position:relative;display:grid;grid-template-columns:1fr 1.15fr;align-items:end;max-width:420px;width:100%;margin:auto}.arena svg{width:100%;height:auto;display:block}
+.dmg{position:absolute;right:4%;top:0;font:700 26px "Barlow Condensed",sans-serif;color:var(--ink);text-shadow:0 2px 6px #000}
+.stage{max-width:240px;margin:6px auto 0}.stage svg,.win .stage svg{width:100%;height:auto;display:block}
+.gearb svg{width:38px;height:38px;flex:none}.gearb[aria-pressed=true]{color:var(--a)}
+@media (prefers-reduced-motion:no-preference){.hit .hero-f{animation:lunge .7s .35s}.hit svg:last-of-type{animation:shake .45s .65s}.hit .dmg{animation:dm .6s .65s both}
+@keyframes lunge{40%{transform:translateX(26%) rotate(7deg)}}@keyframes shake{20%,60%{transform:translateX(7px)}40%,80%{transform:translateX(-5px)}}@keyframes dm{from{opacity:0;transform:translateY(24px)}}}
