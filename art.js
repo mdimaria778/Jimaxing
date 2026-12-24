@@ -11,11 +11,15 @@ const CAPE=[['Flame cape','#c2402c','#ffb545'],['Ocean cape','#1f6f9c','#8fe0f0'
 const FRAME=[['Laurel frame','#7fbf5a'],['Spiked frame','#b8c2c8'],['Gear frame','#c08a4a'],['Flame frame','#ff7a33'],['Star frame','#ffd34d'],['Frost frame','#8fdcf5'],['Halo frame','#7ff0e0',()=>{let o='<circle cx="60" cy="60" r="66" fill="none" stroke="#1c6f68" stroke-width="7"/><circle cx="60" cy="60" r="66" fill="none" stroke="#7ff0e0" stroke-width="2.500"/>';for(let k=0;k<24;k++)o+=`<path transform="rotate(${k*15} 60 60)" d="M57 -8L60 ${k%2?-13:-20}L63 -8Z" fill="${['#7ff0e0','#ffd98a','#ff9fc4','#cfa8ff'][k%4]}"/>`;return o}]];
 /* name, colour, own drawing (or 0), then e ears, f face, w wings or tail, m markings, t rarity 0 to 6. Number 9 is left out: in saved settings it means 'no pet' */
 const PET=[['Drake','#4fa36b',0,{e:0,f:0,w:0,t:0}],['Wolf','#8393ab',0,{e:1,f:1,w:1,t:1}],['Phoenix','#e2702e',0,{e:2,f:2,w:2,t:4}],['Crystal cub','#9a7bd0',0,{e:3,f:3,w:3,m:5,t:3}],['Pebble pup','#8f897e',0,{e:7,f:1,w:5,m:2,t:0}],['Moss toad','#7f9f48',0,{e:10,f:6,w:5,m:2,t:0}],['Ember fox','#dd6f38',0,{e:4,f:1,w:1,t:1}],['Dusk owl','#7d6ba0',0,{e:9,f:2,w:2,t:1}],null,
-['Frost lynx','#9fd0e6',0,{e:4,f:4,w:4,m:1,t:2}],['Storm hawk','#5f7fb8',0,{e:9,f:2,w:2,m:4,t:2}],['Iron boar','#8b949b',0,{e:1,f:5,w:5,t:2}],['Shadow panther','#54477a',0,{e:7,f:4,w:4,m:1,t:3}],['Thunder ram','#d8c14a',0,{e:5,f:3,w:5,m:4,t:3}],['Golden lion','#e6ae3a',0,{e:8,f:4,w:4,t:4}],['Tide serpent','#2f9fb0',0,{e:0,f:0,w:7,m:1,t:4}],['Void dragon','#6546c4',0,{e:5,f:0,w:0,m:3,t:5}],['Celestial stag','#b9dcff',0,{e:6,f:3,w:3,m:3,t:5}],['Eclipse fox','#3b3560',0,{e:4,f:1,w:2,m:3,t:6}],['Sun golem','#ff9a4a',0,{e:5,f:3,w:3,m:3,t:6}]];
-const TCOL=['#a9b4ba','#5fc27e','#5aa5f0','#b98af0','#ffb93d','#ff6f91','#7ff0e0','#ff5a4d'];
+['Frost lynx','#9fd0e6',0,{e:4,f:4,w:4,m:1,t:2}],['Storm hawk','#5f7fb8',0,{e:9,f:2,w:2,m:4,t:2}],['Iron boar','#8b949b',0,{e:1,f:5,w:5,t:2}],['Shadow panther','#54477a',0,{e:7,f:4,w:4,m:1,t:3}],['Thunder ram','#d8c14a',0,{e:5,f:3,w:5,m:4,t:3}],['Golden lion','#e6ae3a',0,{e:8,f:4,w:4,t:4}],['Tide serpent','#2f9fb0',0,{e:0,f:0,w:7,m:1,t:4}],['Void dragon','#6546c4',0,{e:5,f:0,w:0,m:3,t:5}],['Celestial stag','#b9dcff',0,{e:6,f:3,w:3,m:3,t:5}],['Eclipse fox','#3b3560',0,{e:4,f:1,w:2,m:3,t:6}],['Sun golem','#ff9a4a',0,{e:5,f:3,w:3,m:3,t:6}],
+/* fusion pets, 21 to 26: made from two others, never in a chest */
+['Magma wolf','#e2452c',0,{e:4,f:1,w:2,m:3,t:8}],['Storm lion','#6fa8ff',0,{e:8,f:4,w:0,m:4,t:8}],['Frost phoenix','#8fe6ff',0,{e:2,f:2,w:3,m:5,t:8}],['Jade serpent','#35c98a',0,{e:5,f:0,w:7,m:3,t:8}],['Shadow stag','#7a4fc9',0,{e:6,f:3,w:2,m:1,t:8}],['Titan boar','#d9b45a',0,{e:5,f:5,w:3,m:5,t:8}]];
+/* shiny pets: the same animal with its colour turned round the wheel, and always sparkling */
+const shine=h=>{let[r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);const M=Math.max(r,g,b),m=Math.min(r,g,b),d=M-m;let H=d?M===r?((g-b)/d+6)%6:M===g?(b-r)/d+2:(r-g)/d+4:1;H=(H/6+.42)%1;const l=Math.min(.72,Math.max(.58,(M+m)/2)),s=.78,f=n=>{const k=(n+H*12)%12,a=s*Math.min(l,1-l);return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)};
+const TCOL=['#a9b4ba','#5fc27e','#5aa5f0','#b98af0','#ffb93d','#ff6f91','#7ff0e0','#ff5a4d','#ff9df0','#ffcf4a'];
 const twink=(x,y,r,c,d)=>`<path class="twk" style="animation-delay:-${d}s" d="M${x} ${y-r}L${x+r*.28} ${y-r*.28}L${x+r} ${y}L${x+r*.28} ${y+r*.28}L${x} ${y+r}L${x-r*.28} ${y+r*.28}L${x-r} ${y}L${x-r*.28} ${y-r*.28}Z" fill="${c}"/>`;
 /* the rarer it is, the more goes on around it: sparkles, then a turning ring, then orbiting lights, then all colours */
-const aura=(t,W,H)=>{if(t<3)return'';const c=TCOL[t],X=W/2,Y=H/2,R=Math.min(W,H)*.47;return'<g class="au">'+(t>3?`<circle cx="${X}" cy="${Y}" r="${R}" fill="${c}" opacity=".1"/><g class="orbit" style="transform-origin:${X}px ${Y}px"><circle cx="${X}" cy="${Y}" r="${R}" fill="none" stroke="${c}" stroke-width="${W/70}" stroke-dasharray="${W/14} ${W/9}" opacity=".75"/>${t>4?[0,1,2].map(k=>`<circle cx="${X+Math.sin(k*2.09)*R}" cy="${Y-Math.cos(k*2.09)*R}" r="${W/34}" fill="${t>5?TCOL[k+3]:'#fff'}"/>`).join(''):''}</g>`:'')+[[.1,.22,5],[.9,.3,6],[.86,.8,4],[.12,.76,5]].map(([x,y,r],k)=>twink(x*W,y*H,r*W/120*(t>4?1.25:1),k%2?'#fff':c,k*.6)).join('')+'</g>'};
+const aura=(t,W,H)=>{if(t<3)return'';const c=TCOL[t],X=W/2,Y=H/2,R=Math.min(W,H)*.47;return'<g class="au">'+(t>3?`<circle cx="${X}" cy="${Y}" r="${R}" fill="${c}" opacity=".1"/><g class="orbit" style="transform-origin:${X}px ${Y}px"><circle cx="${X}" cy="${Y}" r="${R}" fill="none" stroke="${c}" stroke-width="${W/70}" stroke-dasharray="${W/14} ${W/9}" opacity=".75"/>${t>4?[0,1,2].map(k=>`<circle cx="${X+Math.sin(k*2.09)*R}" cy="${Y-Math.cos(k*2.09)*R}" r="${W/34}" fill="${t>5?TCOL[(k*2+t)%7]:'#fff'}"/>`).join(''):''}</g>`:'')+[[.1,.22,5],[.9,.3,6],[.86,.8,4],[.12,.76,5]].map(([x,y,r],k)=>twink(x*W,y*H,r*W/120*(t>4?1.25:1),k%2?'#fff':c,k*.6)).join('')+'</g>'};
 
 const cape=(n)=>{const[,c,t]=CAPE[n];return pair('72,78 42,148 24,214 50,206 74,217 100,208 100,78',c,-.1,-.38,200)+pair('30,192 24,214 50,206 74,217 100,208 100,190 74,199 50,188',t,0,-.25,200)+pair('60,112 53,128 60,144 67,128',t,.1,-.15,200)};
 /* a ring of leaves, spikes, teeth, flames or stars around an emblem; drawn in the emblem's own 120 x 120 space */
@@ -33,9 +37,9 @@ const frame=n=>{
 };
 
 /* pets: 0 egg, 1 baby, 2 grown, 3 legendary. crack: 0 to 1, how close the egg is to hatching */
-function pet(sp,st,crack=0,col){
+function pet(sp,st,crack=0,col,shiny){
   if(PET[sp][2]&&!col)return PET[sp][2]((s,c)=>pet(s,st,crack,c),st);
-  const G=PET[sp][3]||{e:0,f:0,w:0,t:0},c=col||PET[sp][1],b=(p,a,d)=>pair(p,c,a,d,120,1.8),P=(p,f)=>poly(p,f,1.8);let o='<svg viewBox="0 0 120 120" class="pet" aria-hidden="true"><ellipse cx="60" cy="113" rx="34" ry="5" fill="#0b0e10" opacity=".7"/>'+(col?'':aura(st?G.t:Math.min(G.t,3),120,120));
+  const G=PET[sp][3]||{e:0,f:0,w:0,t:0},c=col||(shiny?shine(PET[sp][1]):PET[sp][1]),b=(p,a,d)=>pair(p,c,a,d,120,1.8),P=(p,f)=>poly(p,f,1.8);let o='<svg viewBox="0 0 120 120" class="pet" aria-hidden="true"><ellipse cx="60" cy="113" rx="34" ry="5" fill="#0b0e10" opacity=".7"/>'+(col?'':aura(st?G.t:Math.min(G.t,3),120,120))+(shiny?'<g class="au">'+[[12,40,7],[108,46,8],[30,10,6],[92,12,7],[20,98,6],[102,100,7]].map(([x,y,r],k)=>twink(x,y,r,k%2?'#fff':'#ffe58a',k*.4)).join('')+'</g>':'');
   if(!st){o+=b('60,24 42,38 31,64 34,90 48,109 60,112',.28,-.12)+b('60,44 50,52 52,66 60,70',.55,.3)+P('38,72 46,78 42,88 35,84',sh(c,-.35))+P('80,46 87,56 82,64 76,56',sh(c,-.4))+P('72,86 80,84 80,94 73,97',sh(c,-.4));
     if(crack>.3)o+=`<path d="M60 26L54 40L64 50L56 62${crack>.6?'L68 72L60 84M64 50L78 48M56 62L42 60':''}" fill="none" stroke="#fff4cf" stroke-width="3" stroke-linejoin="round"/>`;return o+'</svg>'}
   const k=[0,.74,.9,1][st];
@@ -136,8 +140,9 @@ function map(o){
   let s=`<svg viewBox="0 0 360 ${MH}" class="map" id="map" role="group" aria-label="Map of your journey. You are in ${LAND[me][0]}, land ${me+1} of ${n}."><defs>${gems.map((g,k)=>grad('mg'+k,sh(g,k>me?-.76:-.6),sh(g,k>me?-.88:-.8))).join('')}</defs>`;
   for(let k=n-1;k>=0;k--){
     const y0=k?my(k):MH,y1=k===n-1?0:my(k+1),r=rnd(k+3),off=k>me,c=C(k),g=gems[k];
-    s+=`<path d="M0 ${y0+16}V${y1}${k===n-1?'H360':ridge(y1,16,r)}V${y0+16}Z" fill="url(#mg${k})"/>`;
+    const rg=k===n-1?'H360':ridge(y1,16,r);s+=`<path d="M0 ${y0+16}V${y1}${rg}V${y0+16}Z" fill="url(#mg${k})"/>`;
     [.36,.6,.82].forEach((f,i)=>s+=`<path d="M0 ${y0+16}V${y1+LH*f}${ridge(y1+LH*f,20-i*4,r,i%2?45:36)}V${y0+16}Z" fill="${i%2?'#000':sh(g,.1)}" opacity="${i%2?.13:off?.05:.09}"/>`);
+    if(o.snow&&k<n-1&&k!==8)s+=`<path d="M0 ${y1}${rg}" fill="none" stroke="${o.snow}" stroke-width="${o.snow==='#eef5f8'?7:4}" stroke-linejoin="round" opacity="${off?.35:.85}"/>`;
     /* scenery, back to front, clear of the path, the name, the landmark and the boss */
     const mk=y0-68;for(let y=y1+34;y<y0-4;y+=27)for(const x0 of[18,62,108,150,196,284,338]){
       const x=x0+(r()-.5)*24,yy=y+(r()-.5)*14,z=.5+.42*(y-y1)/LH+r()*.12,p=(MH-46-yy)/LH;
