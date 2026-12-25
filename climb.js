@@ -17,12 +17,23 @@ const ADV=(()=>{
 
   /* ---- seasons: eight weeks each, six themes that come round again. name, colour, garb, cape and its trim, hat */
   const S=[
-    ['Frostfall','#7fcdf2',['Glacier garb','#4f8fb5'],['Snowdrift cape','#dcebf4','#7fcdf2'],['Ice crown',P('76,30 70,2 84,16 90,-12 100,8 110,-12 116,16 130,2 124,30','#bfeaff')+P('100,8 110,-12 116,16 130,2 124,30 100,30','#7fc3e6')+P('76,34 124,34 124,26 76,26','#e9f8ff')+P('100,24 106,30 100,36 94,30','#3f8fd0')]],
-    ['Thunderfall','#ffd84a',['Stormchaser garb','#4a5480'],['Thunder cape','#2f3963','#ffd84a'],['Storm circlet',P('75,34 125,34 125,25 75,25','#6b78ad')+P('97,26 86,4 98,8 94,-18 112,6 101,4 108,26','#ffd84a')+B('82,26 66,10 76,10 70,-6 88,12 80,12 90,26','#ffd84a',.2,-.12)]],
-    ['Bloomtide','#ff9ac0',['Meadow garb','#4f8a52'],['Blossom cape','#e88bb0','#fff0c4'],['Flower wreath','<path d="M74 34Q100 18 126 34" fill="none" stroke="#3d6b3a" stroke-width="8" stroke-linecap="round"/>'+[[76,32,'#ff9ac0'],[88,24,'#fff0c4'],[100,20,'#ff6f91'],[112,24,'#fff0c4'],[124,32,'#ff9ac0']].map(([x,y,c])=>[0,72,144,216,288].map(a=>`<circle cx="${(x+5*Math.sin(a/57.3)).toFixed(1)}" cy="${(y-5*Math.cos(a/57.3)).toFixed(1)}" r="4" fill="${c}" stroke="${K}" stroke-width="1"/>`).join('')+`<circle cx="${x}" cy="${y}" r="3" fill="#ffc53d" stroke="${K}" stroke-width="1"/>`).join('')]],
-    ['Sunfire','#ff9a3d',['Sunforged garb','#c9702a'],['Sunrise cape','#ff8a3d','#ffe07a'],['Sun crown',[-60,-40,-20,0,20,40,60].map((a,i)=>`<g transform="rotate(${a} 100 46)">${P(`94,16 100,${i%2?-6:-16} 106,16`,i%2?'#ff9a3d':'#ffd34d')}</g>`).join('')+P('74,34 126,34 122,22 100,16 78,22','#ffb93d')+`<circle cx="100" cy="27" r="6" fill="#e2452c" stroke="${K}" stroke-width="2"/>`]],
-    ['Deepwater','#3fc6c0',['Diver garb','#1f6f78'],['Kraken cape','#1b5560','#59e0cf'],['Coral crown',B('78,32 66,14 58,16 62,4 70,6 72,-6 80,2 80,14 90,26','#ff7f6b',.15,-.15)+P('94,28 90,4 100,-8 110,4 106,28','#ff9d8a')+P('74,36 126,36 126,27 74,27','#59e0cf')+`<circle cx="100" cy="31" r="4.500" fill="#f4fbff" stroke="${K}" stroke-width="1.500"/>`]],
-    ['Nightfall','#a58bff',['Starless garb','#3a3266'],['Midnight cape','#241f45','#a58bff'],['Moon crest','<path d="M100 -20A20 20 0 1 0 118 10A15 15 0 1 1 100 -20Z" fill="#e6dcff" stroke="#0b0e10" stroke-width="2"/>'+P('75,34 125,34 125,26 75,26','#5b4aa0')+[[80,16],[122,18],[114,-4]].map(([x,y])=>P(`${x},${y-7} ${x+2},${y-2} ${x+7},${y} ${x+2},${y+2} ${x},${y+7} ${x-2},${y+2} ${x-7},${y} ${x-2},${y-2}`,'#ffe9a0',1)).join('')]]];
+    ['Frostfall','#7fcdf2',['Glacier garb','#4f8fb5'],['Snowdrift cape','#dcebf4','#7fcdf2'],['Ice crown',P('76,30 70,2 84,16 90,-12 100,8 110,-12 116,16 130,2 124,30','#bfeaff')+P('100,8 110,-12 116,16 130,2 124,30 100,30','#7fc3e6')+P('76,34 124,34 124,26 76,26','#e9f8ff')+P('100,24 106,30 100,36 94,30','#3f8fd0')],'Snow over the gym, and the bar is freezing.'],
+    ['Thunderfall','#ffd84a',['Stormchaser garb','#4a5480'],['Thunder cape','#2f3963','#ffd84a'],['Storm circlet',P('75,34 125,34 125,25 75,25','#6b78ad')+P('97,26 86,4 98,8 94,-18 112,6 101,4 108,26','#ffd84a')+B('82,26 66,10 76,10 70,-6 88,12 80,12 90,26','#ffd84a',.2,-.12)],'The sky cracks open. Lift before the thunder does.'],
+    ['Bloomtide','#ff9ac0',['Meadow garb','#4f8a52'],['Blossom cape','#e88bb0','#fff0c4'],['Flower wreath','<path d="M74 34Q100 18 126 34" fill="none" stroke="#3d6b3a" stroke-width="8" stroke-linecap="round"/>'+[[76,32,'#ff9ac0'],[88,24,'#fff0c4'],[100,20,'#ff6f91'],[112,24,'#fff0c4'],[124,32,'#ff9ac0']].map(([x,y,c])=>[0,72,144,216,288].map(a=>`<circle cx="${(x+5*Math.sin(a/57.3)).toFixed(1)}" cy="${(y-5*Math.cos(a/57.3)).toFixed(1)}" r="4" fill="${c}" stroke="${K}" stroke-width="1"/>`).join('')+`<circle cx="${x}" cy="${y}" r="3" fill="#ffc53d" stroke="${K}" stroke-width="1"/>`).join('')],'Everything grows this time of year. So do you.'],
+    ['Sunfire','#ff9a3d',['Sunforged garb','#c9702a'],['Sunrise cape','#ff8a3d','#ffe07a'],['Sun crown',[-60,-40,-20,0,20,40,60].map((a,i)=>`<g transform="rotate(${a} 100 46)">${P(`94,16 100,${i%2?-6:-16} 106,16`,i%2?'#ff9a3d':'#ffd34d')}</g>`).join('')+P('74,34 126,34 122,22 100,16 78,22','#ffb93d')+`<circle cx="100" cy="27" r="6" fill="#e2452c" stroke="${K}" stroke-width="2"/>`],'The sun never sets on a finished workout.'],
+    ['Deepwater','#3fc6c0',['Diver garb','#1f6f78'],['Kraken cape','#1b5560','#59e0cf'],['Coral crown',B('78,32 66,14 58,16 62,4 70,6 72,-6 80,2 80,14 90,26','#ff7f6b',.15,-.15)+P('94,28 90,4 100,-8 110,4 106,28','#ff9d8a')+P('74,36 126,36 126,27 74,27','#59e0cf')+`<circle cx="100" cy="31" r="4.500" fill="#f4fbff" stroke="${K}" stroke-width="1.500"/>`],'Pressure builds the deeper you go.'],
+    ['Nightfall','#a58bff',['Starless garb','#3a3266'],['Midnight cape','#241f45','#a58bff'],['Moon crest','<path d="M100 -20A20 20 0 1 0 118 10A15 15 0 1 1 100 -20Z" fill="#e6dcff" stroke="#0b0e10" stroke-width="2"/>'+P('75,34 125,34 125,26 75,26','#5b4aa0')+[[80,16],[122,18],[114,-4]].map(([x,y])=>P(`${x},${y-7} ${x+2},${y-2} ${x+7},${y} ${x+2},${y+2} ${x},${y+7} ${x-2},${y+2} ${x-7},${y} ${x-2},${y-2}`,'#ffe9a0',1)).join('')],'The stars come out for the ones still training.']];
+  /* a wide picture of a season: its sky, its ground and what is falling */
+  const scene=k=>{const c=S[k][1],r=(i=>()=>(i=(i*9301+49297)%233280)/233280)(k*991+7),N=(n,f)=>[...Array(n)].map((_,i)=>f(Math.round(r()*320),Math.round(r()*150),r(),i)).join('');
+    const top=hx(c,-.86),low=hx(c,-.55),hill=(y,l)=>`<path d="M0 170V${y}${[...Array(8)].map((_,i)=>`L${(i+.5)*40} ${y-10-Math.round(r()*26)}L${(i+1)*40} ${y-Math.round(r()*8)}`).join('')}V170Z" fill="${hx(c,l)}"/>`;
+    const fall=[
+      ()=>N(34,(x,y,q)=>`<circle cx="${x}" cy="${y}" r="${(1+q*2.4).toFixed(1)}" fill="#fff" opacity="${(.4+q*.5).toFixed(2)}"/>`),
+      ()=>[60,170,262].map((x,i)=>`<path d="M${x} -4L${x-16} 40L${x-3} 38L${x-20} ${92-i*12}L${x+14} 28L${x+1} 30L${x+14} -4Z" fill="#ffe98a" opacity="${.9-i*.25}"/>`).join('')+N(26,(x,y)=>`<path d="M${x} ${y}l-3 12" stroke="#b9c6ff" stroke-width="1.500" opacity=".5"/>`),
+      ()=>N(26,(x,y,q)=>`<ellipse cx="${x}" cy="${y}" rx="5" ry="2.800" transform="rotate(${Math.round(q*180)} ${x} ${y})" fill="${q>.5?'#ffc4dc':'#fff0c4'}" opacity=".85"/>`),
+      ()=>`<circle cx="236" cy="52" r="30" fill="#ffe07a"/><circle cx="236" cy="52" r="46" fill="#ffe07a" opacity=".22"/><circle cx="236" cy="52" r="66" fill="#ffe07a" opacity=".12"/>`+N(20,(x,y,q)=>`<circle cx="${x}" cy="${y}" r="${(1+q*1.6).toFixed(1)}" fill="#ffd34d" opacity=".8"/>`),
+      ()=>N(24,(x,y,q)=>`<circle cx="${x}" cy="${y}" r="${(2+q*5).toFixed(1)}" fill="none" stroke="#c9fff6" stroke-width="1.500" opacity=".65"/>`),
+      ()=>`<path d="M246 18a26 26 0 1 0 24 36A22 22 0 0 1 246 18Z" fill="#e6dcff"/>`+N(36,(x,y,q)=>`<circle cx="${x}" cy="${y}" r="${(.7+q*1.500).toFixed(1)}" fill="#fff" opacity="${(.4+q*.6).toFixed(2)}"/>`)][k]();
+    return`<svg viewBox="0 0 320 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="nx${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${low}"/></linearGradient></defs><rect width="320" height="170" fill="url(#nx${k})"/>${k===3?fall:''}${hill(122,-.62)}${hill(148,-.76)}${k===3?'':fall}</svg>`};
   const LV=30,STEP=20;
   /* what each season level gives: s shards, x XP, or a piece of the season's gear */
   const prize=l=>l===10?{k:'cape'}:l===20?{k:'skin'}:l===30?{k:'hat'}:l%5===0?{x:100}:l%2?{s:10}:{x:30};
@@ -36,7 +47,7 @@ const ADV=(()=>{
   const put=()=>{for(const k in add)add[k].forEach((x,i)=>ART[k][i]=x);hats.forEach((x,i)=>ART2.HAT[i]=x)};
   /* run f with this gear lifted out of the lists, so what f adds gets the numbers it always had */
   const aside=f=>{const mine=k=>{ART[k].length=ART[k].findLastIndex((x,i)=>x&&!add[k][i])+1};Object.keys(add).forEach(mine);const r=f();put();return r};
-  put();
+  put();ART.TCOL[10]='#8fd0ff';ART.TCOL[11]='#d8b98a';
   const ids=[...S.keys()].flatMap(i=>['cape','skin','hat'].map(k=>k+'-'+(BASE+1+i))).concat(Object.keys(TWR).map(k=>k+'-'+(BASE+7)));
   const isT=id=>+id.split('-')[1]===BASE+7;
 
@@ -57,5 +68,5 @@ const ADV=(()=>{
   const SAY=[['Was that it? Next week I bring more.','Lucky. I slipped.','Fine. You earned that one.','I need a rest day after that.'],['Close. See you next Friday.','I trained while you slept. Come back stronger.','Good fight. Same time next week?','You had me worried there.']];
   /* how much of the week's work the rival has done by the end of each day, Sunday first */
   const DAYS=[0,.22,.41,.6,.8,1,1];
-  return{FL,floor,tower,S,LV,STEP,prize,BASE,TWR,aside,ids,isT,C,TOP,need,level,power,look,R,SAY,DAYS};
+  return{FL,floor,tower,S,scene,LV,STEP,prize,BASE,TWR,aside,ids,isT,C,TOP,need,level,power,look,R,SAY,DAYS};
 })();
