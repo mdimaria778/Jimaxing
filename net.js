@@ -1,6 +1,6 @@
 /* friends and duels: the only part of the app that goes online, and only after it is turned on.
    The key below names the database, it is not a secret. Who can read and write what is decided by firestore.rules */
-const NETC={key:'',pid:'',fs:'https://firestore.googleapis.com',id:'https://identitytoolkit.googleapis.com',tk:'https://securetoken.googleapis.com'};
+const NETC={key:'AIzaSyCPV_kooNFHa-SJeLS0a74_xIFFGjyslIY',pid:'gym-log-b1019',fs:'https://firestore.googleapis.com',id:'https://identitytoolkit.googleapis.com',tk:'https://securetoken.googleapis.com'};
 const NET=(()=>{
   const root=()=>`projects/${NETC.pid}/databases/(default)/documents`;
   const enc=v=>typeof v==='number'?{integerValue:String(Math.round(v))}:Array.isArray(v)?{arrayValue:{values:v.map(enc)}}:{stringValue:String(v)};
