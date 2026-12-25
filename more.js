@@ -526,7 +526,7 @@ Block clean|Legs|b|gl ha|qu tp la sh
 Block press medley|Legs||gl la|lb bi qu
 Block pull|Legs||gl ha|lb qu
 Block snatch|Legs|b|gl ha|qu tp la sh
-Block start sprint|Legs||qu gl|ha
+Block start sprint|Legs|sc|qu gl|ha
 Block weight toss|Arms||fo|bi
 BMX riding|Cardio|sc
 Board press|Chest|b|ch|sh tr
@@ -1518,7 +1518,7 @@ EZ-bar spider curl|Arms|b|bi|fo
 EZ-bar standing French press|Arms|b|tr|sh
 EZ-bar standing wide-grip biceps curl|Arms|b|bi|fo
 EZ-bar upright row|Shoulders|b|sh tp|bi fo|curl cambered
-Falling start sprint|Legs||qu gl|ha
+Falling start sprint|Legs|sc|qu gl|ha
 Fan bike|Cardio|sc
 Fartlek run|Cardio|sc
 Fast skipping|Legs||qu|gl ca ha
@@ -1564,7 +1564,7 @@ Floor triceps extension|Arms||tr|sh
 Floorball|Cardio|sc
 Flutter kick|Core||ab|gl
 Fly to press|Chest||ch|sh
-Flying 10 sprint|Legs||qu gl|ha
+Flying 10 sprint|Legs|sc|qu gl|ha
 Flying pigeon pose|Mobility|s
 Foam roll adductors|Mobility|s
 Foam roll calves|Mobility|s
@@ -2507,7 +2507,7 @@ Palms-down wrist curl over a bench|Arms|b|fo
 Palms-up barbell wrist curl over a bench|Arms|b|fo
 Palms-up dumbbell wrist curl over a bench|Arms||fo
 Pancake stretch|Mobility|s
-Parachute sprint run|Legs||qu gl|ha ca
+Parachute sprint run|Legs|sc|qu gl|ha ca
 Parallel bar dip|Arms|w|tr|ch sh|dips
 Parallel support hold (chairs or parallel bars)|Arms|s|tr|ch sh ab|dip bar straight arm
 Parallette handstand push-up|Shoulders||sh|tr ab
@@ -2746,7 +2746,7 @@ Resistance banded seated hip abduction|Legs||gl|ha
 Resistance banded seated shoulder press|Shoulders||sh|tr la
 Resistance banded seated straight back row|Back||la|bi sh
 Resistance-band hammer curl|Arms||bi|fo
-Resisted band sprint|Legs||qu gl|ha ca
+Resisted band sprint|Legs|sc|qu gl|ha ca
 Return push from stance|Shoulders||sh|ch tr
 Reverse banded bench press|Arms|b|tr|ch fo la sh
 Reverse banded box squat|Legs|b|qu|gl ca fo ha
@@ -3941,7 +3941,7 @@ Wide-grip pulldown behind the neck|Back||la|bi sh
 Wide-grip rear pull-up|Back|w|la|bi sh
 Wide-grip standing barbell curl|Arms|b|bi
 Wide-stance squat|Legs||qu gl|lb ab
-Wind sprints|Core||ab|qu ha ca
+Wind sprints|Core|sc|ab|qu ha ca
 Windmill press|Shoulders||sh|tr tp
 Windmills|Mobility|s
 Windsurfing|Cardio|sc
