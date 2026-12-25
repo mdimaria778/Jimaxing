@@ -15,6 +15,14 @@ service cloud.firestore {
         && txt(request.resource.data.n, 18) && request.resource.data.f is list && request.resource.data.f.size() <= 50;
     }
 
+    // locked safe copies. The name is a secret worked out from the owner's code, so copies can be fetched by name but never listed.
+    // What is inside is locked on the phone, and the database can't read it
+    match /safe/{id} {
+      allow get, delete: if on();
+      allow create, update: if on() && id.matches('^[0-9a-f]{40}$') && request.resource.data.keys().hasOnly(['d','t'])
+        && txt(request.resource.data.d, 1000000) && nat(request.resource.data.t);
+    }
+
     // a friend code points to one person. Codes can be looked up one at a time, never listed
     match /codes/{c} {
       allow get: if on();
