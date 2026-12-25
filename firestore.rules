@@ -1,0 +1,61 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function me() { return request.auth.uid; }
+    function on() { return request.auth != null; }
+    function txt(v, n) { return v is string && v.size() <= n; }
+    function nat(v) { return v is int && v >= 0; }
+
+    // each person's totals. Only they can write them, only friends they let in can read them
+    match /users/{u} {
+      allow get: if on() && (me() == u || me() in resource.data.f);
+      allow delete: if on() && me() == u;
+      allow create, update: if on() && me() == u
+        && request.resource.data.keys().hasOnly(['n','f','r','st','x','ds','w','w7','s7','v7','l','u','dw','dl'])
+        && txt(request.resource.data.n, 18) && request.resource.data.f is list && request.resource.data.f.size() <= 50;
+    }
+
+    // a friend code points to one person. Codes can be looked up one at a time, never listed
+    match /codes/{c} {
+      allow get: if on();
+      allow create, update: if on() && c.matches('^[A-Z2-9]{8}$') && request.resource.data.u == me()
+        && (resource == null || resource.data.u == me())
+        && request.resource.data.keys().hasOnly(['u','n']) && txt(request.resource.data.n, 18);
+      allow delete: if on() && resource.data.u == me();
+    }
+
+    // friend requests
+    match /asks/{id} {
+      allow create, update: if on() && request.resource.data.from == me() && id == request.resource.data.to + '_' + me()
+        && request.resource.data.keys().hasOnly(['to','from','n','t']) && txt(request.resource.data.to, 40)
+        && txt(request.resource.data.n, 18) && nat(request.resource.data.t);
+      allow list: if on() && resource.data.to == me();
+      allow delete: if on() && (resource == null || resource.data.to == me() || resource.data.from == me());
+    }
+
+    // duels: a challenges b. Each side can only write their own score
+    match /duels/{id} {
+      function old() { return resource.data; }
+      function neu() { return request.resource.data; }
+      function chg(l) { return neu().diff(old()).affectedKeys().hasOnly(l); }
+      function end() { return old().s + old().d * 86400000; }
+      function now() { return request.time.toMillis(); }
+      function live() { return old().st == 'on' && now() < end() + 172800000; }
+      function same(k) { return !neu().diff(old()).affectedKeys().hasAny(k); }
+      allow get, list: if on() && me() in resource.data.p;
+      allow create: if on() && neu().a == me() && neu().b != me() && neu().p == [me(), neu().b]
+        && neu().keys().hasOnly(['a','b','p','na','nb','k','d','t','st','s','sa','sb','ua','ub','fa','fb'])
+        && neu().st == 'open' && neu().sa == 0 && neu().sb == 0 && neu().ua == 0 && neu().ub == 0 && neu().s == 0
+        && neu().fa == 0 && neu().fb == 0 && nat(neu().t) && neu().d is int && neu().d >= 1 && neu().d <= 30
+        && neu().k in ['pts','vol','sets','days','min'] && txt(neu().na, 18) && txt(neu().nb, 18)
+        && me() in get(/databases/$(db)/documents/users/$(neu().b)).data.f;
+      allow update: if on() && (
+        (me() == old().a && chg(['sa','ua','fa']) && nat(neu().sa) && (live() || same(['sa','ua'])))
+        || (me() == old().b && old().st == 'open' && chg(['st','s'])
+          && (neu().st == 'no' || (neu().st == 'on' && neu().s is int && neu().s > now() - 600000 && neu().s < now() + 600000)))
+        || (me() == old().b && old().st != 'open' && chg(['sb','ub','fb']) && nat(neu().sb) && (live() || same(['sb','ub']))));
+      allow delete: if on() && (resource == null || (me() in old().p
+        && (old().st != 'on' || (old().fa == 1 && old().fb == 1) || now() > end() + 1209600000)));
+    }
+  }
+}
