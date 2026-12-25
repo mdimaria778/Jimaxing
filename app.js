@@ -268,7 +268,7 @@ function eqnone(){const was=wearing();if(!Object.keys(SLOT).some(onIn))return to
 function vBag(){
   const id=onIn(slot)?slot+'-'+onIn(slot):null,l=bagOf(slot),fx=fxAll(),all=Object.keys(SLOT).reduce((n,k)=>n+bagOf(k).length,0),pet=slot==='pet';
   const sl=k=>{const n=onIn(k),x=k+'-'+n;return`<button class="slt ${slot===k?'at':''} ${n?'':'mt'}" data-a="slot" data-v="${k}" aria-pressed="${slot===k}" aria-label="${SLOT[k]}: ${n?esc(bagName(x)):'empty'}" style="--c:${n?k==='theme'?themeCol(n-1):ART.TCOL[bagT(x)]:'var(--line)'}"><span class="slp">${n?bagPic(x):''}</span><span>${SLOT[k]}</span></button>`},ks=Object.keys(SLOT);
-  return`<section><div class="row hd2"><h2 class="sp">Inventory</h2><span class="dim">${dsN(all,'item')}</span></div><div class="card inv"><div class="invg">${ks.map(sl).join('')}</div>
+  return`<section><div class="row hd2"><h2 class="sp">Inventory</h2><span class="dim">${dsN(all,'item')}</span></div><div class="card inv"><div class="invg"><div>${ks.slice(0,4).map(sl).join('')}</div><button class="invf" data-a="fighter" aria-label="Your fighter">${fighter(rankOf(derive().rx))}${worn('pet')?`<span class="invp">${petPic(worn('pet'))}</span>`:''}</button><div>${ks.slice(4).map(sl).join('')}</div></div>
   <div class="row"><button class="sp" data-a="eqbest">Equip strongest</button><button class="sp" data-a="eqnone">Take all off</button></div></div></section>
   <section id="bag"><div class="row hd2"><h2 class="sp">${{hat:'Hats',skin:'Outfits',cape:'Capes',relic:'Relics',wpn:'Weapons',frame:'Badge frames',pet:'Pets',theme:'Colours'}[slot]}</h2><span class="dim">${l.length?'Tap to put on or take off':''}</span></div>
   ${id?`<div class="card bagi"><div class="row"><span class="sp"><b>${esc(bagName(id))}</b> ${STARS(bagUp(id))}<span class="dim">${pet?`${STAGE[petStage(petN(onIn('pet')))]}. ${petLine(onIn('pet'))}.`:slot==='theme'?'How the whole app looks.':bagFx(id).map(([x,v])=>FXN[x](v)).join(', ')}</span></span>${pet?'<button data-a="pet">About</button>':slot==='theme'?'':upl(id)>4?'<b class="acc">Max</b>':`<button data-a="forge" data-v="${id}">Upgrade</button>`}</div></div>`:''}
@@ -382,7 +382,7 @@ async function drawCC(x){
   const fo=g.createLinearGradient(0,0,900,1260);[mix(x.c,255,.5),x.c,'#fff6d8',mix(x.c,0,.35),mix(x.c,255,.65),x.c].forEach((q,i)=>fo.addColorStop(i/5,q));g.fillStyle=fo;rr(0,0,900,1260,56);g.fill();g.fillStyle='#10161a';rr(26,26,848,1208,38);g.fill();
   g.save();rr(56,56,788,800,26);g.clip();const bg=g.createRadialGradient(450,440,30,450,456,600);bg.addColorStop(0,mix(x.c,0,.3));bg.addColorStop(1,mix(x.c,0,.84));g.fillStyle=bg;g.fillRect(56,56,788,800);g.globalAlpha=.1;g.fillStyle='#fff';for(let q=0;q<16;q++){const a=q/16*Math.PI*2;g.beginPath();g.moveTo(450,456);g.lineTo(450+Math.cos(a)*800,456+Math.sin(a)*800);g.lineTo(450+Math.cos(a+.17)*800,456+Math.sin(a+.17)*800);g.fill()}g.globalAlpha=1;g.drawImage(im,450-w/2,456-h/2,w,h);
   const sn=g.createLinearGradient(56,56,844,856);[[.28,0],[.4,.2],[.45,.04],[.52,.15],[.62,0]].forEach(([o,q])=>sn.addColorStop(o,`rgba(255,255,255,${q})`));g.fillStyle=sn;g.fillRect(56,56,788,800);g.restore();
-  T(x.t.toUpperCase(),70,928,sm(32,600),x.c);let z=100;g.font=big(z);while(g.measureText(x.n).width>760&&z>54)g.font=big(z-=4);T(x.n,70,1030,big(z),ink,'left',760);T(x.s,70,1118,big(64),x.c,'left',760);T('Gym log',830,1196,sm(26,600),'#a3afb5','right');
+  T(x.t.toUpperCase(),70,928,sm(32,600),x.c);let z=100;g.font=big(z);while(g.measureText(x.n).width>760&&z>54)g.font=big(z-=4);T(x.n,70,1030,big(z),ink,'left',760);T(x.s,70,1118,big(64),x.c,'left',760);T('MDS',830,1196,sm(26,600),'#a3afb5','right');
   return new Promise(ok=>c.toBlob(ok,'image/png'));
 }
 async function card(id){
@@ -1034,7 +1034,7 @@ async function foffgo(v,i,j,b){
     await Promise.allSettled([...asks.map(a=>['asks/'+a.id]),...Object.keys(s.fr).map(u=>['asks/'+u+'_'+s.uid]),...du.map(x=>x.st==='on'?['duels/'+x.id,x.a===s.uid?{fa:1}:{fb:1},1]:['duels/'+x.id])].map(x=>NET.write(s,[x])));
     await NET.write(s,[['codes/'+s.code],['users/'+s.uid]]);await NET.leave(s).catch(()=>{});net=null;ls.set('net',null);dlg.close();render();toast('Friends are off. Your data online is deleted.')}catch(e){netFail(e,b)}
 }
-const shareTxt=()=>`Train with me on Gym log. Get the app: https://mdimaria778.github.io/Jimaxing/ Then open Quests, Friends and duels, and add my code: ${code_(net.code)}`;
+const shareTxt=()=>`Train with me on MDS. Get the app: https://mdimaria778.github.io/Jimaxing/ Then open Quests, Friends and duels, and add my code: ${code_(net.code)}`;
 function fcode(){navigator.clipboard?.writeText(net.code).then(()=>toast('Code copied'),()=>toast('Your code is '+code_(net.code)))}
 function fshare(){if(navigator.share)navigator.share({text:shareTxt()}).catch(()=>{});else navigator.clipboard?.writeText(shareTxt()).then(()=>toast('Message copied. Paste it to a friend.'),()=>toast('Your code is '+code_(net.code)))}
 async function fadd(v,i,j,b){
@@ -1135,7 +1135,7 @@ async function drawCard(){
   T(`Level ${me+1}: ${R_.n}`,84,968,big(74),A_);const ti=prefs.glow&&vault?vault.title:d.items['a'+prefs.title]?ACH.find(q=>q.id===prefs.title).n:'';if(ti)T(ti,996,966,'600 36px Barlow','#f1f4f4','right');
   const y=1010;[[d.all.w,'Workouts'],[Object.keys(d.items).filter(k=>/^[mr]\d/.test(k)).length,'Bosses beaten'],[pets,'Pets'],[d.all.prs,'Records']].forEach(([v,l],i)=>{g.fillStyle=blend('#1d252a',A_,.12);rr(84+i*230,y,218,136,20);g.fill();T(fmt(v),193+i*230,y+76,big(68),'#f1f4f4','center');T(l,193+i*230,y+114,'500 26px Barlow','#a9b5bb','center')});
   lifts.forEach(([n,b],i)=>{T(n,84,1222+i*76,'500 36px Barlow','#c7d0d4','left',560);T(`${fmt(b.w)} ${prefs.unit} × ${b.r}`,996,1224+i*76,big(56),'#f1f4f4','right')});if(!lifts.length)T('Best lifts show here after a workout',84,1222,'500 34px Barlow','#a9b5bb');
-  T('Gym log',540,1446,'600 26px Barlow','#a9b5bb','center');return new Promise(ok=>c.toBlob(ok,'image/png'));
+  T('MDS',540,1446,'600 26px Barlow','#a9b5bb','center');return new Promise(ok=>c.toBlob(ok,'image/png'));
 }
 async function pcard(){
   const me=rcp={};open(bar('Player card')+`<div class="row" style="margin-block:12px"><input id="nick" class="sp" maxlength="18" placeholder="Name on the card" aria-label="Name on the card" value="${esc(prefs.nick||'')}"><button data-a="nick">Save name</button></div><div class="rc shine"><p class="dim" id="rcw">Drawing your card…</p></div><p class="dim" style="margin-top:8px">It stays on your phone until you share it.</p><button class="go w" data-a="share" id="rcs" disabled style="margin-top:12px">Share or save</button>`);
@@ -1227,7 +1227,7 @@ async function drawRecap(x){
   box(L,880,580,400);T('Best lifts',L+34,942,big(46),ink);
   x.lifts.forEach((l,i)=>{const Y=1000+i*96;T(l.n,L+34,Y,sm(29),dim,'left',l.pr?380:510);if(l.pr)T('New best',L+546,Y,sm(25,600),A,'right');T(l.t,L+34,Y+46,big(46),ink)});if(!x.lifts.length)T('No weighted sets this month',L+34,1004,sm(29),dim);
   box(674,880,336,400);g.drawImage(B_,722,900,240,206);T(BOSS[x.n%12][0],842,1156,big(42),ink,'center');T(x.dead?'Defeated':x.live?Math.min(99,Math.floor(x.dmg/x.hp*100))+'% beaten':'Got away',842,1198,sm(29,600),x.dead?A:dim,'center');if(x.g)T('Top muscle: '+x.g,842,1248,sm(27),dim,'center');
-  T('Gym log',R,1326,sm(24),dim,'right');
+  T('MDS',R,1326,sm(24),dim,'right');
   return new Promise(ok=>c.toBlob(ok,'image/png'));
 }
 /* the year in one picture. Training from before the app only shows as one line marked as an estimate */
@@ -1254,7 +1254,7 @@ async function drawYear(x){
   box(L,866,460,404);T('Best lifts',L+30,922,big(42),ink);x.lifts.forEach((l,i)=>{const Y=968+i*76;T(shortN(l.n),L+30,Y,sm(25),dim,'left',400);T(l.t,L+30,Y+36,big(36),ink)});if(!x.lifts.length)T('No weighted sets yet',L+30,976,sm(26),dim);
   box(550,866,460,212);T('Month by month',580,914,big(34),ink);const mx=Math.max(1,...x.mon);x.mon.forEach((q,i)=>{const X=580+i*34,h=q?Math.max(6,q/mx*92):3;g.fillStyle=q?A:'#343e44';g.beginPath();g.roundRect(X,1030-h,24,h,4);g.fill();T('JFMAMJJASOND'[i],X+12,1060,sm(19),dim,'center')});
   box(550,1094,460,176);[['Favourite',x.fav&&shortN(x.fav)],['Top muscle',x.g],['Weeks in a row',x.wk],['Bosses beaten',x.boss]].forEach(([l,q],i)=>{const Y=1134+i*37;T(l,580,Y,sm(25),dim);T(String(q??'None yet'),980,Y,sm(25,600),ink,'right',235)});
-  if(x.est)T(`About ${fmt(round2(out(x.est)))} ${prefs.unit} counting training before the app (estimate)`,L,1318,sm(25),dim);T('Gym log',R,1318,sm(24),dim,'right');
+  if(x.est)T(`About ${fmt(round2(out(x.est)))} ${prefs.unit} counting training before the app (estimate)`,L,1318,sm(25),dim);T('MDS',R,1318,sm(24),dim,'right');
   return new Promise(ok=>c.toBlob(ok,'image/png'));
 }
 async function year(v){
@@ -1594,7 +1594,7 @@ async function safeon(_,i,j,b){
 function safecode(first){
   open(bar(first===true?'Your copy is saved':'Your code')+`<p style="margin-block:12px">${first===true?'This code is the only way to open it on a new phone. <b>Save it somewhere that isn\'t this app</b>, like your notes or a message to yourself.':'Type this on a new phone to load your copy.'}</p><p class="scode">${SAFE.show(safe.code)}</p><button class="go w" data-a="safeshare">Save or send the code</button><p class="dim" style="margin-top:12px">Anyone with the code can open your copy, so keep it to yourself. If you lose it, nobody can get it back for you.</p>`);
 }
-async function safeshare(){const text='Gym log safe copy code: '+SAFE.show(safe.code);if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}}try{await navigator.clipboard.writeText(text);toast('Code copied. Paste it somewhere safe.')}catch{toast('That could not be copied. Write the code down.')}}
+async function safeshare(){const text='MDS safe copy code: '+SAFE.show(safe.code);if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}}try{await navigator.clipboard.writeText(text);toast('Code copied. Paste it somewhere safe.')}catch{toast('That could not be copied. Write the code down.')}}
 async function safenow(_,i,j,b){busy(b);try{await safePush(true);const x=$('safeb');if(x)x.innerHTML=safeBox();if(!safe?.no)toast('Safe copy saved')}catch(e){safeErr(e,b)}}
 function safeget(){if(act.w)return toast('Finish your current workout first');open(bar('Load a safe copy')+`<p style="margin-block:12px">Type the 16-letter code from your old phone. Anything already on this phone stays.</p><input id="scode" class="scin" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="24" placeholder="XXXX-XXXX-XXXX-XXXX" aria-label="Safe copy code"><button class="go w" data-a="safepull" style="margin-top:12px">Load my copy</button>`)}
 async function safepull(_,i,j,b){
@@ -2150,7 +2150,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.id==='restsel')save('prefs',{...prefs,rest:+t.value});
   if(t.id==='photo'&&t.files[0]){const n=shown;createImageBitmap(t.files[0]).then(async b=>{const k=Math.min(1,1000/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);
     const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.82)),buf=await bl.arrayBuffer();await done((await store('readwrite')).put(buf,n));mine[n]=URL.createObjectURL(bl);render();show(n)}).catch(()=>toast('That photo could not be saved'));t.value=''}
-  if(t.id==='file'&&t.files[0]){t.files[0].text().then(x=>{const n=loadData(JSON.parse(x));dlg.close();render();toast(`${n} workout${n===1?'':'s'} loaded`)}).catch(()=>{dlg.close();toast('That is not a Gym log backup file')});t.value=''}
+  if(t.id==='file'&&t.files[0]){t.files[0].text().then(x=>{const n=loadData(JSON.parse(x));dlg.close();render();toast(`${n} workout${n===1?'':'s'} loaded`)}).catch(()=>{dlg.close();toast('That is not a MDS backup file')});t.value=''}
   if(t.id==='wdate'&&t.value){const[y,m,d]=t.value.split('-').map(Number),w=act.w,n=new Date(w.start);n.setFullYear(y,m-1,d);w.end+=n.getTime()-w.start;w.start=n.getTime();saveAct();sub()}
 });
 dlg.addEventListener('close',()=>{draft=null;tmr=null;wake?.release();wake=null;document.body.append(...dlg.querySelectorAll('.moment'));document.body.append($('toast'))});
