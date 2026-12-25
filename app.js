@@ -475,12 +475,14 @@ function paint(){
   for(const[k,c,m]of[['bg','#0c1012',.055],['p','#171d21',.105],['p2','#20282d',.17],['line','#323c42',.36],['dim','#a3afb5',.25]])s.setProperty('--'+k,blend(c,a,m));
   document.querySelector('meta[name=theme-color]').content=blend('#171d21',a,.105);
 }
+/* weekends: a heading across the top of every page. An edited old workout keeps the XP of its own day, so it is hidden there */
+const dblBar=()=>weekend(Date.now())&&!(act.w?.edit&&tab==='train')?`<p class="dbl"><b>Double XP</b><span>${new Date().getDay()===6?'All weekend':'Ends tonight'}</span></p>`:'';
 function head(){
   const d=derive(),i=rankOf(d.rx),r=RANKS[i],nx=RANKS[i+1],p=nx?pct(d.rx-r.xp,nx.xp-r.xp):100;paint();
   const gear='<button class="gear" data-a="settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:middle"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button>';
-  if(act.w&&tab==='train'){$('top').innerHTML=`<div class="mini">${framed(i)}<div class="sp"><h1>${esc(act.w.name)}</h1><p class="dim" id="sub"></p></div>${gear}</div>`;return sub()}
-  $('top').innerHTML=tab==='train'||navOf()==='hero'?`<div class="hero"><button class="fb" data-a="fighter" aria-label="Your fighter">${fighter(i)}</button>${worn('pet')?`<button class="pb" data-a="pet" aria-label="Your pet, ${kitName('pet-'+worn('pet'))}">${petPic(worn('pet'))}</button>`:''}<div><p>Level ${i+1}${d.st?` <span class="stars" aria-label="${d.st} prestige star${d.st>1?'s':''}">${'★'.repeat(d.st)}</span>`:''}</p><h1>${r.n}</h1>${prefs.glow&&vault?`<p><b>${vault.title}</b></p>`:d.items['a'+prefs.title]?`<p><b>${ACH.find(q=>q.id===prefs.title).n}</b></p>`:''}<p class="dim" style="margin-block:6px"><span class="xpn">${fmt(d.rx)}</span>${nx?` of ${fmt(nx.xp)} XP to ${nx.n}`:' XP. Top rank.'}</p><span class="bar xpbar"><i style="width:${p}%"></i></span></div>${gear}${tab==='train'?'':`<button class="road" data-a="ranks" aria-label="See all ranks">${RANKS.map((x,k)=>`<span class="${k===i?'now':k>i?'off':''}" title="${x.n}: ${fmt(x.xp)} XP">${emblem(k)}</span>`).join('')}</button>`}</div>`
-  :`<div class="mini">${framed(i)}<div class="sp"><b>${r.n}</b>${d.st?` <span class="stars">${'★'.repeat(d.st)}</span>`:''} <span class="dim"><span class="xpn">${fmt(d.rx)}</span> XP</span><span class="bar xpbar"><i style="width:${p}%"></i></span></div>${gear}</div>`;
+  if(act.w&&tab==='train'){$('top').innerHTML=dblBar()+`<div class="mini">${framed(i)}<div class="sp"><h1>${esc(act.w.name)}</h1><p class="dim" id="sub"></p></div>${gear}</div>`;return sub()}
+  $('top').innerHTML=dblBar()+(tab==='train'||navOf()==='hero'?`<div class="hero"><button class="fb" data-a="fighter" aria-label="Your fighter">${fighter(i)}</button>${worn('pet')?`<button class="pb" data-a="pet" aria-label="Your pet, ${kitName('pet-'+worn('pet'))}">${petPic(worn('pet'))}</button>`:''}<div><p>Level ${i+1}${d.st?` <span class="stars" aria-label="${d.st} prestige star${d.st>1?'s':''}">${'★'.repeat(d.st)}</span>`:''}</p><h1>${r.n}</h1>${prefs.glow&&vault?`<p><b>${vault.title}</b></p>`:d.items['a'+prefs.title]?`<p><b>${ACH.find(q=>q.id===prefs.title).n}</b></p>`:''}<p class="dim" style="margin-block:6px"><span class="xpn">${fmt(d.rx)}</span>${nx?` of ${fmt(nx.xp)} XP to ${nx.n}`:' XP. Top rank.'}</p><span class="bar xpbar"><i style="width:${p}%"></i></span></div>${gear}${tab==='train'?'':`<button class="road" data-a="ranks" aria-label="See all ranks">${RANKS.map((x,k)=>`<span class="${k===i?'now':k>i?'off':''}" title="${x.n}: ${fmt(x.xp)} XP">${emblem(k)}</span>`).join('')}</button>`}</div>`
+  :`<div class="mini">${framed(i)}<div class="sp"><b>${r.n}</b>${d.st?` <span class="stars">${'★'.repeat(d.st)}</span>`:''} <span class="dim"><span class="xpn">${fmt(d.rx)}</span> XP</span><span class="bar xpbar"><i style="width:${p}%"></i></span></div>${gear}</div>`);
 }
 function sub(){const w=act.w,e=$('sub');if(!e||!w)return;const n=w.ex.reduce((a,x)=>a+flat(x.sets.filter(s=>s.done)).reduce((b,s)=>b+setN(x.n,s),0),0);e.innerHTML=w.edit?'Editing '+day(w.start):`${clock((Date.now()-w.start)/1000)} <b class="acc">${n?`+${dbl(50+(fxNow()?.f||0)+Math.min(w.dl?n*2:n,40)*10+comboXp(w.ex.map(x=>({sets:x.sets.filter(s=>s.done)}))),w.start)} XP${weekend(w.start)?', double':''}`:'0 XP'}</b>`}
 function render(){
@@ -599,7 +601,7 @@ function todayCard(rs){                                      // returns [html, i
   const t=today(),did=hist().filter(w=>ymd(w.start)===t),now=new Date().getDay(),td=rs.find(r=>rday(r)===now&&!did.some(w=>w.rid===r.id)),n=nextR(rs),nd=rday(n),when=nd==null?'':(nd-now+7)%7===1?' tomorrow':' on '+dayName(nd),nx=`Next up: <b>${esc(n.name)}</b>${nd!=null&&dayName(nd)===n.name.trim()?'':when}.`;
   if(did.length&&!td)return[`<section class="card tdy"><p class="acc"><b>Done for today</b></p><h2>${esc(did[0].name)}</h2><p class="dim">${nx}</p></section>`];
   if(prefs.wo&&weekend(Date.now()))return[`<section class="card tdy"><p class="acc"><b>Weekend off</b></p><h2>Rest up</h2><p>Your streak is safe. ${nx}</p><p class="dim">If you do train, XP counts double today.</p></section>`];
-  return td?[bigR(td,'Today'),td.id]:[bigR(n,nd==null?'Up next':'Up next'+when),n.id];
+  return td?[bigR(td,'Today'),td.id]:[bigR(n,'Up next'+(nd!=null&&dayName(nd)===n.name.trim()?'':when)),n.id];
 }
 /* one reminder at a time. Dismiss it and the next one shows */
 const oneNote=()=>[coachNudge,dlCard,recapNudge,nudge].reduce((h,f)=>h||f(),'');
@@ -607,7 +609,7 @@ const claimRow=()=>{const l=unclaimed(),c=chests().length;return l.length?`<sect
 const evLine=()=>{const e=evNow();return e?`<button class="card evl2" data-a="nav" data-v="quests"><svg viewBox="0 0 120 116" aria-hidden="true">${EVI[e.k]}</svg><span class="sp"><b>${EVN[e.k][0]}</b><span class="dim">${evLeft(e)}</span></span><span aria-hidden="true">›</span></button>`:''};
 function vStart(){
   const h=hist(),all=routines(),idle=r=>r.off||(BUILT.some(b=>b.id===r.id)&&!RT[r.id]&&!h.some(w=>w.rid===r.id)),on=all.filter(r=>!idle(r)),away_=all.filter(idle),[card,id]=todayCard(on),rest_=on.filter(r=>r.id!==id).sort((a,b)=>(rday(a)??9)-(rday(b)??9));
-  return dsCard()+card+claimRow()+duelStrip()+oneNote()+(weekend(Date.now())&&!prefs.wo?'<section class="card wkd"><b class="big">2×</b><span class="sp"><b>Double XP weekend</b><button class="lnk" data-a="streak">Don\'t train on weekends?</button></span></section>':'')+evLine()+`<section><h2>Today's quests</h2><div class="card">${dailyQ()}</div></section>
+  return dsCard()+card+claimRow()+duelStrip()+oneNote()+evLine()+`<section><h2>Today's quests</h2><div class="card">${dailyQ()}</div></section>
   ${rest_.length?`<section><h2>Other workouts</h2><div class="card wrs">${rest_.map(rowR).join('')}</div></section>`:''}${planCard()}
   <section class="btns"><button data-a="plans">Ready plans</button><button data-a="redit" data-v="">New workout</button><button data-a="start" data-v="">Empty workout</button><button data-a="deload">Deload week</button></section>
   ${away_.length?`<details class="fold"><summary>Put away (${away_.length})</summary><div class="card wrs">${away_.map(rowR).join('')}</div></details>`:''}`;
@@ -1532,7 +1534,7 @@ function tstop(){
 
 /* rest timer */
 function tick(){
-  if(!document.hidden&&prefs.ds&&prefs.ds.d!==today())dsDay();
+  if(!document.hidden&&prefs.ds&&prefs.ds.d!==today()){dsDay();head()}
   if(!document.hidden&&net)sync(tab==='quests'&&qv==='friends'?60:600);
   comboTxt();
   if(tab==='train'&&act.w)sub();
