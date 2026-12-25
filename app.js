@@ -242,7 +242,22 @@ const petN=n=>{const t=petFrom(n);return hist().filter(w=>w.end>t).length},petSt
 const petPic=n=>{const c=petN(n);return petArt(n,petStage(c),c/GROW[0])};
 const petLine=n=>{const c=petN(n),s=petStage(c),l=GROW[s]-c;return s>2?'Fully grown':`${l} more workout${l===1?'':'s'} ${['to hatch','to grow up','to become an elder'][s]}`};
 const framed=i=>{const f=worn('frame'),e=emblem(i);return f?e.replace('viewBox="0 0 120 120"','viewBox="-20 -20 160 160" class="fr"').replace('aria-hidden="true">','aria-hidden="true">'+ART.frame(f-1)):e};
-const kitPic=id=>{const[k,n]=id.split('-');return k==='pet'?petPic(+n):k==='relic'?ART2.relic(n-1):k==='frame'?emblem(rankOf(derive().rx)).replace('viewBox="0 0 120 120"','viewBox="-20 -20 160 160"').replace('aria-hidden="true">','aria-hidden="true">'+ART.frame(n-1)):fighter(rankOf(derive().rx),{skin:0,cape:0,[k]:+n})};
+/* an outfit, cape or hat by itself, with nobody in it. Hats sit where a head would be, so each is moved to the middle: x, y, width, height */
+const HATBOX={1:[63,-9,74,43],2:[59,-1,82,23],3:[66,-26,68,56],4:[56,-1,88,57],5:[64,-2,72,80],6:[66,-12,90,49],21:[70,-12,60,48],22:[66,-18,68,52],23:[67,11,66,29],24:[43,-14,113,51],25:[58,-8,84,44],26:[73,-20,56,54],27:[70,-4,60,38]};
+function gearItem(k,n,t){
+  const sh=(c,l)=>l>0?mix(c,255,l):mix(c,0,-l),P=(p,f)=>`<polygon points="${p}" fill="${f}" stroke="#0b0e10" stroke-width="2.500" stroke-linejoin="round"/>`,flip=p=>p.split(' ').map(q=>{const[x,y]=q.split(',');return(200-x)+','+y}).join(' '),both=(p,c,a,b)=>P(p,sh(c,a))+P(flip(p),sh(c,b));
+  let box,s;
+  if(k==='hat'){box=HATBOX[n]||[50,-20,100,80];s=ART2.HAT[n-1][2]}
+  else if(k==='cape'){const[,c,g]=ART.CAPE[n-1];box=[20,58,160,162];s=ART.cape(n-1)+both('100,66 70,70 60,88 82,92 100,84',c,.22,-.08)+`<circle cx="100" cy="80" r="9" fill="${g}" stroke="#0b0e10" stroke-width="2.500"/><circle cx="97" cy="77" r="2.500" fill="#fff" opacity=".8"/>`}
+  else{const c=ART.SKIN[n-1][1],le='#6f4d35';box=[34,18,132,186];
+    s=both('77,140 100,140 97,202 74,202',c,-.1,-.3)+both('73,190 98,190 97,202 73,202',c,-.3,-.45)   // trousers
+      +both('66,78 48,92 34,142 54,148 72,108',c,.12,-.12)+both('37,132 58,138 54,150 33,144',le,.1,-.15)   // sleeves
+      +both('66,78 100,72 100,142 76,142 70,110',c,.05,-.15)+both('75,132 100,132 100,145 75,145',le,.1,-.1)+P('91,129 109,129 109,148 91,148','#d9b45a')
+      +both('100,20 80,30 72,56 64,80 82,92 100,98',c,.18,-.08)+P('100,36 86,45 84,62 91,76 100,82 109,76 116,62 114,45','#12181b')}   // hood, empty
+  const z=Math.min(150/box[2],176/box[3]);
+  return`<svg viewBox="0 0 200 236" class="gi" aria-hidden="true">${ART.aura(t,200,236)}<g transform="translate(100 118) scale(${z.toFixed(2)}) translate(${-(box[0]+box[2]/2)} ${-(box[1]+box[3]/2)})">${s}</g></svg>`;
+}
+const kitPic=id=>{const[k,n]=id.split('-');return k==='pet'?petPic(+n):k==='relic'?ART2.relic(n-1):k==='frame'?`<svg viewBox="-24 -24 168 168" aria-hidden="true">${ART.frame(n-1)}</svg>`:gearItem(k,+n,tierOf(id))};
 /* a chest for every week in which all weekly quests were finished */
 const chests=()=>{const it=derive().items;return[...new Set(Object.keys(it).filter(k=>/^q\d+-0$/.test(k)).map(k=>+k.slice(1,-2)))].filter(n=>!CH[n]&&[1,2,3].every(i=>it['q'+n+'-'+i])).sort((a,b)=>a-b)};
 function kitRow(id){const[k,n]=id.split('-'),on=worn(k)===+n,t=tierOf(id),s=k==='pet'?petStage(petN(+n)):1;return`<div class="kit tb t${t} up${upl(id)}" style="--c:${ART.TCOL[t]}" data-kit="${id}">${kitPic(id)}<div>${chip(t)}<b>${kitName(id)}</b>${STARS(upl(id))}${k==='pet'?`<span class="dim">${STAGE[s]}. ${petLine(+n)}.</span>`:''}${s?fxList(id,s)+(k==='pet'?`<span class="fxl">${moveOf(+n)[0]}: every 4th set</span>`:''):'<span class="dim">Its bonuses start when it hatches.</span>'}<button data-a="kit" data-v="${id}" aria-pressed="${on}">${k==='pet'?(on?'With you':'Bring along'):on?'Wearing':'Wear'}</button>${k==='pet'?'':forgeBtn(id)}</div></div>`}
@@ -1958,8 +1973,8 @@ function rvgo(v,_i,_j,b){
 }
 /* a look at the season to come. Its gear stays black until it is won, like everything else */
 function nextSea(s){
-  const k=(s.k+1)%ADV.S.length,x=ADV.S[k],id=['cape','skin','hat'].map(g=>g+'-'+(ADV.BASE+1+k)),won=id.every(ownsKit),w=Math.ceil((s.end-Date.now())/6048e5);
-  return`<section style="--c:${x[1]}"><h2>Next season</h2><div class="nxs"><span class="nxb">${ADV.scene(k)}</span><span class="nxf ${won?'':'no'}">${fighter(rankOf(derive().rx),{skin:ADV.BASE+1+k,cape:ADV.BASE+1+k,hat:ADV.BASE+1+k})}</span><div><h3>${x[0]}</h3><p>${x[5]}</p><p><b>Starts ${new Date(s.end).toLocaleDateString('en-US',{month:'long',day:'numeric'})}</b>, ${w===1?'in less than a week':`in ${w} weeks`}</p></div></div>${prizeRow(id,g=>'Level '+{cape:10,skin:20,hat:30}[g.split('-')[0]])}</section>`;
+  const k=(s.k+1)%ADV.S.length,x=ADV.S[k],id=['cape','skin','hat'].map(g=>g+'-'+(ADV.BASE+1+k)),w=Math.ceil((s.end-Date.now())/6048e5);
+  return`<section style="--c:${x[1]}"><h2>Next season</h2><div class="nxs"><span class="nxb">${ADV.scene(k)}</span><div><h3>${x[0]}</h3><p>${x[5]}</p><p><b>Starts ${new Date(s.end).toLocaleDateString('en-US',{month:'long',day:'numeric'})}</b>, ${w===1?'in less than a week':`in ${w} weeks`}</p></div></div>${prizeRow(id,g=>'Level '+{cape:10,skin:20,hat:30}[g.split('-')[0]])}</section>`;
 }
 function seasn(){
   const s=seaNow(),nx=s.lv<ADV.LV?ADV.prize(s.lv+1):null,at=s.stars-s.lv*ADV.STEP,pt=p=>p.s?p.s+' shards':p.x?p.x+' XP':'Gear',id=k=>k+'-'+(ADV.BASE+1+s.k);
