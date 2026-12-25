@@ -1392,6 +1392,7 @@ const A={
   lv(v){lv=v;render()},sv(v){sv=v;cw=null;render()},gv(v){gv=v;calM=0;render()},cal(v){calM+=+v;render()},calday:calDay,cw(v){cw=coachWeek()+ +v;render()},coachgo(v){ls.set('coach',+v);cw=+v;sv='coach';A.tab('stats')},coachx(v){ls.set('coach',+v);render()},addto:addTo,addto2:addTo2,zsave:zSave,addshot(){$('shot').click()},shot,shotsave:shotSave,shotdel:shotDel,
   story,storyread(v){speak(STORY[v][1].join(' '),1)},prestige,presgo,arm(v){save('prefs',{...prefs,arm:prefs.arm===+v?null:+v});render();wardrobe()},fuse(){fuP=[];fusePick()},fusep(v){fuP=fuP.includes(+v)?fuP.filter(x=>x!==+v):[...fuP,+v].slice(-2);fusePick()},fusego:fuseGo,
   vo(){save('prefs',{...prefs,vo:voiceOn()?2:1});if(!voiceOn())hushNow();render();if(voiceOn())say('Announcer on.')},mu(){save('prefs',{...prefs,mu:musicOn()?2:1});if(musicOn())audio();musicTick();render()},
+  hello(v){save('prefs',{...prefs,unit:v});dlg.close();render()},
   shop,buy,forge,forgego:forgeGo,build:building,replay,pcard,nick(){save('prefs',{...prefs,nick:$('nick').value.trim().slice(0,18)||null});pcard()},golo(v){dlg.close();qv='loot';lo=v;render();scrollTo(0,0)},
   chest,chestgo:chestGo,kit,pet:petCard,timer,tgo,tstop,
   claim,qv(v){qv=v;render();if(v==='map')document.getElementById('me')?.scrollIntoView({block:'center'})},jump:hop,land,door,knock,unseal,prism(){save('prefs',{...prefs,glow:prefs.glow?null:1});render();open(bar('Behind the door')+vault.page())},pets(){dlg.close();qv='loot';lo='pets';A.tab('quests')},lo(v){lo=v;render()},item,bossgo(){open(bar('Boss fight')+bossCard())},tree(v){tree=+v;render()},skill,
@@ -1517,10 +1518,10 @@ function fixNames(){
 
 /* start */
 for(const k in pend)put(k,pend[k]);
+const fresh=!ls.get('seeded',0)&&!Object.keys(pend).length&&!act.w;
 if(!ls.get('seeded',0)){
-  for(const w of SEED.workouts)if(!('w/'+w.id in pend))save('w/'+w.id,cleanW(w));
-  for(const x of SEED.routines)if(!('r/'+x.id in pend))save('r/'+x.id,cleanR(x));
-  if(!('prefs' in pend)&&!act.w)save('prefs',{...prefs,unit:'kg'});
+  /* someone new starts with nothing logged. Pounds in the US, kilos everywhere else */
+  if(fresh)save('prefs',{...prefs,unit:/-US\b/i.test(navigator.language)?'lb':'kg'});
 }else if(ls.get('seeded',0)<2){
   /* correct the first set of starter workouts where they are already on the phone */
   const hs='Handstand push-up';
@@ -1553,6 +1554,7 @@ ls.set('seeded',5);
 if(prefs.vault)unlockV();
 if(!prefs.egg)save('prefs',{...prefs,egg:Date.now()});                     // the first egg arrives with this version
 render();loadPhotos();setInterval(tick,250);tick();setInterval(musicTick,180);
+if(fresh){ls.set('intro',1);open(`<div class="win"><div class="stage">${fighter(0)}</div><h1>Welcome</h1><p style="margin-block:10px 14px">Every set you do hits a boss, earns XP and makes your fighter stronger. You start at Copper. Bedrock is the top.</p><p style="margin-bottom:8px"><b>Which weights do you use?</b></p><div class="row" style="margin-bottom:14px">${['kg','lb'].map(u=>`<button class="sp ${prefs.unit===u?'go':''}" data-a="hello" data-v="${u}">${u==='kg'?'Kilos (kg)':'Pounds (lb)'}</button>`).join('')}</div><p class="dim">Everything you log stays on this phone. Had the app before? Load your backup in Settings.</p></div>`)}
 if(!ls.get('intro',0)){ls.set('intro',1);const d=derive(),i=rankOf(d.rx);if(d.all.w&&!act.w)open(`<div class="win">${emblem(i)}<p>Level ${i+1}</p><h1>You start at ${RANKS[i].n}</h1><p style="margin-block:12px 18px">Your ${d.all.w} logged workout${d.all.w>1?'s':''} earned you ${fmt(d.xp)} XP. Tick sets, beat your bests and finish quests to climb to Bedrock.</p><button class="go w" data-a="close">Let's go</button></div>`)}
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker' in navigator){
