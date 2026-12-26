@@ -1,4 +1,4 @@
-/* the Tower, seasons, classes and the rival: names, numbers and drawings. What a workout is worth is worked out in app.js.
+/* the Tower, seasons and classes: names, numbers and drawings. What a workout is worth is worked out in app.js.
    Nothing here can take XP, gear or progress away */
 const ADV=(()=>{
   const hx=(h,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-Math.abs(k))+(k>0?255:0)*Math.abs(k)).toString(16).padStart(2,'0')).join(''),K='#0b0e10';
@@ -63,10 +63,5 @@ const ADV=(()=>{
     const head=l<5||hat?'':c===1?B('82,34 62,30 50,12 54,-8 62,10 74,18 88,20','#efe4c8',.2,-.12)+P('80,38 120,38 122,28 100,22 78,28','#b8322c'):c===2?P('100,8 74,26 66,62 76,88 82,60 86,40 100,32','#4f9452')+P('100,8 126,26 134,62 124,88 118,60 114,40 100,32','#356e3b'):P('78,40 122,40 122,30 78,30','#f0a03c')+P('121,31 146,24 140,36 121,38','#ffc06b')+P('121,36 142,46 130,50 120,41','#d9822a');
     return{back,body,head}};
 
-  /* ---- the rival. A new one turns up after three wins */
-  const R=[['Vex','#7d3b46','#ff5a4d',1],['Korra','#3b5a7d','#5fd3e6',2],['Dusk','#56407d','#c79aff',3],['Brakk','#7d5a3b','#ffb93d',1],['Sable','#3a4149','#8fe6a0',2],['Onyx','#2f3b46','#ff9df0',3],['Riven','#6b6b3a','#ffe07a',1],['Echo','#3b7d73','#e9f8ff',2]];
-  const SAY=[['Was that it? Next week I bring more.','Lucky. I slipped.','Fine. You earned that one.','I need a rest day after that.'],['Close. See you next Friday.','I trained while you slept. Come back stronger.','Good fight. Same time next week?','You had me worried there.']];
-  /* how much of the week's work the rival has done by the end of each day, Sunday first */
-  const DAYS=[0,.22,.41,.6,.8,1,1];
-  return{FL,floor,tower,S,scene,LV,STEP,prize,BASE,TWR,aside,ids,isT,C,TOP,need,level,power,look,R,SAY,DAYS};
+  return{FL,floor,tower,S,scene,LV,STEP,prize,BASE,TWR,aside,ids,isT,C,TOP,need,level,power,look};
 })();
