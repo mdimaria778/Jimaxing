@@ -84,7 +84,13 @@ Cycling|Cardio|sc|bike|Set the seat so your knee is slightly bent at the bottom;
 Rowing machine|Cardio|sc|rower|Push with your legs first, then lean back, then pull to your ribs;Reverse the order on the way in;Keep your back straight
 Stair climber|Cardio|sc|stairs|Put your whole foot on each step;Stay upright and hold the rails lightly;Push through your heels
 Cross trainer|Cardio|sc|cross|Stand tall with your feet flat on the pedals;Push and pull the handles in time with your legs;Keep the movement smooth
-Jump rope|Cardio|sc|rope|Turn the rope with your wrists, elbows close;Jump just high enough to clear it;Land softly on the balls of your feet`.split('\n').map(l=>{const[n,g,f,p,how]=l.split('|');return{n,g,b:f.includes('b'),s:f.includes('s'),c:f.includes('c'),w:f.includes('w'),pic:p.replace(/[~*]/,''),sim:p.includes('~'),one:p.includes('*'),how:how.split(';')}});
+Jump rope|Cardio|sc|rope|Turn the rope with your wrists, elbows close;Jump just high enough to clear it;Land softly on the balls of your feet
+Side plank|Core|s|splank|Lie on your side with your elbow under your shoulder;Lift your hips until your body is one straight line;Keep your top shoulder stacked over the bottom one;Do the same time on both sides
+Vertical flag|Back|s|vflag|Hold a fixed upright bar with your top hand overhand and your hands well wider than your shoulders;Push hard with your bottom arm and pull with your top arm, both straight;Lift your feet off the floor and hold your body upright beside the bar;Swap sides each set
+Tuck human flag|Back|s|tflag|Start from a steady vertical flag;Bring your knees in and let your hips drift out to the side;Hold your back level with the floor, bottom arm locked;Swap sides each set
+One-leg human flag|Back|s|oflag|From the tuck, straighten your top leg out to the side;Keep the other knee tucked in;Keep your hips facing forward, and swap sides each set
+Straddle human flag|Back|s|sflag|Straighten both legs and open them wide;The wider your legs, the easier it is;Keep pushing with your bottom arm, and swap sides each set
+Human flag|Back|s|hflag|Legs together and straight, body level with the floor;Bottom arm locked and pushing, top arm pulling;Come down slowly when your hips drop, and swap sides each set`.split('\n').map(l=>{const[n,g,f,p,how]=l.split('|');return{n,g,b:f.includes('b'),s:f.includes('s'),c:f.includes('c'),w:f.includes('w'),pic:p.replace(/[~*]/,''),sim:p.includes('~'),one:p.includes('*'),how:how.split(';')}});
 
 /* xp is the total needed to reach the rank. accent is the on-screen colour, gem the emblem's own colour */
 const RANKS=[
@@ -151,7 +157,8 @@ chain(2,4,'k','Lift {} on a barbell exercise',m=>m.bar,[[60,60,'Iron'],[100,200,
 const PATHS=[
 {id:'fl',n:'Front lever',s:[['Tuck front lever','Tuck front lever hold (seconds)',20,2],['Advanced tuck','Advanced tuck front lever (seconds)',15,2],['One leg out','One-leg front lever (seconds)',10,2],['Straddle','Straddle front lever (seconds)',10,2],['Full front lever','Front lever (seconds)',5,1]]},
 {id:'ls',n:'L-sit',s:[['Tuck L-sit','Tuck L-sit (seconds)',20,2,'L-sit progression (seconds)'],['One leg out','One-leg L-sit (seconds)',15,2],['Full L-sit','L-sit (seconds)',10,2],['Strong L-sit','L-sit (seconds)',30,1]]},
-{id:'hs',n:'Freestanding handstand push-up',s:[['Pike push-up','Pike push-up',10,2],['Elevated pike push-up','Elevated pike push-up',8,2],['Wall handstand push-up','Handstand push-up',5,2],['Freestanding handstand','Freestanding handstand (seconds)',20,2],['Freestanding push-up','Freestanding handstand push-up',1,1]]}];
+{id:'hs',n:'Freestanding handstand push-up',s:[['Pike push-up','Pike push-up',10,2],['Elevated pike push-up','Elevated pike push-up',8,2],['Wall handstand push-up','Handstand push-up',5,2],['Freestanding handstand','Freestanding handstand (seconds)',20,2],['Freestanding push-up','Freestanding handstand push-up',1,1]]},
+{id:'hf',n:'Human flag',s:[['Side plank','Side plank',45,2],['Vertical flag','Vertical flag',15,2],['Tuck flag','Tuck human flag',10,2],['One leg out','One-leg human flag',8,2],['Straddle flag','Straddle human flag',5,2],['Full human flag','Human flag',5,1]]}];
 /* Strength levels: estimated one-rep max in kg by bodyweight, beginner to elite (added weight for dips and pull-ups).
    Selected rows from strengthlevel.com, read December 2026. */
 const STD={"Bench press":{m:{"50":[27,41,58,78,101],"60":[37,53,72,95,119],"70":[47,64,85,110,136],"80":[56,75,98,124,151],"90":[65,85,109,137,165],"100":[73,95,120,149,179],"110":[81,104,131,160,191]},f:{"50":[14,25,40,58,79],"60":[19,31,47,66,88],"70":[22,36,53,74,96],"80":[26,40,59,80,104],"90":[30,45,64,86,111],"100":[33,49,69,92,117],"110":[36,53,73,97,123]}},
@@ -240,6 +247,8 @@ Barbell row,Dumbbell row,Chest-supported row,Seated cable row|la|rd bi tp
 Lat pulldown,Neutral-grip lat pulldown,Pull-up,Weighted pull-up,Chin-up|la|bi rd
 Shrug|tp|fo
 Tuck front lever hold (seconds),Advanced tuck front lever (seconds),One-leg front lever (seconds),Straddle front lever (seconds),Front lever (seconds)|la ab|rd
+Vertical flag,Tuck human flag,One-leg human flag,Straddle human flag,Human flag|la ab sh|fo
+Side plank|ab|sh gl
 Squat,Front squat,Goblet squat,Leg press,Lunge,Bulgarian split squat|qu gl|ha
 Romanian deadlift|ha gl|lb
 Hip thrust|gl|ha
@@ -283,10 +292,10 @@ const PLANS=[
 /* sore spots. How hard an exercise is on a joint: hi is 2, lo is 1, no is 0, and ok means never more than 1.
    Anything not named falls back to the main muscles it works (m). General training guidance, not medical advice */
 const HURT={
-sh:{n:'Shoulder',no:/leg press|calf|hack|hammer strength leg/i,ok:/rear|reverse|face pull/i,hi:/overhead|shoulder press|military|push press|jerk|snatch|handstand|pike push|\bdips?\b|upright row|behind|front lever|back lever|planche|muscle.?up|bench press|incline.*press|\bfly|flye|crossover|thruster|turkish|pullover|kipping|arnold/i,lo:/press|push.?up|pull.?up|chin.?up|pull.?down|raise|\brows?\b|skull|l-sit|farmer|carry|ab wheel|hang|swing|clean|throw|^(barbell |back |front )?squat$/i,m:['sh','rd','ch','la']},
-el:{n:'Elbow',no:/leg curl|hamstring|nordic|leg press|calf/i,ok:/hammer|rope/i,hi:/skull|overhead tri|triceps ext|french press|\bdips?\b|close.?grip|chin.?up|weighted pull|barbell curl|preacher|handstand push|jm press|muscle.?up|rope climb/i,lo:/press|push.?up|curl|push.?down|kickback|pull.?up|pull.?down|\brows?\b|front lever|handstand/i,m:['tr','bi','fo']},
-wr:{n:'Wrist',no:/leg curl|hamstring|nordic|leg raise|knee raise|rowing machine|leg press/i,ok:/hammer|push.?down/i,hi:/push.?up|handstand|planche|l-sit|front squat|wrist|barbell curl|ab wheel|clean|snatch|crow|burpee|mountain climber/i,lo:/bench press|overhead press|barbell|dumbbell.*press|\bdips?\b|skull|curl|farmer|deadlift|\brows?\b|pull.?up|chin.?up|kettlebell/i,m:['fo']},
-lb:{n:'Lower back',no:/chest-supported|seated leg curl/i,ok:/goblet|split|hack|belt squat|wall/i,hi:/deadlift|barbell row|bent.?over|good morning|squat|clean|snatch|swing|ab wheel|back ext|hyperext|superman|sit.?up|t.?bar|pendlay|atlas/i,lo:/overhead press|leg press|lunge|hip thrust|dumbbell row|cable row|farmer|leg raise|knee raise|crunch|l-sit|shrug|front lever|\brun|rowing|twist|standing calf/i,m:['lb']},
+sh:{n:'Shoulder',no:/leg press|calf|hack|hammer strength leg/i,ok:/rear|reverse|face pull/i,hi:/human flag|vertical flag|overhead|shoulder press|military|push press|jerk|snatch|handstand|pike push|\bdips?\b|upright row|behind|front lever|back lever|planche|muscle.?up|bench press|incline.*press|\bfly|flye|crossover|thruster|turkish|pullover|kipping|arnold/i,lo:/side plank|press|push.?up|pull.?up|chin.?up|pull.?down|raise|\brows?\b|skull|l-sit|farmer|carry|ab wheel|hang|swing|clean|throw|^(barbell |back |front )?squat$/i,m:['sh','rd','ch','la']},
+el:{n:'Elbow',no:/leg curl|hamstring|nordic|leg press|calf/i,ok:/hammer|rope/i,hi:/human flag|vertical flag|skull|overhead tri|triceps ext|french press|\bdips?\b|close.?grip|chin.?up|weighted pull|barbell curl|preacher|handstand push|jm press|muscle.?up|rope climb/i,lo:/press|push.?up|curl|push.?down|kickback|pull.?up|pull.?down|\brows?\b|front lever|handstand/i,m:['tr','bi','fo']},
+wr:{n:'Wrist',no:/leg curl|hamstring|nordic|leg raise|knee raise|rowing machine|leg press/i,ok:/hammer|push.?down/i,hi:/human flag|vertical flag|push.?up|handstand|planche|l-sit|front squat|wrist|barbell curl|ab wheel|clean|snatch|crow|burpee|mountain climber/i,lo:/bench press|overhead press|barbell|dumbbell.*press|\bdips?\b|skull|curl|farmer|deadlift|\brows?\b|pull.?up|chin.?up|kettlebell/i,m:['fo']},
+lb:{n:'Lower back',no:/chest-supported|seated leg curl/i,ok:/goblet|split|hack|belt squat|wall/i,hi:/deadlift|barbell row|bent.?over|good morning|squat|clean|snatch|swing|ab wheel|back ext|hyperext|superman|sit.?up|t.?bar|pendlay|atlas/i,lo:/overhead press|leg press|lunge|hip thrust|dumbbell row|cable row|farmer|leg raise|knee raise|crunch|l-sit|shrug|front lever|human flag|vertical flag|side plank|\brun|rowing|twist|standing calf/i,m:['lb']},
 hp:{n:'Hip',no:/triceps|calf/i,ok:/bodyweight glute bridge/i,hi:/squat|deadlift|lunge|hip thrust|leg press|step.?up|good morning|\brun|sprint|jump|swing/i,lo:/leg raise|knee raise|l-sit|cycl|bike|stair|rowing machine|cross trainer|back ext|walk/i,m:['gl']},
 kn:{n:'Knee',no:/calf|farmer/i,ok:/leg curl/i,hi:/squat|lunge|leg press|leg ext|step.?up|\brun|jump|sprint|stair|burpee|pistol|\bbox/i,lo:/deadlift|cycl|bike|rowing machine|hip thrust|cross trainer|walk|clean|snatch|swing/i,m:['qu']},
 an:{n:'Ankle',no:/seated leg curl/i,ok:/seated calf/i,hi:/calf|\brun|jump|sprint|lunge|split squat|step.?up|stair|burpee|\bbox/i,lo:/squat|walk|leg press|clean|snatch|cross trainer|deadlift/i,m:['ca']}};

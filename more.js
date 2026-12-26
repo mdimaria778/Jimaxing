@@ -1829,7 +1829,6 @@ Hug a ball|Mobility|s
 Hug keens to chest|Legs||gl|ha qu
 Hug knees to chest|Mobility|s
 Hula hooping|Cardio|sc
-Human flag|Back|s|la|bi fo
 Human flag raise|Back||la|bi rd
 Hurdle hop|Legs||qu gl|ca ha
 Hurling|Cardio|sc
@@ -3046,7 +3045,6 @@ Side laterals to front raise|Shoulders||sh|tp|lateral into combo and
 Side leg raises|Mobility|s
 Side lying groin stretch|Mobility|s
 Side neck stretch|Mobility|s
-Side plank|Core|s|ab|sh gl
 Side plank hip adduction|Legs||gl|ab
 Side plank hip dip|Core||ab|gl
 Side plank lateral raise|Shoulders||sh|ab gl|with dumbbell shoulder
@@ -3484,7 +3482,6 @@ Stool scoot|Legs||qu gl|ha
 Straddle back lever|Back|s|la|bi fo
 Straddle compression lift|Core||ab gl|qu
 Straddle handstand|Shoulders|s|sh ab|tr
-Straddle human flag|Back|s|la|bi fo
 Straddle L-sit|Shoulders|s|sh ab|tr
 Straddle maltese|Core||ab|sh ch
 Straddle planche|Core|s|ab|sh tr ch
@@ -3755,7 +3752,6 @@ Tuck front lever raise|Back||la|bi rd
 Tuck front lever row|Back||la|bi rd
 Tuck handstand|Shoulders|s|sh ab|tr
 Tuck hold|Core|s|ab|sh gl
-Tuck human flag|Back|s|la|bi fo
 Tuck jump|Legs||qu gl|ca ha|knee double leg
 Tuck planche hold|Shoulders|s|sh ab|tr
 Tuck planche push-up|Shoulders||sh|tr ab
