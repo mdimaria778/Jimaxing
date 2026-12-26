@@ -152,6 +152,8 @@ chain(2,3,'h','Hit your water target on # days',m=>m.water,[[7,60,'Refreshed'],[
 chain(2,4,'k','Lift {} on a barbell exercise',m=>m.bar,[[60,60,'Iron'],[100,200,'Steel'],[140,500,'Tungsten'],[180,1200,'Adamant']],1);
 }
 
+/* the last skill: opens when every other one is unlocked. Hercules had twelve labours. The laurel and lion are his */
+const APEX={id:'apex',n:'The Thirteenth Labour',xp:5000,fx:{b:13,f:13},ic:'<path d="M12 6l1.700 3.500 3.900.500-2.800 2.700.700 3.800L12 14.700l-3.500 1.800.700-3.800L6.400 10l3.900-.500z"/><path d="M7 20.500C1.500 17 .500 10 4 4M17 20.500C22.500 17 23.500 10 20 4M2.200 9l3 .800M2.500 13.500l3-.500M4.500 17.500l2.500-1.800M21.800 9l-3 .800M21.500 13.500l-3-.500M19.500 17.500L17 15.700"/>'};
 /* added once to a phone that does not have them yet */
 /* skill paths: step, exercise, target, sets needed in one workout, and an older exercise that counts too */
 const PATHS=[
