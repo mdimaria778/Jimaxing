@@ -132,7 +132,7 @@ const grad=(id,a,b)=>`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><st
 /* the big picture at the top of a land's page */
 function scene(k,c,off){
   const r=rnd(k+21),q=off?sh(c,-.45):c;
-  return`<svg viewBox="0 0 360 170" class="scene" aria-hidden="true"><defs>${grad('sc',sh(q,-.35),sh(q,-.75))}</defs><rect width="360" height="170" fill="url(#sc)"/><path d="M0 170${ridge(86,34,r,30)}V170Z" fill="${sh(q,-.6)}"/><path d="M0 170${ridge(118,18,r,45)}V170Z" fill="${sh(q,-.7)}"/>${at(180,152,1.12,MARK[k](q))}${[[34,158,1.1],[84,150,.8],[286,150,.85],[330,160,1.15]].map(([x,y,s],i)=>at(x,y,s,PROP[SET[k][i%3]](sh(q,-.15)))).join('')}<path d="M0 170${ridge(162,6,r,60)}V170Z" fill="${sh(q,-.82)}"/>${off?'':air(k,10,350,10,150,r)}</svg>`;
+  return`<svg viewBox="0 0 360 170" class="scene" aria-hidden="true"><defs>${grad('sc'+k,sh(q,-.35),sh(q,-.75))}</defs><rect width="360" height="170" fill="url(#sc${k})"/><path d="M0 170${ridge(86,34,r,30)}V170Z" fill="${sh(q,-.6)}"/><path d="M0 170${ridge(118,18,r,45)}V170Z" fill="${sh(q,-.7)}"/>${at(180,152,1.12,MARK[k](q))}${[[34,158,1.1],[84,150,.8],[286,150,.85],[330,160,1.15]].map(([x,y,s],i)=>at(x,y,s,PROP[SET[k][i%3]](sh(q,-.15)))).join('')}<path d="M0 170${ridge(162,6,r,60)}V170Z" fill="${sh(q,-.82)}"/>${off?'':air(k,10,350,10,150,r)}</svg>`;
 }
 /* o: gems, xps, me, pos (rank + part of the way), emblem(k), hero, pet, boss {svg,name,p}, camps [{p,on}], next [line, line], fmt */
 function map(o){
