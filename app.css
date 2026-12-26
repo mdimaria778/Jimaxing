@@ -367,3 +367,6 @@ dialog .seg .sp{font-size:15px;padding-inline:2px;flex:1 1 auto}
 @media(max-width:345px){nav .tabs{padding-inline:0}nav .tabs button{font-size:12px}}
 .tkc .calk{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px}.tkc .calk span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.tkc .calk i{margin:0}.tkc .ttl{display:flex;align-items:center;justify-content:center;gap:10px}.tkc .ttl .chev{rotate:90deg}
 .pst{margin:-6px 0 22px;gap:12px;flex-wrap:nowrap}.pstb{margin:-4px 0 22px}.pstf input,.pstf select{min-width:0}
+.tcal .aw{background-image:repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--ink) 15%,transparent) 5px 8px)}.tkc .calk i.aw{background:var(--p) repeating-linear-gradient(135deg,transparent 0 3px,var(--dim) 3px 5px)}.awb button{flex:none}
+.quo q.s4{font-size:18px}.quo.big_ q.s4{font-size:23px}.nkj{font-size:13px;line-height:1.4;text-align:center;margin-top:14px}
+@media(max-width:345px){.awf label{grid-column:1/-1}}
