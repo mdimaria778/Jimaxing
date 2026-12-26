@@ -1,4 +1,4 @@
-/* more drawings: raid monsters, the base, relics, pet attacks and the lifting figure for replays. Nothing here reads or keeps any data */
+/* more drawings: raid monsters, the yard, relics, pet attacks and the lifting figure for replays. Nothing here reads or keeps any data */
 const ART2=(()=>{
 const hx=(h,t,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.slice(i,i+2),16)*(1-k)+t*k).toString(16).padStart(2,'0')).join('');
 const sh=(c,l)=>l>0?hx(c,255,l):hx(c,0,-l),P=(p,f,w=2)=>`<polygon points="${p}" fill="${f}" stroke="#0b0e10" stroke-width="${w}" stroke-linejoin="round"/>`;
@@ -32,7 +32,7 @@ const relic=n=>`<svg viewBox="0 0 120 120" class="relic" aria-hidden="true">${re
 const ELEM={fire:['#ff8a3d','M12 0Q3 8 5 15Q6 24 14 24Q23 24 22 14Q21 8 16 11Q18 4 12 0Z'],ice:['#9fe4ff','M12 0L15 8L24 7L18 13L21 23L12 17L3 23L6 13L0 7L9 8Z'],bolt:['#ffe45e','M15 0L3 14H11L8 24L21 9H13Z'],claw:['#f1f4f4','M3 1Q10 10 7 23L11 13Q12 6 9 0L15 11Q17 18 14 24L19 12Q19 5 15 0L23 9Q23 16 20 21L24 8Z'],dark:['#a37bff','M12 0A12 12 0 1 0 24 12A9 9 0 0 1 12 0Z'],leaf:['#8fdc6c','M2 22Q0 4 22 2Q24 22 6 20L14 11L4 19Z'],rock:['#c0b7a8','M6 2L18 1L24 11L19 22L7 23L0 13Z'],star:['#fff1b0','M12 0L15 8L24 9L17 15L19 24L12 19L5 24L7 15L0 9L9 8Z'],wave:['#5fd3e6','M0 20Q2 4 14 3Q24 4 22 13Q18 7 14 11Q12 18 24 20Z']};
 const elem=(k,cls='')=>`<svg viewBox="0 0 24 24" class="${cls}" aria-hidden="true"><path d="${ELEM[k][1]}" fill="${ELEM[k][0]}" stroke="#0b0e10" stroke-width="1.200" stroke-linejoin="round"/></svg>`;
 
-/* the base: one thing gets built at each rank. Every building stands on 0,0 */
+/* your yard: one thing gets built at each rank. Every building stands on 0,0 */
 const LAMP='#ffd98a',wood='#8a5a34',stone='#7d858c',roof='#8f3f38';
 const BUILD=[
   ['Campfire','Where every legend starts.',()=>P('-16,0 14,-6 16,0 -14,5',wood)+P('16,0 -14,-6 -16,0 14,5',sh(wood,-.25))+'<g class="flick"><path d="M0 -36Q-16 -18 -10 -7Q-6 0 0 0Q9 0 11 -9Q13 -18 5 -20Q6 -28 0 -36Z" fill="#ff8a3d"/><path d="M0 -21Q-7 -12 -4 -5Q0 0 4 -5Q7 -12 0 -21Z" fill="#ffe08a"/></g>'],
@@ -45,25 +45,24 @@ const BUILD=[
   ['Great hall','Long tables and loud stories.',()=>P('-46,0 46,0 46,-32 -46,-32','#9a6b3f')+P('-54,-30 54,-30 34,-66 -34,-66',roof)+P('-54,-30 0,-30 0,-66 -34,-66',sh(roof,.14))+P('-10,0 10,0 10,-24 0,-30 -10,-24','#2a1d12')+[-32,-20,20,32].map(x=>`<rect x="${x-4}" y="-24" width="8" height="11" fill="${LAMP}" stroke="#0b0e10" stroke-width="1.500"/>`).join('')],
   ['Hero statue','Guess who.',()=>P('-20,0 20,0 16,-14 -16,-14',stone)+P('-13,-14 13,-14 10,-44 -10,-44','#c9b06a')+P('0,-14 13,-14 10,-44 0,-44','#a48c4a')+P('-20,-42 20,-42 12,-58 -12,-58','#dcc47e')+'<circle cx="0" cy="-65" r="9" fill="#c9b06a" stroke="#0b0e10" stroke-width="2"/>'+P('18,-20 22,-20 22,-84 18,-84','#8b7a48',1.5)+P('12,-84 28,-84 24,-96 16,-96','#dcc47e',1.5)],
   ['Bedrock castle','Nothing in the game stands taller.',()=>P('-60,0 60,0 60,-50 -60,-50','#5d6268')+P('0,0 60,0 60,-50 0,-50','#4b5056')+[-60,60].map(x=>P(`${x-14},0 ${x+14},0 ${x+14},-78 ${x-14},-78`,'#6d737a')+P(`${x-18},-78 ${x+18},-78 ${x},-108`,'#ff824d')).join('')+P('-24,-50 24,-50 24,-96 -24,-96','#747a82')+P('-30,-96 30,-96 0,-134','#ff824d')+'<path d="M-13 0V-20A13 13 0 0 1 13 -20V0Z" fill="#17110d" stroke="#0b0e10" stroke-width="2"/>'+[[-40,-34],[40,-34],[0,-76]].map(([x,y])=>`<rect x="${x-4}" y="${y}" width="8" height="12" fill="${LAMP}" stroke="#0b0e10" stroke-width="1.500"/>`).join('')]];
-const SPOT=[[178,262,1],[88,252,1.05],[292,268,.95],[236,222,.9],[318,214,.92],[44,224,.88],[134,182,.8],[256,166,.82],[142,222,.78],[190,140,.86]];
+/* where each one stands in the kingdom picture: the castle and the tower are up in the hills, the rest are in your yard */
+const SPOT=[[150,340,.95],[36,286,.82],[106,344,.82],[52,346,.86],[104,284,.78],[246,286,.78],[36,150,.5],[318,288,.66],[300,344,.62],[324,126,.42]];
 const build=(i,cls='')=>{const w=[80,84,84,84,100,90,120,130,120,170][i];return`<svg viewBox="${-w/2} ${-w+w*.1} ${w} ${w}" class="bld ${cls}" aria-hidden="true">${BUILD[i][2]()}</svg>`};
 const shield=(x,y,c,k=1)=>`<g transform="translate(${x} ${y}) scale(${k})">${P('-9,-11 9,-11 9,2 0,13 -9,2',c,1.5)}${P('0,-11 9,-11 9,2 0,13',sh(c,-.25),1)}<path d="M-5 -3L-1 -1L-5 1ZM5 -3L1 -1L5 1Z" fill="#ffdf6b"/><path d="M-6 -11L-11 -18L-2 -12ZM6 -11L11 -18L2 -12Z" fill="${sh(c,.4)}" stroke="#0b0e10" stroke-width="1"/></g>`;
-/* o: {rank, night, hero, pets, bosses (colours), raids (0 to 3)} */
-function base(o){
-  const n=o.night,sky=n?['#0b1026','#1d2347']:['#3f7fae','#a9cfe0'],S_=o.sea||'summer',ho=o.hol??-1,g=({winter:n?'#5d7287':'#dfe9ee',autumn:n?'#3d3420':'#a08440',spring:n?'#264231':'#62a052'})[S_]||(n?'#22382c':'#4f7f45'),at=(s,x,y,w)=>s.replace('<svg ',`<svg x="${x}" y="${y}" width="${w}" height="${w}" `);let s=`<svg viewBox="0 0 360 300" class="base" role="img" aria-label="Your base"><defs><linearGradient id="bsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect width="360" height="300" fill="url(#bsky)"/>`;
-  s+=n?`<path d="M302 22A18 18 0 1 0 318 50A15 15 0 0 1 302 22Z" fill="#f3ecd0"/>`+[[24,30],[70,52],[118,22],[160,44],[214,20],[248,54],[340,84],[42,82]].map(([x,y],k)=>`<circle cx="${x}" cy="${y}" r="${k%3?1.2:1.9}" fill="#fff" opacity="${k%2?.6:.95}"/>`).join(''):'<circle cx="300" cy="42" r="20" fill="#ffe08a"/><g fill="#fff" opacity=".75"><path d="M40 46Q46 34 58 40Q68 30 78 42Q90 42 88 52H38Q32 48 40 46Z"/><path d="M196 34Q202 24 212 29Q222 22 230 32Q240 32 238 40H194Q190 36 196 34Z"/></g>';
-  s+=`<path d="M0 138L52 74L96 120L150 62L206 122L262 80L360 136V300H0Z" fill="${n?'#1a2438':'#6f93a4'}"/><path d="M0 150Q90 118 180 134Q280 120 360 148V300H0Z" fill="${sh(g,-.22)}"/><path d="M0 196Q110 172 200 188Q290 176 360 194V300H0Z" fill="${g}"/><path d="M178 300Q150 262 184 236Q214 208 190 142" fill="none" stroke="${n?'#5a4a38':'#b99a6a'}" stroke-width="13" stroke-linecap="round" opacity=".75"/>`;
-  s+=[6,20,340,354].map((x,k)=>P(`${x},${148+k%2*8} ${x-13},${186+k%2*8} ${x+13},${186+k%2*8}`,({winter:n?'#3f5a68':'#cfe0e6',autumn:n?'#5a3318':'#d0702c',spring:n?'#5a3a52':'#f0a8c4'})[S_]||(n?'#1c3a2c':'#2f6b43'),1.5)).join('');
-  const order=[9,7,6,4,5,8,3,1,0,2];                      // back to front
-  s+=order.map(i=>{const[x,y,k]=SPOT[i];return i<=o.rank?`<g data-a="build" data-v="${i}" role="button" tabindex="0" aria-label="${BUILD[i][0]}"><ellipse cx="${x}" cy="${y+1}" rx="${[18,36,18,30,38,36,20,54,24,76][i]*k}" ry="5" fill="#0b0e10" opacity=".35"/><g transform="translate(${x} ${y}) scale(${k})">${BUILD[i][2]()}</g></g>`:''}).join('');
-  if(o.bosses.length||o.raids.length){const l=o.bosses,W=l.length*20+o.raids.length*30+12,x0=180-W/2;s+=`<rect x="${x0}" y="277" width="${W}" height="6" rx="3" fill="${wood}" stroke="#0b0e10" stroke-width="1.500"/>`+l.map((c,k)=>shield(x0+16+k*20,288,c,.8)).join('')+o.raids.map((r,k)=>at(relic(r),x0+8+l.length*20+k*30,272,26)).join('')}
-  s+=at(o.hero.replace('viewBox="0 0 200 236"','viewBox="0 0 200 236" preserveAspectRatio="xMidYMax"'),196,206,62);
-  s+=o.pets.slice(0,7).map((p,k)=>{const[x,y,d]=[[118,262,34],[232,268,-30],[62,264,26],[262,228,-24],[150,232,22],[18,262,20],[322,268,-26]][k];return`<g class="stroll" style="--d:${d}px;animation-duration:${9+k*1.7}s;animation-delay:-${k*2.3}s">${at(p,x-14,y-26,28)}</g>`}).join('');
-  const w={winter:6,spring:7,summer:8,autumn:9}[S_];s+=[[60,214,.7],[338,240,.75],[12,232,.7],[212,292,.8]].map(([x,y,k],q)=>dec(ho>=0&&q%2?ho:w,x,y,k)).join('');
-  if(o.oct)s+=[[112,272,.9],[336,284,1.1],[30,284,1]].map(([x,y,k])=>dec(4,x,y,k)).join('');
-  if(ho===5)s+=`<g transform="translate(340 262)">${P('-3,0 3,0 3,-8 -3,-8',wood,1)}${[0,1,2].map(k=>P(`${-20+k*5},${-6-k*13} 0,${-30-k*13} ${20-k*5},${-6-k*13}`,'#2c7a4a',1.5)).join('')}${[[-9,-12],[7,-15],[0,-24],[-6,-32],[6,-38]].map(([x,y],k)=>`<circle class="twk" style="animation-delay:-${k*.5}s" cx="${x}" cy="${y}" r="2.500" fill="${['#ffd34d','#ff6f91','#5fd3e6'][k%3]}"/>`).join('')}<path d="M0 -64L2 -58L8 -58L3 -54L5 -48L0 -52L-5 -48L-3 -54L-8 -58L-2 -58Z" fill="#ffd34d"/></g>`;
+/* your yard, the front of the kingdom picture. o: {rank, night, hero, pets, bosses (colours), raids (0 to 3), sea, hol, oct, stars}. back goes behind the hills */
+function yard(o){
+  const n=o.night,S_=o.sea||'summer',ho=o.hol??-1,g=({winter:n?'#5d7287':'#dfe9ee',autumn:n?'#3d3420':'#a08440',spring:n?'#264231':'#62a052'})[S_]||(n?'#22382c':'#4f7f45'),at=(s,x,y,w)=>s.replace('<svg ',`<svg x="${x}" y="${y}" width="${w}" height="${w}" `);
+  const put=l=>l.map(i=>{const[x,y,k]=SPOT[i];return i<=o.rank?`<g data-a="build" data-v="${i}" role="button" tabindex="0" aria-label="${BUILD[i][0]}">${i===9||i===6?'':`<ellipse cx="${x}" cy="${y+1}" rx="${[18,36,18,30,38,36,20,54,24,76][i]*k}" ry="5" fill="#0b0e10" opacity=".35"/>`}<g transform="translate(${x} ${y}) scale(${k})">${BUILD[i][2]()}</g></g>`:''}).join('');
+  let s=`<path d="M0 250Q90 238 180 246Q290 238 360 250V380H0Z" fill="${sh(g,S_==='winter'&&!n?-.06:.07)}"/><path d="M181.500 245.500Q168 266 190 290Q208 314 194 380H236Q248 316 222 288Q204 268 217 245Z" fill="${n?'#5a4a38':'#c9ab7a'}"/>`;
+  s+=put([7,4,5,1,8,3,2,0]);
+  if(o.bosses.length||o.raids.length){const l=o.bosses,W=l.length*20+o.raids.length*30+12,x0=180-W/2;s+=`<rect x="${x0}" y="359" width="${W}" height="6" rx="3" fill="${wood}" stroke="#0b0e10" stroke-width="1.500"/>`+l.map((c,k)=>shield(x0+16+k*20,368,c,.8)).join('')+o.raids.map((r,k)=>at(relic(r),x0+8+l.length*20+k*30,353,26)).join('')}
+  s+=at(o.hero.replace('viewBox="0 0 200 236"','viewBox="0 0 200 236" preserveAspectRatio="xMidYMax"'),182,274,72);
+  s+=o.pets.slice(0,7).map((p,k)=>{const[x,y,d]=[[248,346,20],[128,304,30],[272,310,-26],[74,308,-24],[206,300,24],[18,322,20],[340,318,-22]][k];return`<g class="stroll" style="--d:${d}px;animation-duration:${9+k*1.7}s;animation-delay:-${k*2.3}s">${at(p,x-14,y-26,28)}</g>`}).join('');
+  const w={winter:6,spring:7,summer:8,autumn:9}[S_];s+=[[14,308,.7],[348,318,.75],[172,352,.7]].map(([x,y,k],q)=>dec(ho>=0&&q%2?ho:w,x,y,k)).join('');
+  if(o.oct)s+=[[78,350,.9],[336,350,1.1],[128,350,1]].map(([x,y,k])=>dec(4,x,y,k)).join('');
+  if(ho===5)s+=`<g transform="translate(342 346) scale(.9)">${P('-3,0 3,0 3,-8 -3,-8',wood,1)}${[0,1,2].map(k=>P(`${-20+k*5},${-6-k*13} 0,${-30-k*13} ${20-k*5},${-6-k*13}`,'#2c7a4a',1.5)).join('')}${[[-9,-12],[7,-15],[0,-24],[-6,-32],[6,-38]].map(([x,y],k)=>`<circle class="twk" style="animation-delay:-${k*.5}s" cx="${x}" cy="${y}" r="2.500" fill="${['#ffd34d','#ff6f91','#5fd3e6'][k%3]}"/>`).join('')}<path d="M0 -64L2 -58L8 -58L3 -54L5 -48L0 -52L-5 -48L-3 -54L-8 -58L-2 -58Z" fill="#ffd34d"/></g>`;
   if(o.stars)s+=[...Array(o.stars)].map((_,k)=>`<path transform="translate(${180-(o.stars-1)*9+k*18} 16)" d="M0 -7L2 -2L7 -2L3 1L5 7L0 3L-5 7L-3 1L-7 -2L-2 -2Z" fill="#ffd34d" stroke="#0b0e10" stroke-width="1"/>`).join('');
-  return s+'</svg>';
+  return{back:put([9]),mid:put([6]),front:s};
 }
 
 /* holiday hats, drawn on the fighter's own 200 x 236 picture. The head is around 100,48 */
@@ -117,5 +116,5 @@ function lift(k,t,c,o={}){
   s+=`<circle cx="${q.sh[0]}" cy="${q.sh[1]}" r="10" fill="${sh(c,.35)}" stroke="#0b0e10" stroke-width="2"/>`;
   return s+(k==='squat'||k==='ohp'?'':bar)+L(['sh','el','ha'],0,9,c);
 }
-return{HAT,HCOL,dec,fall,holiday,RAID,RELIC,raid,relic,relicG,ELEM,elem,BUILD,build,base,lift};
+return{HAT,HCOL,dec,fall,holiday,RAID,RELIC,raid,relic,relicG,ELEM,elem,BUILD,build,yard,lift};
 })();
