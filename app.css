@@ -381,3 +381,4 @@ dialog .seg .sp{font-size:15px;padding-inline:2px;flex:1 1 auto}
 .tile[data-n]::after{content:attr(data-n);position:absolute;top:8px;left:calc(50% + 18px);min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:#fff;color:#14181b;font:700 16px/24px "Barlow Condensed",sans-serif}
 .pgb{display:flex;align-items:center;gap:12px;margin-bottom:18px}.pgb button{width:52px;height:52px;padding:0;border-radius:16px;display:grid;place-items:center;flex:none}.pgb h1{margin:0;font-size:34px;line-height:1.1}
 .go.big_{min-height:64px;font-size:22px;border-radius:16px}.tdy{border-radius:20px}
+.cgo{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 10px;border-color:var(--a);line-height:1.2}.cgot{color:var(--a);font-variant-numeric:tabular-nums}#nxt .cgob{grid-template-columns:minmax(0,1fr);padding-bottom:0}
