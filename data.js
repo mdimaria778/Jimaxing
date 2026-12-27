@@ -155,12 +155,12 @@ chain(2,4,'k','Lift {} on a barbell exercise',m=>m.bar,[[60,60,'Iron'],[100,200,
 /* the last skill: opens when every other one is unlocked. Hercules had twelve labours. The laurel and lion are his */
 const APEX={id:'apex',n:'The Thirteenth Labour',xp:5000,fx:{b:13,f:13},ic:'<path d="M12 6l1.700 3.500 3.900.500-2.800 2.700.700 3.800L12 14.700l-3.500 1.800.700-3.800L6.400 10l3.900-.500z"/><path d="M7 20.500C1.500 17 .500 10 4 4M17 20.500C22.500 17 23.500 10 20 4M2.200 9l3 .800M2.500 13.500l3-.500M4.500 17.500l2.500-1.800M21.800 9l-3 .800M21.500 13.500l-3-.500M19.500 17.500L17 15.700"/>'};
 /* added once to a phone that does not have them yet */
-/* skill paths: step, exercise, target, sets needed in one workout, and an older exercise that counts too */
+/* skill paths: step, exercise, target, sets needed in one workout, and other exercises that count too */
 const PATHS=[
 {id:'fl',n:'Front lever',s:[['Tuck front lever','Tuck front lever hold (seconds)',20,2],['Advanced tuck','Advanced tuck front lever (seconds)',15,2],['One leg out','One-leg front lever (seconds)',10,2],['Straddle','Straddle front lever (seconds)',10,2],['Full front lever','Front lever (seconds)',5,1]]},
 {id:'ls',n:'L-sit',s:[['Tuck L-sit','Tuck L-sit (seconds)',20,2,'L-sit progression (seconds)'],['One leg out','One-leg L-sit (seconds)',15,2],['Full L-sit','L-sit (seconds)',10,2],['Strong L-sit','L-sit (seconds)',30,1]]},
 {id:'hs',n:'Freestanding handstand push-up',s:[['Pike push-up','Pike push-up',10,2],['Elevated pike push-up','Elevated pike push-up',8,2],['Wall handstand push-up','Handstand push-up',5,2],['Freestanding handstand','Freestanding handstand (seconds)',20,2],['Freestanding push-up','Freestanding handstand push-up',1,1]]},
-{id:'hf',n:'Human flag',s:[['Side plank','Side plank',45,2],['Vertical flag','Vertical flag',15,2],['Tuck flag','Tuck human flag',10,2],['One leg out','One-leg human flag',8,2],['Straddle flag','Straddle human flag',5,2],['Full human flag','Human flag',5,1]]}];
+{id:'hf',n:'Human flag',s:[['Side plank','Side plank',45,2,'Side plank on hand','Elbow side plank','Dumbbell side plank'],['Vertical flag','Vertical flag',15,2],['Tuck flag','Tuck human flag',10,2],['One leg out','One-leg human flag',8,2],['Straddle flag','Straddle human flag',5,2],['Full human flag','Human flag',5,1]]}];
 /* Strength levels: estimated one-rep max in kg by bodyweight, beginner to elite (added weight for dips and pull-ups).
    Selected rows from strengthlevel.com, read December 2026. */
 const STD={"Bench press":{m:{"50":[27,41,58,78,101],"60":[37,53,72,95,119],"70":[47,64,85,110,136],"80":[56,75,98,124,151],"90":[65,85,109,137,165],"100":[73,95,120,149,179],"110":[81,104,131,160,191]},f:{"50":[14,25,40,58,79],"60":[19,31,47,66,88],"70":[22,36,53,74,96],"80":[26,40,59,80,104],"90":[30,45,64,86,111],"100":[33,49,69,92,117],"110":[36,53,73,97,123]}},
