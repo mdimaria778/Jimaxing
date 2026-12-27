@@ -439,7 +439,7 @@ function tilt(e){
 }
 function vLoot(){
   const d=derive(),cur=new Date().getMonth(),l=[...Array(12)].map((_,k)=>(cur+k)%12),mine=l.filter(i=>d.loot.has(i)),rest_=l.filter(i=>!d.loot.has(i));
-  const coll=['pets','gear','boss'].includes(lo),sg=seg3('lo',[['mine','Inventory'],[coll?lo:'pets','Collection'],['cards','Cards']],lo)+(coll?seg3('lo',[['pets','Pets'],['gear','Gear'],['boss','Bosses']],lo).replace('class="seg"','class="seg sub_"'):'');if(lo==='cards')return sg+vCards();if(lo==='mine')return sg+vKit();if(lo!=='boss')return sg+vIndex(lo==='pets');
+  const coll=['pets','gear','boss'].includes(lo),sg=seg3('lo',[['mine','Inventory'],[coll?lo:'pets','Collection']],lo)+(coll?seg3('lo',[['pets','Pets'],['gear','Gear'],['boss','Bosses']],lo).replace('class="seg"','class="seg sub_"'):'');if(lo==='mine')return sg+vKit();if(lo!=='boss')return sg+vIndex(lo==='pets');
   return sg+`<section><h2>Boss loot</h2><p class="dim" style="margin-bottom:12px">Chests are luck. Boss loot is earned: beat the monthly boss and it always drops its weapon and colour theme. A boss weapon's main bonus is stronger than any gear in a chest.</p><p class="dim" style="margin-bottom:12px">Bosses come back each year, so you can catch one you miss. The bonuses count for workouts you finish and water you log while it's equipped. You can hold one at a time.</p>${mine.length?`<div class="grid">${mine.map(lootRow).join('')}</div>`:`<div class="card"><p>Nothing yet. Beat the ${BOSS[cur][0]} this month for your first drop.</p></div>`}</section>${rest_.length?`<section><h2>Still to win</h2><div class="grid">${rest_.map(lootRow).join('')}</div></section>`:''}`;
 }
 function fighter(i,o={}){
@@ -631,9 +631,9 @@ function project(n){
 const half=v=>fmt(Math.max(0,Math.round(v*2)/2));
 
 /* views */
-const I={train:'<path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/>',quests:'<path d="M5 21V4h13l-3 4 3 4H5"/>',hero:'<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM12 8v7M9 11h6"/>',stats:'<path d="M3 17l6-6 4 4 8-9M15 6h6v6"/>',food:'<path d="M12 7c-3-3-8-1-8 5 0 5 3 9 5.500 9 1 0 1.500-.6 2.500-.6s1.500.6 2.500.6C17 21 20 17 20 12c0-6-5-8-8-5zM12 7c0-2 1-4 3-4"/>'},NAVN={stats:'Progress'};
-/* five buttons at the bottom. Hero is the game side (qv), Progress holds stats, coach, lifts, history and body */
-const VIEWS=['train','quests','lifts','food','stats','log'],HERO=['loot','tree','ranks','map','base'],navOf=()=>tab==='quests'?(HERO.includes(qv)?'hero':'quests'):tab==='lifts'||tab==='log'?'stats':tab;let heroV='loot',tv='';
+const I={train:'<path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/>',quests:'<path d="M5 21V4h13l-3 4 3 4H5"/>',hero:'<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM12 8v7M9 11h6"/>',mast:'<path d="M7 4h10v6a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 3.500 5M17 6h3c0 3-1 5-3.500 5M12 15v4M8 20h8"/>',stats:'<path d="M3 17l6-6 4 4 8-9M15 6h6v6"/>',food:'<path d="M12 7c-3-3-8-1-8 5 0 5 3 9 5.500 9 1 0 1.500-.6 2.500-.6s1.500.6 2.500.6C17 21 20 17 20 12c0-6-5-8-8-5zM12 7c0-2 1-4 3-4"/>'},NAVN={mast:'Mastery',stats:'Progress'};
+/* six buttons at the bottom. Hero is the game side and Mastery everything you have earned (both qv), Progress holds stats, coach, lifts, history and body */
+const VIEWS=['train','quests','lifts','food','stats','log'],HERO=['loot','map','base'],MAST=['feats','tree','ranks','tro','cards'],navOf=()=>tab==='quests'?(HERO.includes(qv)?'hero':MAST.includes(qv)?'mast':'quests'):tab==='lifts'||tab==='log'?'stats':tab;let heroV='loot',mastV='feats',tv='';
 $('nav').innerHTML=`<div id="rest" hidden><i id="restp"></i><div class="in"><b id="restt"></b><span class="sp">Rest</span><button data-a="rest" data-v="-15">−15</button><button data-a="rest" data-v="15">+15</button><button data-a="rest" data-v="0">Skip</button></div></div><div id="nxt" hidden></div><div class="in tabs">${Object.keys(I).map(k=>`<button data-a="nav" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>${NAVN[k]||k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div>`;
 const pct=(a,b)=>Math.min(100,Math.max(0,a/b*100));
 /* the whole app takes a tint of the rank colour: background, panels, lines and quiet text, not just the buttons */
@@ -659,8 +659,8 @@ function head(){
 function sub(){const w=act.w,e=$('sub');if(!e||!w)return;main.querySelectorAll('.pto[data-p]').forEach(o=>{const h=pathNow(skP(o.dataset.p));if(o.dataset.h!==h){o.innerHTML=h;o.dataset.h=h}});const n=w.ex.reduce((a,x)=>a+flat(x.sets.filter(s=>s.done)).reduce((b,s)=>b+setN(x.n,s),0),0);nxt();if(prefs.lite&&!w.edit){const l=w.ex.flatMap(x=>x.sets);e.innerHTML=`${clock((Date.now()-w.start)/1000)}, ${l.filter(s=>s.done).length} of ${dsN(l.length,'set')}`;return}e.innerHTML=w.edit?'Editing '+day(w.start):`${clock((Date.now()-w.start)/1000)} <b class="acc">${n?`+${dbl(50+(fxNow()?.f||0)+Math.min(w.dl?n*2:n,40)*10+comboXp(w.ex.map(x=>({sets:x.sets.filter(s=>s.done)}))),w.start)} XP${weekend(w.start)?', double':''}`:'0 XP'}</b>`}
 /* moving between pages: the page slides in from the side its button is on, and bars and numbers run up to their value */
 let seenV=null,tapAt=null,slideT=0;
-const viewK=()=>[tab,tab==='train'&&act.w?'w'+act.w.id:'',tab==='quests'?qv+(qv==='loot'?lo:''):'',tab==='lifts'?lv:'',tab==='stats'?sv:'',tab==='log'?gv:'',tab==='train'?tv:'',qv==='base'?bsv:''].join('|');
-const viewN=()=>['train','quests','hero','stats','food'].indexOf(navOf())*100+(navOf()==='hero'?HERO.indexOf(qv):tab==='train'||tab==='quests'?+!!pgNow():navOf()==='stats'?tab==='lifts'?20+(lv==='path'):tab==='log'?30:sv==='over'?0:sv==='coach'?10:40:0)*2+(qv==='loot'?['mine','pets','gear','boss','cards'].indexOf(lo)/10:0);
+const viewK=()=>[tab,tab==='train'&&act.w?'w'+act.w.id:'',tab==='quests'?qv+(qv==='loot'?lo:''):'',tab==='lifts'?lv:'',tab==='stats'?sv:'',tab==='log'?gv:'',tab==='train'?tv:''].join('|');
+const viewN=()=>['train','quests','hero','mast','stats','food'].indexOf(navOf())*100+(navOf()==='hero'?HERO.indexOf(qv):navOf()==='mast'?MAST.indexOf(qv):tab==='train'||tab==='quests'?+!!pgNow():navOf()==='stats'?tab==='lifts'?20+(lv==='path'):tab==='log'?30:sv==='over'?0:sv==='coach'?10:40:0)*2+(qv==='loot'?['mine','pets','gear','boss'].indexOf(lo)/10:0);
 const barsIn=()=>[...main.querySelectorAll('.bar>i')];
 function glide(was,old){
   const k=viewK(),n=viewN(),first=!was,moved=was&&was.k!==k;seenV={k,n};if(first||still_())return;
@@ -1330,9 +1330,8 @@ function fwback(v){if(!melted(v)||metal()<metalOf(v))return;fwName();save('prefs
 const outPets=()=>ART.PET.map((x,i)=>x&&ownsKit('pet-'+(i+1))&&petStage(petN(i+1))?i+1:0).filter(Boolean);
 /* ---- the kingdom: one wood for every set and ten stone for every workout you have ever done. prefs.kd: how many are built */
 const kdN=()=>Math.min(REALM.BU.length,prefs.kd||0),kdS=()=>{const n=kdN(),c=REALM.BU.slice(0,n).reduce((a,x)=>a+x[1],0),l=derive().all;return{w:Math.max(0,l.sets-c),s:Math.max(0,l.w*10-c/2)}};
-let bsv='king';
-const heroSeg=()=>segR([['loot','Loot'],['tree','Skills'],['ranks','Ranks'],['map','Map'],['base','Kingdom']].map(([k,t])=>['qv',k,t,qv===k]));
-function vRealm(){return seg3('bsv',[['king','Kingdom'],['tro','Trophies']],bsv)+{king:vKing,tro:vTro}[bsv]()}
+const heroSeg=()=>segR([['loot','Loot'],['map','Map'],['base','Kingdom']].map(([k,t])=>['qv',k,t,qv===k]));
+const mastSeg=()=>segR([['feats','Feats'],['tree','Skills'],['ranks','Ranks'],['tro','Trophies'],['cards','Cards']].map(([k,t])=>['qv',k,t,qv===k]));
 /* one picture: the town built with wood and stone, and in front of it your yard, where each rank adds a building and the pets and trophies are */
 const kdArt=n=>{
   const d=derive(),h=new Date().getHours(),night=h<6||h>19,sea=season(),pets=ART.PET.map((x,i)=>x&&ownsKit('pet-'+(i+1))&&petStage(petN(i+1))?i+1:0).filter(Boolean).sort((a,b)=>(worn('pet')===b)-(worn('pet')===a)||tierOf('pet-'+b)-tierOf('pet-'+a)),raids=[...new Set(Object.keys(d.items).filter(k=>/^r\d/.test(k)).map(k=>k.slice(1)%4))];
@@ -1401,7 +1400,15 @@ function capopen(v){
   if(first){snd('chest');buzz([40,60,120]);sparks(dlg.querySelector('.stage'),30)}
 }
 const capNew=()=>{const c=capReady();return c?`<div class="card ch mpn" style="margin-bottom:16px;text-align:left">${capPic()}<div><h3>Your time capsule is ready</h3><p class="dim">${capG(c)}. You wrote yourself something.</p><button class="go" data-a="capopen" data-v="${c.i}" style="margin-top:10px">Open it</button></div></div>`:''};
-const capsRow=()=>{const s=capL().filter(c=>!c.o).length,o=capL().length-s,m=msSum();return`<section class="card tdl"><button class="tdr" data-a="mastery"><span class="sp"><b>Exercise mastery</b><span class="dim">${m.some(Boolean)?[2,1,0].filter(i=>m[i]).map(i=>m[i]+' '+MSN[i].toLowerCase()).join(', '):'Level up every exercise you do'}</span></span><i class="chev"></i></button><button class="tdr" data-a="caps"><span class="sp"><b>Time capsules</b><span class="dim">${capReady()?'One is ready to open':s||o?[s?s+' sealed':'',o?o+' opened':''].filter(Boolean).join(', '):'Write to your future self'}</span></span><i class="chev"></i></button><button class="tdr" data-a="things"><span class="sp"><b>Lifted so far</b><span class="dim">${mass(derive().all.vol+pastW())}${thN()?', '+dsN(thN(),'thing')+' collected':''}</span></span><i class="chev"></i></button><button class="tdr" data-a="finds"><span class="sp"><b>Discoveries</b><span class="dim">${findN()} of ${WILD.FIND.length} found</span></span><i class="chev"></i></button></section>`};
+/* the first page of Mastery: one card for each thing that grows as you train, with how far along it is */
+function vFeats(){
+  const m=msSum(),top=msAll()[0],s=capL().filter(c=>!c.o),o=capL().length-s.length,rdy=capReady(),v=derive().all.vol+pastW(),n=thN(),nx=WILD.THING[n],f=findN(),F=WILD.FIND.length,fi=WILD.FIND.findLastIndex((_,i)=>derive().items['O'+i]);
+  const c=(a,pic,t,x,sub,p)=>`<button class="card msr ft" data-a="${a}"><span class="ftp">${pic}</span><span class="sp"><b>${t}</b><span class="ftx">${x}</span>${p==null?'':`<span class="bar"><i style="width:${p}%"></i></span>`}<span class="dim">${sub}</span></span><i class="chev"></i></button>`;
+  return`<section>${c('things',WILD.pic(WILD.THING[Math.max(0,n-1)][3]).replace('<svg ',n?'<svg ':'<svg style="filter:brightness(0) drop-shadow(0 0 1px #fff)" '),'Lifted so far',mass(v),nx?`${n} of ${WILD.THING.length} things. Next at ${mass(nx[1])}`:'You have lifted every one',nx?pct(v,nx[1]):100)}
+  ${c('mastery',top?msB(top[0],msL(top[1])):`<span class="msb no_m m0" style="--m:#8d989f"></span>`,'Exercise mastery',m.some(Boolean)?[2,1,0].filter(i=>m[i]).map(i=>m[i]+' '+MSN[i].toLowerCase()).join(', '):'No medals yet',top?`${esc(exN(top[0]))} is your most practised`:'Every set of an exercise counts')}
+  ${c('finds',findPic(Math.max(0,fi),fi>=0),'Discoveries',`${f} of ${F} found`,'Hidden things you stumble on',pct(f,F))}
+  ${c('caps',capPic(),'Time capsules',rdy?'One is ready to open':s.length||o?[s.length?s.length+' sealed':'',o?o+' opened':''].filter(Boolean).join(', '):'None yet','Letters to your future self')}</section>`;
+}
 
 /* ---- boss tricks. Each monthly boss from January 2027 has one, for workouts from g:9. st: what the month looks like so far {s sets of its group, wk week of the last workout, t when that was, heal} */
 const trkOf=mn=>mn>=WILD.T0?WILD.TRB[mn%12]:null,grpSets=(w,g)=>w.ex.reduce((a,e)=>a+(info(e.n).g===g?flat(e.sets).length:0),0);
@@ -1576,7 +1583,7 @@ function troRoom(o,mine){
   const r=h+shelf('Heaviest lifts',o.l.map(([n,k],i)=>`<div class="obj plq p${i}"><span>${SHINE.bar(k)}</span><b>${fmt(half(out(k)))} ${prefs.unit}</b><span class="dim">${esc(n)}</span></div>`),'one')+shelf('Greatest moments',top_)+(mine?shelf('Mastered exercises',msAll().filter(x=>msL(x[1])>2).map(([n])=>ob(msB(n,3),esc(exN(n)),'','gld')),'thr'):'')+shelf('Skill goals',sk.map(([P,n])=>ob(fig(P.s[n-1][1]),P.n,n>=P.s.length?'Mastered':`${n} of ${P.s.length} steps`,n>=P.s.length?'gld':'')))+shelf('Bosses beaten',b.map(i=>{const g=o.g>>i&1,k=mine||me.loot.has(i);return ob(`<span class="${k?'':'no'}">${golem(i,.3).replace('</svg>',(g?REALM.scar:'')+'</svg>')}</span>`,k?BOSS[i][0]:'? ? ?',g?'Beaten twice':'','')}),'thr')+shelf('Treasures',t.map(i=>{const k=mine||mt>>i&1;return ob(`<span class="${k?'':'no'}">${REALM.relicT(i)}</span>`,k?REALM.T[i][0]:'? ? ?','')}),'thr');
   return r||'<section class="card"><p>Nothing on the shelves yet. The first good workout fixes that.</p></section>';
 }
-const vTro=()=>capsRow()+troRoom(troMe(),true)+(NET.ready()?`<section class="card"><label class="sw"><span><b>Friends can visit</b><span class="dim">${net?'They see these shelves, with your three heaviest lifts. Off unless you turn it on.':'Turn on friends under Quests first.'}</span></span><input type="checkbox" id="trox" ${prefs.tro?'checked':''} ${net?'':'disabled'}></label></section>`:'');
+const vTro=()=>troRoom(troMe(),true)+(NET.ready()?`<section class="card"><label class="sw"><span><b>Friends can visit</b><span class="dim">${net?'They see these shelves, with your three heaviest lifts. Off unless you turn it on.':'Turn on friends under Quests first.'}</span></span><input type="checkbox" id="trox" ${prefs.tro?'checked':''} ${net?'':'disabled'}></label></section>`:'');
 function visit(u){const o=net?.fr[u];if(!o?.tr)return;open(bar(esc(o.n)+"'s trophy room")+`<div style="margin-top:14px">${troRoom(o.tr,false)}</div>`)}
 
 /* the three bosses in one place. Tap one for the full story */
@@ -1589,7 +1596,8 @@ function bosses(){
 /* the folds on Quests that are open. They stay open while the app is */
 const qOpen=new Set();document.addEventListener('toggle',e=>{const w=e.target.dataset?.pw;if(w!=null&&e.target.isConnected){if(e.target.open)planO=+w;else if(planO===+w)planO=-1}const k=e.target.dataset?.q;if(k)qOpen[e.target.open?'add':'delete'](k)},true);
 function vQuests(){
-  if(HERO.includes(qv))return heroSeg()+{tree:vTree,loot:vLoot,ranks:vRanks,map:vMapJ,base:vRealm}[qv]();
+  if(HERO.includes(qv))return heroSeg()+{loot:vLoot,map:vMapJ,base:vKing}[qv]();
+  if(MAST.includes(qv))return mastSeg()+{feats:vFeats,tree:vTree,ranks:vRanks,tro:vTro,cards:vCards}[qv]();
   if(qv==='friends'&&NET.ready())return pgBar()+vFriends();
   const d=derive(),t=Date.now(),n=weekNo(t),left=7-new Date().getDay(),m=d.wk[n]||blankM(),q=[0,1,2,3].filter(i=>d.items['q'+n+'-'+i]).length,gl=Object.entries(G).filter(([k])=>!d.items['g'+k]).sort((a,b)=>b[1].made-a[1].made);
   const s=seaNow(),T=tdWeek(),can=q>3&&!CH[n],go=(t,x,b)=>`<div class="chl"><span class="sp"><b>${t}</b><span class="dim">${x}</span></span>${b}</div>`,wk=weekly(t).map((q,i)=>d.items['q'+n+'-'+i]?'':quest(q,m,q.g(d.wk[n-1]),'q'+n+'-'+i)).join(''),old=Object.entries(G).filter(([k])=>d.items['g'+k]);
@@ -1608,7 +1616,7 @@ const PIC={list:'<path d="M9 6h11M9 12h11M9 18h11M4.500 6v.1M4.500 12v.1M4.500 1
 const PAGES={lifts:['My lifts','',()=>{tab='lifts';lv='str'}],path:['Skill goals','',()=>{tab='lifts';lv='path'}],
   adv:['Adventures','#c98a1b',()=>{tab='quests';qv='adv'}],boss:['Bosses','#d9534a',()=>{tab='quests';qv='boss'}],goal:['Lift goals','#7d62d6',()=>{tab='quests';qv='goal'}],friends:['Friends','#2f86c4',()=>{tab='quests';qv='friends'}],xphow:['How XP works','#c2578f'],
   list:['My workouts','#2f86c4',()=>{tab='train';tv='list'}],tools:['Tools','#7d62d6',()=>{tab='train';tv='tools'}]};
-const pgNow=()=>tab==='train'?act.w?'':tv:tab==='quests'&&qv!=='quests'&&!HERO.includes(qv)?qv:'';
+const pgNow=()=>tab==='train'?act.w?'':tv:tab==='quests'&&qv!=='quests'&&!HERO.includes(qv)&&!MAST.includes(qv)?qv:'';
 const pgBar=()=>{const k=pgNow();return`<div class="pgb"><button data-a="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>${PAGES[k]?.[0]||''}</h1></div>`};
 /* the one line under a tile's name */
 const pgSub=k=>{const d=derive(),ev=evNow();return{
@@ -2515,14 +2523,14 @@ const A={
   pastform:pastForm,past(){const x=pastIn();if(typeof x==='string')return toast(x);const o=prefs.past||null;save('prefs',{...prefs,past:x});dlg.close();render();toast('Your stats are up to date',()=>{save('prefs',{...prefs,past:o});render()})},
   nopast(){const o=prefs.past;save('prefs',{...prefs,past:null});dlg.close();render();toast('Past training removed',()=>{save('prefs',{...prefs,past:o});render()})},
   lv(v){lv=v;render()},sv(v){sv=v;cw=null;tab='stats';ls.set('tab',tab);render()},gv(v){gv=v;calM=0;render()},cal(v){calM+=+v;render()},calday:calDay,cw(v){cw=coachWeek()+ +v;render()},coachgo(v){ls.set('coach',+v);cw=+v;sv='coach';A.tab('stats')},addto:addTo,addto2:addTo2,zsave:zSave,addshot(){$('shot').click()},shot,shotsave:shotSave,shotdel:shotDel,
-  awopen(){awD=null;awPage()},awedit(v){awD=v;awPage()},awsave,awdel,tkday,tkmove,tkmon,tkpick,tkgo,tkrep,tktick,tkadd,tkbring,tkedit,tksave,tkskip,tkdel,finds,things,trip,trippick,tripgo,triphome,sets,setwear,hard,hmgo,hmend,hmwin,hmwear,mastery,caps,capnew,capk,capseal,capdel,capopen,grudge,fwork,fws,fwc,fwgo,fwk,fwbuy,fwm,fwmelt,fwback,kbuild,town,chestq,smith,bsv(v){bsv=v;render()},visit,quote,qshare,
+  awopen(){awD=null;awPage()},awedit(v){awD=v;awPage()},awsave,awdel,tkday,tkmove,tkmon,tkpick,tkgo,tkrep,tktick,tkadd,tkbring,tkedit,tksave,tkskip,tkdel,finds,things,trip,trippick,tripgo,triphome,sets,setwear,hard,hmgo,hmend,hmwin,hmwear,mastery,caps,capnew,capk,capseal,capdel,capopen,grudge,fwork,fws,fwc,fwgo,fwk,fwbuy,fwm,fwmelt,fwback,kbuild,town,chestq,smith,visit,quote,qshare,
   tower,seasn,mystery,mygo,testday,tdgo,classes,cls(v){save('prefs',{...prefs,cls:+v});dlg.close();render();snd('special');toast(`You are a ${ADV.C[v-1].n}`)},powers,play,powset,treasure,safeon,safecode,safeshare,safenow,safeget,safepull,safeoff,safeoffgo,streak,fon,foff,foffgo,fadd,fcode,fshare,fyes,fno,friend,fdrop,duel,dk,dd,dsend,dyes,dno,dstop,fsync(){sync(0,true)},fgo(){dlg.close();qv='friends';A.tab('quests');sync(30)},prestige,presgo,arm(v){save('prefs',{...prefs,arm:prefs.arm===+v?null:+v});render();wardrobe()},
   hello(v){save('prefs',{...prefs,unit:v});dlg.close();render()},
   shop,buy,forge,forgego:forgeGo,build:building,replay,pcard,nick(){save('prefs',{...prefs,nick:$('nick').value.trim().slice(0,18)||null});pcard()},golo(v){dlg.close();qv='loot';lo=v;render();scrollTo(0,0)},
   eq,eqbest,eqnone,slot(v){slot=v;render()},chest,chestgo:chestGo,kit,pet:petCard,timer,tgo,tstop,
-  claim,qv(v){qv=v;if(HERO.includes(v))heroV=v;render();if(v==='friends')sync(30);if(v==='map')document.getElementById('me')?.scrollIntoView({block:'center'})},jump:hop,land,door,knock,unseal,prism(){save('prefs',{...prefs,glow:prefs.glow?null:1});render();open(bar('Behind the door')+vault.page())},pets(){dlg.close();qv='loot';lo='pets';A.tab('quests')},lo(v){lo=v;render()},item,bossgo(){open(bar('Boss fight')+bossCard())},tree(v){tree=+v;render()},skill,
+  claim,qv(v){qv=v;if(HERO.includes(v))heroV=v;if(MAST.includes(v))mastV=v;render();if(v==='friends')sync(30);if(v==='map')document.getElementById('me')?.scrollIntoView({block:'center'})},jump:hop,land,door,knock,unseal,prism(){save('prefs',{...prefs,glow:prefs.glow?null:1});render();open(bar('Behind the door')+vault.page())},pets(){dlg.close();qv='loot';lo='pets';A.tab('quests')},lo(v){lo=v;render()},item,bossgo(){open(bar('Boss fight')+bossCard())},tree(v){tree=+v;render()},skill,
   wear(v){save('prefs',{...prefs,title:prefs.title===v?null:v});dlg.close();render();toast(prefs.title?'Title on. It shows under your rank.':'Title removed')},
-  ranks(){qv='ranks';tab='quests';ls.set('tab',tab);render();scrollTo(0,0)},plan,week:setWeek,deload,swap,swapto:swapTo,swapany(){picker(swapTo)},
+  ranks(){qv=mastV='ranks';tab='quests';ls.set('tab',tab);render();scrollTo(0,0)},plan,week:setWeek,deload,swap,swapto:swapTo,swapany(){picker(swapTo)},
   dlsnooze(){ls.set('dlsnooze',Date.now()+7*864e5);render()},
   dlstart(v){const o=prefs.dls||null;setDls([...dls(),{s:v,e:shift(v,7)}]);dlg.close();render();toast(v===today()?'Deload week started':'Deload week planned',()=>{save('prefs',{...prefs,dls:o});render()})},
   dlend(){const o=prefs.dls,d=dlNow()||dlNext();setDls(dls().flatMap(x=>x!==d?[x]:d.s>=today()?[]:[{s:d.s,e:today()}]));dlg.close();render();toast(d.s>today()?'Deload cancelled':'Deload ended',()=>{save('prefs',{...prefs,dls:o});render()})},
@@ -2550,7 +2558,7 @@ const A={
   wset(){const n=num($('wgoal').value);if(!(n>=1&&n<=5))return toast('Enter 1 to 5 litres');save('prefs',{...prefs,water:Math.round(n*1000)});render();toast('Water target saved')},
   wreset(){save('prefs',{...prefs,water:null});render()},
   logbw(){const w=num($('bwlog').value),k=w&&kg(w,prefs.unit);if(!(k>=30&&k<=250))return toast('Enter your weight');setBw(Math.round(k*10)/10);render();toast('Weight logged. Your targets are updated.')},
-  nav(v){tv='';if(v==='hero'){qv=heroV;tab='quests'}else{if(v==='quests'){qv='quests';tday=null;trep=''}tab=v}ls.set('tab',tab);render();scrollTo(0,0);if(v==='hero'&&qv==='map')document.getElementById('me')?.scrollIntoView({block:'center'})},
+  nav(v){tv='';if(v==='hero'||v==='mast'){qv=v==='hero'?heroV:mastV;tab='quests'}else{if(v==='quests'){qv='quests';tday=null;trep=''}tab=v}ls.set('tab',tab);render();scrollTo(0,0);if(v==='hero'&&qv==='map')document.getElementById('me')?.scrollIntoView({block:'center'})},
   pg(v){if(dlg.open)dlg.close();PAGES[v][2]();ls.set('tab',tab);render();scrollTo(0,0);if(v==='friends')sync(30)},back(){A.nav(navOf())},
   stm(v){stM+=+v;streak(1)},
   hurt,hset,hfix,card,unswap,putback,skgoal,skday,skskip,skgo,year,skills(){lv='path';A.tab('lifts')},
