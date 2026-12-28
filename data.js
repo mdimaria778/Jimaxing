@@ -110,20 +110,20 @@ const GEAR=['Bracers and plate hammer','Shoulder guards','Chest plate','Helmet a
 
 /* m: that period's totals. kg targets are always counted in kg */
 const DAILY=[
-{t:'Complete 12 sets',xp:40,g:()=>12,v:m=>m.sets},
-{t:'Do 80 reps',xp:40,g:()=>80,v:m=>m.reps},
-{t:'Lift {}',kg:1,xp:40,g:()=>2500,v:m=>m.vol},
-{t:'Train 4 different exercises',xp:40,g:()=>4,v:m=>m.ex.size},
-{t:'Work 2 muscle groups',xp:40,g:()=>2,v:m=>m.gr.size}];
+{t:'Complete 12 sets',xp:40,g:()=>12,v:m=>m.sets,k:'sets'},
+{t:'Do 80 reps',xp:40,g:()=>80,v:m=>m.reps,k:'reps'},
+{t:'Lift {}',kg:1,xp:40,g:()=>2500,v:m=>m.vol,k:'vol'},
+{t:'Train 4 different exercises',xp:40,g:()=>4,v:m=>m.ex.size,k:'ex'},
+{t:'Work 2 muscle groups',xp:40,g:()=>2,v:m=>m.gr.size,k:'gr'}];
 const WEEKLY=[
-{t:'Complete 50 sets',xp:120,g:()=>50,v:m=>m.sets},
-{t:'Beat 2 personal bests',xp:150,g:()=>2,v:m=>m.prs},
-{t:'Do 400 reps',xp:120,g:()=>400,v:m=>m.reps},
-{t:'Work all 6 muscle groups',xp:120,g:()=>6,v:m=>m.gr.size},
-{t:'Lift more than last week',kg:1,xp:150,g:p=>Math.max(3000,Math.ceil((p?.vol||0)+1)),v:m=>m.vol},
-{t:'Train 12 different exercises',xp:120,g:()=>12,v:m=>m.ex.size},
-{t:'Train on 5 days',xp:180,g:()=>5,v:m=>m.days.size},
-{t:'Lift {}',kg:1,xp:150,g:()=>15000,v:m=>m.vol}];
+{t:'Complete 50 sets',xp:120,g:()=>50,v:m=>m.sets,k:'sets'},
+{t:'Beat 2 personal bests',xp:150,g:()=>2,v:m=>m.prs,k:'prs'},
+{t:'Do 400 reps',xp:120,g:()=>400,v:m=>m.reps,k:'reps'},
+{t:'Work all 6 muscle groups',xp:120,g:()=>6,v:m=>m.gr.size,k:'gr'},
+{t:'Lift more than last week',kg:1,xp:150,g:p=>Math.max(3000,Math.ceil((p?.vol||0)+1)),v:m=>m.vol,k:'vol'},
+{t:'Train 12 different exercises',xp:120,g:()=>12,v:m=>m.ex.size,k:'ex'},
+{t:'Train on 5 days',xp:180,g:()=>5,v:m=>m.days.size,k:'days'},
+{t:'Lift {}',kg:1,xp:150,g:()=>15000,v:m=>m.vol,k:'vol'}];
 /* the skill tree. A chain is [goal, xp, name] steps down one column; every chain grows from its tree's root */
 const ICON={
 star:'<path d="M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.300L12 17.200l-5.6 3.1 1.2-6.300L3 9.600l6.3-.8z"/>',bell:'<path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/>',fire:'<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 .5 1.5 1.5 2 2 2 0-3-.5-5 1-8z"/>',load:'<path d="M5 20l2-11h10l2 11zM9 9a3 3 0 1 1 6 0"/>',rep:'<path d="M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5"/>',up:'<path d="M12 20V5M5 12l7-7 7 7"/>',
