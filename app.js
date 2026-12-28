@@ -207,7 +207,7 @@ const PFX={1:'f',2:'b',3:'qfb',4:'lq',5:'w',6:'q',7:'p',8:'l',10:'fp',11:'bq',12
 const upl=id=>Math.min(5,UP[id]?.l||0),COST=[20,40,60,80,100],STARS=n=>n?`<span class="stars" aria-label="Level ${n}">${'★'.repeat(n)}</span>`:'';
 const TREAS_SH=80,GRUDGE_SH=60,pitSh=()=>{const p=prefs.ar;return p?(p.w||0)*10+Math.floor((p.w||0)/5)*20+(p.l||0)*3:0};
 const BOSS_SH=40,RAID_SH=150,GOLD_SH=30;
-/* the treasure at the end of a cleared dungeon. Worked out from the workout itself, so it never changes: usually 8 shards, sometimes 15, now and then 30 */
+/* the bonus for doing every exercise of a workout (dn). Worked out from the workout itself, so it never changes: usually 8 shards, sometimes 15, now and then 30 */
 const dunPay=w=>{if(!w.dn)return 0;const k=rnd(Math.floor(w.start/1000)%4294967291)%20;return(k?k<5?15:8:30)+(w.dn===2?5:0)};
 function shards(){const d=derive(),k=Object.keys(d.items),got=(prefs.ds?.s||0)+d.tm.n*TREAS_SH+d.gr.won.length*GRUDGE_SH+pitSh()+(prefs.tr?.h||0)+tkSh()+Object.values(VS).reduce((a,v)=>a+(v.w>0?duelPay(v.d):0),0)+d.all.w*5+hist().reduce((a,w)=>a+dunPay(w)*(w.my?2:1)+(w.my?MY_SH:0),0)+Math.floor(d.tw.f/10)*30+Object.values(d.sz).reduce((a,n)=>{for(let l=1;l<=lvS(n);l++)a+=ADV.prize(l).s||0;return a},0)+k.filter(x=>/^v\d/.test(x)).length*RV_SH+d.storm*10+Object.values(CH).reduce((a,c)=>a+(c.s||20),0)+k.filter(x=>/^m\d/.test(x)).length*BOSS_SH+k.filter(x=>/^r\d/.test(x)).length*RAID_SH+k.filter(x=>/^e\d/.test(x)).length*GOLD_SH+k.filter(x=>/^j\d/.test(x)).length*HOL_SH;
   return Math.max(0,got-Object.values(UP).reduce((a,u)=>a+COST.slice(0,u.l).reduce((x,y)=>x+y,0),0)-[...Object.values(EV),...Object.values(FU)].reduce((a,e)=>a+(e.c||0),0)-(prefs.mt||0)*REALM.BUY)}
@@ -983,9 +983,9 @@ function shortgo(){
 /* quiet training: the game keeps counting, it just isn't shown until you finish */
 function lite(){save('prefs',{...prefs,lite:prefs.lite?null:1});if(dlg.open)dlg.close();render();toast(prefs.lite?'Game hidden while you train. Everything still counts':'Game is back')}
 function vAct(){
-  const w=act.w;setTimeout(comboTxt);const q_=!!prefs.lite&&!w.edit,dr=dunOn()&&!q_?dunRooms():null;
-  return(w.edit||q_?'':fightBar()+dunBar())+`<div class="row acr" style="margin-bottom:14px"><label class="row">Rest <select id="restsel">${[30,60,90,120,150,180,240,300].map(s=>`<option value="${s}" ${prefs.rest===s?'selected':''}>${clock(s)}</option>`).join('')}</select></label>${w.edit?`<input type="date" id="wdate" aria-label="Workout date" value="${ymd(w.start)}">`:`<span class="sp"></span><button data-a="lite" aria-pressed="${q_}">${q_?'Show game':'Hide game'}</button>`}</div>${w.dl&&!w.edit?'<p class="card" style="margin-bottom:14px;display:block"><b class="acc">Deload.</b> Half the sets, lighter weights. Stop every set with plenty left.</p>':''}
-  <div class="grid" style="margin-bottom:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))">${w.ex.map((e,i)=>{const p=prev(e.n,w.id),f=info(e.n),am=w.edit?null:aim(e,w.id,w.dl),h=am?fit(am,e.sets.length):p,ho=handOn(e,p),dm=dropOn(e,p);return`<div class="card ${ssGroup(i)[0]!==ssGroup(i)[1]?'ssc':''}" data-card="${i}" style="gap:4px">${ssTag(i)}<div class="exh"><button class="fig play" data-a="show" data-v="${esc(e.n)}" aria-label="How to do ${esc(e.n)}">${inner(e.n,true)}</button><div class="sp"><h3>${esc(e.n)}</h3>${dr?`<p class="dim mn">${dr[i].n}</p>`:''}${e.note?`<p class="dim">${esc(e.note)}</p>`:''}</div>${dr?monPic(dr[i],i):''}</div>
+  const w=act.w;setTimeout(comboTxt);const q_=!!prefs.lite&&!w.edit;
+  return(w.edit||q_?'':fightBar())+`<div class="row acr" style="margin-bottom:14px"><label class="row">Rest <select id="restsel">${[30,60,90,120,150,180,240,300].map(s=>`<option value="${s}" ${prefs.rest===s?'selected':''}>${clock(s)}</option>`).join('')}</select></label>${w.edit?`<input type="date" id="wdate" aria-label="Workout date" value="${ymd(w.start)}">`:`<span class="sp"></span><button data-a="lite" aria-pressed="${q_}">${q_?'Show game':'Hide game'}</button>`}</div>${w.dl&&!w.edit?'<p class="card" style="margin-bottom:14px;display:block"><b class="acc">Deload.</b> Half the sets, lighter weights. Stop every set with plenty left.</p>':''}
+  <div class="grid" style="margin-bottom:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))">${w.ex.map((e,i)=>{const p=prev(e.n,w.id),f=info(e.n),am=w.edit?null:aim(e,w.id,w.dl),h=am?fit(am,e.sets.length):p,ho=handOn(e,p),dm=dropOn(e,p);return`<div class="card ${ssGroup(i)[0]!==ssGroup(i)[1]?'ssc':''}" data-card="${i}" style="gap:4px">${ssTag(i)}<div class="exh"><button class="fig play" data-a="show" data-v="${esc(e.n)}" aria-label="How to do ${esc(e.n)}">${inner(e.n,true)}</button><div class="sp"><h3>${esc(e.n)}</h3>${e.note?`<p class="dim">${esc(e.note)}</p>`:''}</div></div>
   ${w.edit?'':(e.was?`<p class="tagl">In for ${esc(e.was)}, for your ${areaN(e.by.filter(k=>HURT[k]))}. <button class="lnk" data-a="unswap" data-i="${i}">Use the original</button></p>`:'')+(e.sk?`<p class="tagl"><b class="acc">${e.sk.p} ${e.sk.t?'test':'practice'}</b></p>`:'')+pathTag(e.n)}${(a=>a?`<div class="aim"><span><b>Aim</b> ${fit(a,e.sets.length).map(s=>`<i>${setTxt(s,e.n)}</i>`).join(', ')}${a.why?`<span class="dim">${a.why}</span>`:''}</span></div>`:'')(am)}${f.b?`<div class="plates" data-p="${i}">${plates(e.sets.find(s=>!s.done&&s.w)?.w??h[0]?.w)}</div>`:''}
   <div class="set hd ${f.c?'cd':''}"><span></span><span>${f.c?'':'Last time'}</span><span>${f.c?dU():prefs.unit}</span><span>${f.c?'Min':f.s?'Seconds':'Reps'}</span>${f.c?'<span>Sec</span>':''}<span>Done</span><span></span></div>
   ${e.sets.map((s,j)=>`<div class="set ${f.c?'cd':''} ${s.done?'done':''}"><span>${j+1}</span>${lastCell(p[j],e.n,s,i,j)}<input inputmode="decimal" data-f="${f.c?'d':'w'}" data-i="${i}" data-j="${j}" aria-label="${esc(e.n)} set ${j+1} ${f.c?'distance':'weight'}" value="${(f.c?dOut(s.d):s.w)??''}" placeholder="${(f.c?dOut((h[j]||h.at(-1))?.d):(h[j]||h.at(-1))?.w)??''}"><input inputmode="numeric" data-f="r" data-i="${i}" data-j="${j}" aria-label="${esc(e.n)} set ${j+1} ${f.c?'minutes':f.s?'seconds':'reps'}" value="${(f.c?mmOf(s):s.r)??''}" placeholder="${f.c?mmOf(h[j]||h.at(-1))??(e.r||''):am?(h[j]||h.at(-1)).r:e.r||p[j]?.r||''}">${f.c?`<input inputmode="numeric" data-f="sx" data-i="${i}" data-j="${j}" aria-label="${esc(e.n)} set ${j+1} seconds" value="${ssOf(s)??''}" placeholder="${ssOf(h[j]||h.at(-1))??''}">`:''}<button class="tick" data-a="tick" data-i="${i}" data-j="${j}" aria-pressed="${!!s.done}" aria-label="Set ${j+1} done">✓</button><button class="x" data-a="delset" data-i="${i}" data-j="${j}" aria-label="Remove set ${j+1}">×</button></div>${s.done&&rate===i+','+j?effRow(i,j,s):''}${dm?dropRows(i,j,s,p[j],e.n):''}${ho?handRow(i,j,handOf(s,p[j])):''}`).join('')}
@@ -2112,7 +2112,7 @@ function safeoff(){open(bar('Turn off the safe copy?')+'<p style="margin-block:1
 async function safeoffgo(_,i,j,b){busy(b);const s=safe;try{await safing;const{id}=await SAFE.keys(s.code);await NET.write(s,[['safe/'+id]]);NET.leave(s).catch(()=>{});safe=null;ls.set('safe',null);dlg.close();render();toast('Safe copy is off. The online copy is deleted.')}catch(e){safeErr(e,b)}}
 function settings(){
   const sw=(id,t,x,on)=>`<label class="sw"><span><b>${t}</b>${x?`<span class="dim">${x}</span>`:''}</span><input type="checkbox" id="${id}" ${on?'checked':''}></label>`;
-  open(bar('Settings')+`<section class="card tdl sws"><label class="sw"><span><b>Units</b></span><select id="unit"><option ${prefs.unit==='lb'?'selected':''}>lb</option><option ${prefs.unit==='kg'?'selected':''}>kg</option></select></label>${sw('sfx','Sound effects','',!prefs.mute)}${sw('mov','Animations','',!prefs.still)}${sw('dunx','Dungeons and powers','',!prefs.nod)}${sw('litex','Hide the game while I train','',prefs.lite)}${woRow()}</section>
+  open(bar('Settings')+`<section class="card tdl sws"><label class="sw"><span><b>Units</b></span><select id="unit"><option ${prefs.unit==='lb'?'selected':''}>lb</option><option ${prefs.unit==='kg'?'selected':''}>kg</option></select></label>${sw('sfx','Sound effects','',!prefs.mute)}${sw('mov','Animations','',!prefs.still)}${sw('dunx','Boss moves and powers','',!prefs.nod)}${sw('litex','Hide the game while I train','',prefs.lite)}${woRow()}</section>
   ${dsFold('se1','About you',profile()+bdRow())}${dsFold('se2','Backup and safe copy',`<div class="card" id="safeb" style="margin-bottom:16px">${safeBox()}</div><p class="dim" style="margin-bottom:10px">${safe?'Your workouts are on this phone, with a locked copy online.':'Your workouts are saved on this phone only, so back them up now and then.'} ${safe&&!net?'Nothing else goes online unless you turn on friends.':net?'Friends is on, so your totals and duel scores are online too.':'Nothing goes online unless you turn on friends.'} Food, meals, goals, water and weight are included. Your own photos are not.</p><div class="row"><button data-a="backup">Back up</button><button data-a="restore">Load backup</button><button data-a="paste">Import from CSV</button><button data-a="copy">Copy as CSV</button></div>`)}${dsFold('se3','Credits',`<p class="dim">Daily verses: ${NKJV}</p><p class="dim" style="margin-top:8px">Exercise drawings by <a style="color:inherit" href="https://github.com/everkinetic/data">Everkinetic</a>, <a style="color:inherit" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, recoloured and resized. Drawings for handstands, front lever, human flag, side plank, L-sit, hanging raises, face pull, chest-supported row, hollow hold and cardio were made for this app.</p><p class="dim" style="margin-top:8px">Verses are set in Cormorant Garamond, SIL Open Font License.</p><p class="dim" style="margin-top:8px">Exercise library: <a style="color:inherit" href="https://github.com/yuhonas/free-exercise-db">Free Exercise DB</a> (public domain), <a style="color:inherit" href="https://github.com/hasaneyldrm/exercises-dataset">exercises-dataset</a> by Hasan Emir Yıldırım (text only, MIT), exercise data by <a style="color:inherit" href="https://movekit.com">MoveKit</a>, <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, and a list made for this app. Names were tidied, merged and sorted into muscle groups.</p>`)}`);
 }
 /* the screen after a workout: only what this workout added */
@@ -2231,16 +2231,10 @@ function rankUp(a,b,st){
     setTimeout(()=>el.isConnected&&!el.classList.contains('out')&&sparks(el.querySelector('.rn'),26),1150)});
 }
 
-/* dungeon runs: every exercise is a room, every set a hit on its monster. The monthly boss makes a move now and then, and you bring three powers.
+/* the monthly boss makes a move now and then, and you bring three powers.
    act.w.mv is the move showing now, act.w.pw the powers played ({u: used, on: waiting for its set, left}). A set keeps its extra damage in s.m */
-const dunOn=()=>!!act.w&&!act.w.edit&&!prefs.nod,dunRooms=()=>DUN.rooms(act.w.ex.map(e=>info(e.n).g)),roomDone=e=>e.sets.length>0&&e.sets.every(s=>s.done);
+const dunOn=()=>!!act.w&&!act.w.edit&&!prefs.nod,roomDone=e=>e.sets.length>0&&e.sets.every(s=>s.done);
 const dunBig=w=>w.ex.length>2&&w.ex.reduce((a,e)=>a+e.sets.length,0)>5,dunWon=w=>!prefs.nod&&dunBig(w)&&w.ex.every(roomDone)?w.pw?.u?.includes(7)?2:1:0;
-const dunName=w=>DUN.name(rnd(Math.floor(w.start/1000)%4294967291));
-const monPic=(r,i)=>{const e=act.w.ex[i],d=roomDone(e);return`<div class="mon ${d?'out':''}" data-m="${i}" role="img" aria-label="${r.n}, ${d?'beaten':e.sets.filter(s=>!s.done).length+' health left'}">${DUN.mon(r)}<span class="hp">${e.sets.map(s=>`<i class="${s.done?'':'on'}"></i>`).join('')}</span></div>`};
-function dunBar(){
-  if(!dunOn()||!act.w.ex.length)return'';const w=act.w,n=w.ex.filter(roomDone).length,k=w.ex.length,all=n===k,at=w.ex.findIndex(e=>!roomDone(e));
-  return`<div class="dun" id="dun"><p><b>${dunName(w)}</b><span class="dim">${!dunBig(w)?`${n} of ${k} rooms`:all?'Cleared! Finish for the treasure':`${n} of ${k} rooms cleared`}</span></p><div class="rooms">${w.ex.map((e,i)=>`<i class="${roomDone(e)?'on':i===at?'at':''}"></i>`).join('')}${dunBig(w)?`<span class="${all?'on':''}">${ART.chest()}</span>`:''}</div></div>`;
-}
 /* boss moves */
 const MVW={shield:'Shield broken!',charge:'Attack stopped!',slam:'Dodged!'};
 const mvTxt=m=>m.k==='shield'?`<b>${LOOT[monthNo(Date.now())%12][1]} shield.</b> Break it with a ${m.g.toLowerCase()} set`:m.k==='charge'?'<b>Big attack.</b> Stop it by hitting your aim':'<b>Ground slam.</b> Dodge it by resting the full timer';
@@ -2270,22 +2264,15 @@ function dunBack(s){
   const w=act.w,pw=w.pw;if(s.pw&&pw){if(pw.on===s.pw)pw.left++;else if(DUN.POW[s.pw-1].l>1&&!pw.on){pw.on=s.pw;pw.left=1}else if(DUN.POW[s.pw-1].l===1)pw.u=pw.u.filter(x=>x!==s.pw)}
   if(s.v)w.mv=s.v;s.m=s.v=s.pw=s.cl=null;w.mvs=null;if(!s.v&&w.mv&&doneN()<w.mv.n)w.mv=null;
 }
-function dunStep(i,hit){
-  if(!dunOn())return;const w=act.w,e=w.ex[i],o=main.querySelector(`.mon[data-m="${i}"]`),b=$('dun'),calm=still_();
+function dunStep(){
+  if(!dunOn())return;const w=act.w,calm=still_();
   const row=$('mv'),t=document.createElement('div');t.innerHTML=mvRow();if(row&&t.firstChild){if(t.firstChild.innerHTML!==row.innerHTML){const nw=!row.classList.contains('go_')&&w.mv;row.replaceWith(t.firstChild);if(nw&&!calm)$('mv').animate([{transform:'scale(.94)',filter:'brightness(1.8)'},{transform:'none',filter:'none'}],{duration:420,easing:'ease-out'})}}
-  if(b)b.outerHTML=dunBar();if(!o)return;
-  const dead=roomDone(e),was=o.classList.contains('out');o.querySelector('.hp').innerHTML=e.sets.map(s=>`<i class="${s.done?'':'on'}"></i>`).join('');o.classList.toggle('out',dead);
-  o.setAttribute('aria-label',dunRooms()[i].n+(dead?', beaten':`, ${e.sets.filter(s=>!s.done).length} health left`));
-  if(!hit||calm){if(hit&&dead&&!was&&dunWon(w))toast('Dungeon cleared. Finish your workout for the treasure.');return}
-  const v=o.querySelector('svg');if(dead&&!was){v.animate([{transform:'none',opacity:1,filter:'brightness(2.4)'},{transform:'translateY(-12px) rotate(10deg)',opacity:1,filter:'none',offset:.35},{transform:'translateY(16px) rotate(50deg) scale(.5)',opacity:0,offset:.9},{transform:'none',opacity:.22}],{duration:760,easing:'ease-out'});sparks(o,10);if(dunWon(w))setTimeout(()=>{if(act.w!==w)return;snd('coin');toast('Dungeon cleared. Finish your workout for the treasure.')},900)}
-  else v.animate([{transform:'none',filter:'none'},{transform:'translateX(6px) rotate(7deg)',filter:'brightness(2.2)',offset:.25},{transform:'translateX(-3px)',offset:.6},{transform:'none',filter:'none'}],{duration:380});
 }
-/* the end of the run */
+/* the end of the workout: the bonus for doing every exercise, and the boss moves you beat */
 function dunEnd(w){
-  if(w.edit||prefs.nod||!dunBig(w))return'';const s=W[w.id],n=w.ex.filter(roomDone).length,k=w.ex.length-n,v=w.ex.reduce((a,e)=>a+e.sets.filter(x=>x.done&&x.v).length,0),mvs=v?`<p class="dim">You beat ${v} boss move${v===1?'':'s'}.</p>`:'';
-  return`<div class="card ch" id="tre" style="margin-bottom:16px;text-align:left">${ART.chest()}<div><h3>${s?.dn?'Dungeon cleared':`${n} of ${w.ex.length} rooms cleared`}</h3><p class="dim">${s?.dn?dunName(w):`Clear all of them to open the treasure. ${k} left today, no harm done.`}</p>${mvs}${s?.dn?`<button class="go" data-a="treasure" data-v="${w.id}" style="margin-top:10px">Open the treasure</button>`:''}</div></div>`;
+  if(w.edit||prefs.nod)return'';const s=W[w.id],n=dunPay(s||{})*(s?.my?2:1),v=w.ex.reduce((a,e)=>a+e.sets.filter(x=>x.done&&x.v).length,0),mvs=v?`You beat ${v} boss move${v===1?'':'s'}`:'';
+  return n||v?`<div class="card ch" id="tre" style="margin-bottom:16px;text-align:left">${ART.chest()}<div><h3>${n?`Every exercise done: +${n} shards`:mvs}</h3>${n&&v?`<p class="dim">${mvs}.</p>`:''}</div></div>`:'';
 }
-function treasure(id,_i,_j,b){const n=dunPay(W[id]||{})*(W[id]?.my?2:1);snd(n>=30?'chest':'coin');const c=$('tre');b.outerHTML=`<p class="big tre">+${n} shards</p>`;if(!still_()&&c)sparks(c,n>=30?30:16)}
 /* the powers window: play one of your three, or change which three you bring until the first is played */
 function powers(){
   if(!dunOn())return;const w=act.w,pw=w.pw||{u:[],on:0},hand=powHand(),n=derive().all.w,free=!pw.u.length;
@@ -2295,9 +2282,9 @@ function powers(){
 function play(v){
   const w=act.w,pw=w.pw||={u:[],on:0,left:0},i=+v,p=DUN.POW[i-1];
   if(pw.on===i&&pw.left===p.l){pw.on=0;pw.u=pw.u.filter(x=>x!==i)}else if(pw.on||pw.u.includes(i))return;else{pw.u.push(i);if(p.l){pw.on=i;pw.left=p.l}}
-  const on=pw.u.includes(i);saveAct();dlg.close();dunStep(0,false);if(on){snd('special');buzz([30,40,60])}toast(!on?`${p.n} is back in your hand`:p.l?`${p.n} is ready`:`${p.n} played. Clear every room for 5 extra shards.`);
+  const on=pw.u.includes(i);saveAct();dlg.close();dunStep();if(on){snd('special');buzz([30,40,60])}toast(!on?`${p.n} is back in your hand`:p.l?`${p.n} is ready`:`${p.n} played. Finish every exercise for 5 extra shards.`);
 }
-function powset(v){const i=+v,l=powHand();if(act.w?.pw?.u.length||l.includes(i))return;save('prefs',{...prefs,pow:[...l.slice(l.length>2?1:0),i]});powers();$('mv')&&dunStep(0,false)}
+function powset(v){const i=+v,l=powHand();if(act.w?.pw?.u.length||l.includes(i))return;save('prefs',{...prefs,pow:[...l.slice(l.length>2?1:0),i]});powers();$('mv')&&dunStep()}
 
 /* the boss on the workout screen: every ticked set is a hit */
 function fightNow(){
@@ -2468,7 +2455,7 @@ function mystList(){
 }
 function mystery(){
   const dn=myDone(),l=mystList();
-  open(bar('Mystery workout')+`<div class="win"><div class="mys">${mystPic()}</div>${dn?'<p style="margin-block:12px">You did this week\'s. A new one arrives on Sunday.</p>':`<p style="margin-block:12px">${l.length} exercises for the muscles you trained longest ago. You see them once you start.</p><button class="go w" data-a="mygo" ${l.length?'':'disabled'}>Open it</button>`}<p class="dim" style="margin-top:12px">The treasure at the end is worth double, plus ${MY_SH} extra shards. Swap anything you don't have the equipment for.</p></div>`);
+  open(bar('Mystery workout')+`<div class="win"><div class="mys">${mystPic()}</div>${dn?'<p style="margin-block:12px">You did this week\'s. A new one arrives on Sunday.</p>':`<p style="margin-block:12px">${l.length} exercises for the muscles you trained longest ago. You see them once you start.</p><button class="go w" data-a="mygo" ${l.length?'':'disabled'}>Open it</button>`}<p class="dim" style="margin-top:12px">The bonus for doing every exercise is worth double, plus ${MY_SH} extra shards. Swap anything you don't have the equipment for.</p></div>`);
 }
 function mygo(){if(myDone()&&!act.w)return;if(act.w)return begin('',null,[]);begin('Mystery workout',null,mystList().map(n=>({n,r:info(n).s?30:10,note:'',sets:blank(3)})),true);act.w.my=1;saveAct();snd('chest')}
 /* test day: your main lifts in the last week of a season */
@@ -2528,7 +2515,7 @@ const A={
   nopast(){const o=prefs.past;save('prefs',{...prefs,past:null});dlg.close();render();toast('Past training removed',()=>{save('prefs',{...prefs,past:o});render()})},
   lv(v){lv=v;render()},sv(v){sv=v;cw=null;tab='stats';ls.set('tab',tab);render()},gv(v){gv=v;calM=0;render()},cal(v){calM+=+v;render()},calday:calDay,cw(v){cw=coachWeek()+ +v;render()},coachgo(v){ls.set('coach',+v);cw=+v;sv='coach';A.tab('stats')},addto:addTo,addto2:addTo2,zsave:zSave,addshot(){$('shot').click()},shot,shotsave:shotSave,shotdel:shotDel,
   awopen(){awD=null;awPage()},awedit(v){awD=v;awPage()},awsave,awdel,tkday,tkmove,tkmon,tkpick,tkgo,tkrep,tktick,tkadd,tkbring,tkedit,tksave,tkskip,tkdel,finds,things,trip,trippick,tripgo,triphome,sets,setwear,hard,hmgo,hmend,hmwin,hmwear,mastery,caps,capnew,capk,capseal,capdel,capopen,grudge,fwork,fws,fwc,fwgo,fwk,fwbuy,fwm,fwmelt,fwback,kbuild,town,chestq,smith,visit,quote,qshare,
-  tower,seasn,mystery,mygo,testday,tdgo,classes,cls(v){save('prefs',{...prefs,cls:+v});dlg.close();render();snd('special');toast(`You are a ${ADV.C[v-1].n}`)},powers,play,powset,treasure,safeon,safecode,safeshare,safenow,safeget,safepull,safeoff,safeoffgo,streak,fon,foff,foffgo,fadd,fcode,fshare,fyes,fno,friend,fdrop,duel,dk,dd,dsend,dyes,dno,dstop,fsync(){sync(0,true)},fgo(){dlg.close();qv='friends';A.tab('quests');sync(30)},prestige,presgo,arm(v){save('prefs',{...prefs,arm:prefs.arm===+v?null:+v});render();wardrobe()},
+  tower,seasn,mystery,mygo,testday,tdgo,classes,cls(v){save('prefs',{...prefs,cls:+v});dlg.close();render();snd('special');toast(`You are a ${ADV.C[v-1].n}`)},powers,play,powset,safeon,safecode,safeshare,safenow,safeget,safepull,safeoff,safeoffgo,streak,fon,foff,foffgo,fadd,fcode,fshare,fyes,fno,friend,fdrop,duel,dk,dd,dsend,dyes,dno,dstop,fsync(){sync(0,true)},fgo(){dlg.close();qv='friends';A.tab('quests');sync(30)},prestige,presgo,arm(v){save('prefs',{...prefs,arm:prefs.arm===+v?null:+v});render();wardrobe()},
   hello(v){save('prefs',{...prefs,unit:v});dlg.close();render()},
   shop,buy,forge,forgego:forgeGo,build:building,replay,pcard,nick(){save('prefs',{...prefs,nick:$('nick').value.trim().slice(0,18)||null});pcard()},golo(v){dlg.close();qv='loot';lo=v;render();scrollTo(0,0)},
   eq,eqbest,eqnone,slot(v){slot=v;render()},chest,chestgo:chestGo,kit,pet:petCard,timer,tgo,tstop,
@@ -2588,7 +2575,7 @@ const A={
     row.classList.toggle('done',s.done);b.setAttribute('aria-pressed',s.done);
     row.children[1].outerHTML=lastCell(prev(e.n,act.w.id)[j],e.n,s,i,j);
     if(s.done&&!act.w.edit){rate=i+','+j;row.insertAdjacentHTML('afterend',effRow(i,j,s))}
-    saveAct();sub();if(f0&&prefs.lite){const pb=s.done&&isBest(e,s);if(pb){toast(`New best: ${setTxt(pb.now,e.n)}`);snd('coin')}}else if(f0){if(s.done){const pb=isBest(e,s);strike(f0,s,e,pb);if(pb)setTimeout(()=>newBest(e,s,pb),still_()?0:1500);}else{$('rbs')?.remove();$('fight').outerHTML=fightBar()}dunStep(i,s.done);comboTxt()}
+    saveAct();sub();if(f0&&prefs.lite){const pb=s.done&&isBest(e,s);if(pb){toast(`New best: ${setTxt(pb.now,e.n)}`);snd('coin')}}else if(f0){if(s.done){const pb=isBest(e,s);strike(f0,s,e,pb);if(pb)setTimeout(()=>newBest(e,s,pb),still_()?0:1500);}else{$('rbs')?.remove();$('fight').outerHTML=fightBar()}dunStep();comboTxt()}
   },
   rate(_,i,j){rate=rate===i+','+j?'':i+','+j;render()},
   effort(v,i,j){const s=act.w.ex[i].sets[j];s.e=s.e===+v?null:+v;rate='';saveAct();render()},
