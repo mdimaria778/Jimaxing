@@ -656,7 +656,7 @@ function head(){
   const gear='<button class="gear" data-a="settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:middle"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button>';
   if(act.w&&tab==='train'){const q=prefs.lite&&!act.w.edit;$('top').innerHTML=(q?'':dblBar())+`<div class="mini">${q?'':framed(i)}<div class="sp"><h1>${esc(act.w.name)}</h1><p class="dim" id="sub"></p></div>${gear}</div>`;return sub()}
   const big=tab==='train'&&!pgNow();   // the hero menu has its own fighter, with the gear around it
-  $('top').innerHTML=(big?SHINE.sky(i,new Date().getHours(),prefs.glow&&vault?accent():r.gem,mix):'')+dblBar()+(big?`<div class="hero"><button class="fb" data-a="fighter" aria-label="Your fighter">${fighter(i)}</button>${worn('pet')?`<button class="pb" data-a="pet" aria-label="Your pet, ${kitName('pet-'+worn('pet'))}">${petPic(worn('pet'))}</button>`:''}<div><p>Level ${i+1}${d.st?` <span class="stars" aria-label="${d.st} prestige star${d.st>1?'s':''}">${'★'.repeat(d.st)}</span>`:''}</p><h1>${r.n}</h1>${prefs.glow&&vault?`<p><b>${vault.title}</b></p>`:d.items['a'+prefs.title]?`<p class="${prefs.title===APEX.id?'gldt':''}"><b>${skOf(prefs.title).n}</b></p>`:''}<p class="dim" style="margin-block:6px"><span class="xpn">${fmt(d.rx)}</span>${nx?` of ${fmt(nx.xp)} XP`:' XP. Top rank.'}</p><span class="bar xpbar"><i style="width:${p}%"></i></span></div><div class="gfl">${gear}${dsTag()}</div></div>`
+  $('top').innerHTML=(big?SHINE.sky(i,new Date().getHours(),prefs.glow&&vault?accent():r.gem,mix):'')+dblBar()+sunBar()+(big?`<div class="hero"><button class="fb" data-a="fighter" aria-label="Your fighter">${fighter(i)}</button>${worn('pet')?`<button class="pb" data-a="pet" aria-label="Your pet, ${kitName('pet-'+worn('pet'))}">${petPic(worn('pet'))}</button>`:''}<div><p>Level ${i+1}${d.st?` <span class="stars" aria-label="${d.st} prestige star${d.st>1?'s':''}">${'★'.repeat(d.st)}</span>`:''}</p><h1>${r.n}</h1>${prefs.glow&&vault?`<p><b>${vault.title}</b></p>`:d.items['a'+prefs.title]?`<p class="${prefs.title===APEX.id?'gldt':''}"><b>${skOf(prefs.title).n}</b></p>`:''}<p class="dim" style="margin-block:6px"><span class="xpn">${fmt(d.rx)}</span>${nx?` of ${fmt(nx.xp)} XP`:' XP. Top rank.'}</p><span class="bar xpbar"><i style="width:${p}%"></i></span></div><div class="gfl">${gear}${dsTag()}</div></div>`
   :`<div class="mini">${framed(i)}<div class="sp"><b>${r.n}</b>${d.st?` <span class="stars">${'★'.repeat(d.st)}</span>`:''} <span class="dim"><span class="xpn">${fmt(d.rx)}</span> XP</span><span class="bar xpbar"><i style="width:${p}%"></i></span></div>${gear}</div>`);
 }
 function sub(){const w=act.w,e=$('sub');if(!e||!w)return;main.querySelectorAll('.pto[data-p]').forEach(o=>{const h=pathNow(skP(o.dataset.p));if(o.dataset.h!==h){o.innerHTML=h;o.dataset.h=h}});const n=w.ex.reduce((a,x)=>a+flat(x.sets.filter(s=>s.done)).reduce((b,s)=>b+setN(x.n,s),0),0);nxt();if(prefs.lite&&!w.edit){const l=w.ex.flatMap(x=>x.sets);e.innerHTML=`${clock((Date.now()-w.start)/1000)}, ${l.filter(s=>s.done).length} of ${dsN(l.length,'set')}`;return}e.innerHTML=w.edit?'Editing '+day(w.start):`${clock((Date.now()-w.start)/1000)} <b class="acc">${n?`+${dbl(50+(fxNow()?.f||0)+Math.min(w.dl?n*2:n,40)*10+comboXp(w.ex.map(x=>({sets:x.sets.filter(s=>s.done)}))),w.start)} XP${weekend(w.start)?', double':''}`:'0 XP'}</b>`}
@@ -1606,6 +1606,36 @@ function bosses(){
 }
 /* the folds on Quests that are open. They stay open while the app is */
 const qOpen=new Set();document.addEventListener('toggle',e=>{const w=e.target.dataset?.pw;if(w!=null&&e.target.isConnected){if(e.target.open)planO=+w;else if(planO===+w)planO=-1}const k=e.target.dataset?.q;if(k)qOpen[e.target.open?'add':'delete'](k)},true);
+/* ---- tan mode: when to put sunscreen on again. Kept on this phone only: {t0 started, at last put on, due, uv, tc degrees C, wet 0 or the minutes on the bottle, r reminded}.
+   FDA: at least every 2 hours, and every 40 or 80 minutes (what the label says) when swimming or sweating. Strong UV and heat only ever make the wait shorter */
+let sun=(s=>s&&s.t0>0&&s.due>0?s:null)(ls.get('sun',null)),sunEd=false;
+const sunMin=(uv,tc,wet)=>Math.min(120,uv>=11?60:uv>=8?90:120,tc>=30?80:120,wet||120);
+const sunWhy=s=>{const m=sunMin(s.uv,s.tc,s.wet);return s.wet===m?"you're swimming or sweating":s.uv>=8&&(s.uv>=11?60:90)===m?'the UV is '+uvN(s.uv).toLowerCase():m<120?"it's hot enough to sweat it off":'sunscreen wears off by then'};
+const uvN=u=>u<3?'Low':u<6?'Moderate':u<8?'High':u<11?'Very high':'Extreme',sunSet=v=>{sun=v;ls.set('sun',v)},degT=c=>prefs.unit==='kg'?Math.round(c)+'°C':Math.round(c*1.8+32)+'°F';
+const sunDur=ms=>{const m=Math.max(0,Math.ceil(ms/6e4));return m<60?m+' min':Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':'')},sunAt=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const sunTx=()=>!sun?'Sunscreen reminders':Date.now()>=sun.due?'Put sunscreen on now':'Reapply in '+sunDur(sun.due-Date.now());
+const sunBar=()=>sun&&pgNow()!=='sun'?`<button class="sunb ${Date.now()>=sun.due?'due':''}" data-a="pg" data-v="sun"><b>Tan mode</b><span id="sunb">${sunTx()}</span></button>`:'';
+function sunTick(){
+  if(!sun)return;const n=Date.now();if(n-sun.t0>12*36e5||ymd(sun.t0)!==ymd(n)){sunSet(null);sunEd=false;head();if(pgNow()==='sun')render();return}
+  const b=$('sunb'),o=$('sunl');if(b&&b.textContent!==sunTx())b.textContent=sunTx();if(o&&n<sun.due&&o.textContent!==sunDur(sun.due-n))o.textContent=sunDur(sun.due-n);
+  if(n>=sun.due&&!sun.r){sunSet({...sun,r:1});beep();buzz([200,100,200]);toast('Time to put sunscreen on again');head();if(pgNow()==='sun'&&!sunEd)render()}
+}
+function vSun(){
+  if(!sun||sunEd){const s=sun,w=s?.wet||0;return`<section class="card"><p>Tell it the weather and it works out when to put sunscreen on again.</p><div class="form"><label>Temperature (${prefs.unit==='kg'?'°C':'°F'})<input id="suntc" inputmode="decimal" autocomplete="off" value="${s?parseInt(degT(s.tc)):''}" placeholder="${prefs.unit==='kg'?28:82}"></label><label>UV index<input id="sunuv" inputmode="decimal" autocomplete="off" value="${s?s.uv:''}" placeholder="7"></label></div>
+  <label>What are you doing?<select id="sunwet" class="w" style="margin-top:6px"><option value="0" ${w?'':'selected'}>Lying or walking, staying dry</option><option value="80" ${w===80?'selected':''}>Swimming or sweating, bottle says 80 minutes</option><option value="40" ${w===40?'selected':''}>Swimming or sweating, 40 minutes or not sure</option></select></label>
+  <button class="go w" data-a="sungo">${s?'Save':"Sunscreen's on, start"}</button>${s?'<button class="w" data-a="suned">Cancel</button>':''}<p class="dim">Your weather app shows the temperature and the UV index.</p></section>${sunTip()}`}
+  const n=Date.now(),due=n>=sun.due,m=sunMin(sun.uv,sun.tc,sun.wet);
+  return`<section class="card fuel"><p>${due?'Time to reapply':'Reapply in'}</p><p class="big" ${due?'':'id="sunl"'}>${due?'Now':sunDur(sun.due-n)}</p><p>${due?'Put sunscreen on again, or go inside.':`At <b>${sunAt(sun.due)}</b>. ${sun.sw?'':`Every ${sunDur(m*6e4)}, because ${sunWhy(sun)}.`}`}</p><button class="go w" data-a="sunon">I've put more on</button>${due?'':'<button class="w" data-a="sunwash">I just swam or used a towel</button>'}</section>
+  <section class="card tdl"><button class="tdr" data-a="suned"><span class="sp"><b>${degT(sun.tc)}, UV ${sun.uv}</b><span class="dim">${uvN(sun.uv)} UV. ${sun.wet?'Swimming or sweating':'Staying dry'}. Tap to change</span></span><i class="chev"></i></button><button class="tdr" data-a="sunoff"><span class="sp"><b>Turn off tan mode</b><span class="dim">Out in the sun since ${sunAt(sun.t0)}</span></span></button></section>
+  ${due?'':`<p class="dim" style="margin-bottom:14px">Keep the app open to hear the reminder. If you lock your phone, set an alarm for ${sunAt(sun.due)}.</p>`}${sunTip()}`;
+}
+const sunTip=()=>`<p class="dim">${sun&&sun.uv>=8?'The sun is very strong right now, so take breaks in the shade. ':''}Sunscreen slows burning but doesn't stop it, and any tan means some skin damage. If your skin goes pink, sore or tight, get out of the sun.</p>`;
+function sunGo(){
+  const c=num($('suntc').value),uv=num($('sunuv').value),tc=c==null?null:prefs.unit==='kg'?c:(c-32)/1.8,wet=+$('sunwet').value;
+  if(tc==null||tc<0||tc>55)return toast(prefs.unit==='kg'?'Enter a temperature from 0 to 55':'Enter a temperature from 32 to 131');if(uv==null||uv>20)return toast('Enter the UV index, from 0 to 20');
+  const n=Date.now(),was=sun,o={uv:Math.round(uv*10)/10,tc,wet};if(!ac)audio();sunEd=false;
+  const at=was?.at||n,due=Math.min(was?.sw?was.due:Infinity,at+sunMin(o.uv,tc,wet)*6e4);sunSet({t0:was?.t0||n,at,due,...o,...(was?.sw?{sw:1}:{}),...(was?.r&&due<=n?{r:1}:{})});render();scrollTo(0,0);toast(due<=n?'Time to put sunscreen on again':`Reapply at ${sunAt(due)}`);
+}
 function vQuests(){
   if(HERO.includes(qv))return heroSeg()+{loot:vLoot,map:vMapJ,base:vKing}[qv]();
   if(MAST.includes(qv))return mastSeg()+{feats:vFeats,tree:vTree,ranks:vRanks,tro:vTro,cards:vCards}[qv]();
@@ -1613,24 +1643,24 @@ function vQuests(){
   const d=derive(),t=Date.now(),n=weekNo(t),left=7-new Date().getDay(),m=d.wk[n]||blankM(),q=[0,1,2,3].filter(i=>d.items['q'+n+'-'+i]).length,gl=Object.entries(G).filter(([k])=>!d.items['g'+k]).sort((a,b)=>b[1].made-a[1].made);
   const s=seaNow(),T=tdWeek(),can=q>3&&!CH[n],go=(t,x,b)=>`<div class="chl"><span class="sp"><b>${t}</b><span class="dim">${x}</span></span>${b}</div>`,wk=weekly(t).map((q,i)=>d.items['q'+n+'-'+i]?'':quest(q,m,q.g(d.wk[n-1]),'q'+n+'-'+i)).join(''),old=Object.entries(G).filter(([k])=>d.items['g'+k]);
   const now=(capReady()?go('Time capsule','You wrote yourself something','<button class="go" data-a="caps">Open</button>'):'')+(hmState()==='win'?go('30-day promise','You kept it','<button class="go" data-a="hard">Prize</button>'):'')+(tripBack()?go(esc(kitName('pet-'+prefs.pv.n)),'Back from its adventure','<button class="go" data-a="trip">Open</button>'):'')+(can?go('Weekly chest','All 4 weekly quests done','<button class="go" data-a="chest">Open</button>'):'')+(T&&tdLifts().length&&!tdDone(T)?go('Test day','Go for new bests this week','<button class="go" data-a="testday">Go</button>'):'');
-  const pg={adv:()=>evCard()+(s?advs().replace('<h2>Adventures</h2>',''):''),boss:()=>bosses().replace('<h2>Bosses</h2>',''),
+  const pg={sun:vSun,adv:()=>evCard()+(s?advs().replace('<h2>Adventures</h2>',''):''),boss:()=>bosses().replace('<h2>Bosses</h2>',''),
     goal:()=>`<section>${gl.length?`<div class="card">${gl.map(g=>goalRow(g,true)).join('')}</div>`:old.length?'':'<p>Pick a lift, choose a weight and the app helps you get there.</p>'}${old.length?`<h3 style="margin-block:14px 8px">Reached</h3><div class="card">${old.map(g=>goalRow(g,true)).join('')}</div>`:''}<button class="go w" data-a="pg" data-v="lifts" style="margin-top:14px">Set a lift goal</button></section>`}[qv];
   if(pg)return pgBar()+(qv==='goal'?claimCard():'')+pg();
   if(tDay()!==today())return vTasks();const sec=(h,x,b,c='')=>`<section><div class="row hd2"><h2 class="sp">${h}</h2>${x?`<span class="dim">${x}</span>`:''}</div><div class="card ${c}">${b}</div></section>`;
   return claimCard()+vTasks()+sec('Daily quests','',dailyQ()+now,'wkq')+sec('Gym and skill goals','',gymRows(today())+skList(),'tdl')
     +sec('This week',`${q} of 4 done, ${left===1?'last day':left+' days left'}`,(wk||'<p>Every weekly quest is done.</p>')+(CH[n]||can?'':`<div class="chl"><span class="sp"><b>Weekly chest</b><span class="dim">Finish all four to earn it</span></span><span class="pips" aria-hidden="true">${[0,1,2,3].map(i=>`<i class="${i<q?'on':''}"></i>`).join('')}</span></div>`),'wkq')
-    +duelStrip()+sec('More','',pgRows('adv boss goal friends')+awBtn()+pgRows('xphow'),'tdl');
+    +duelStrip()+sec('More','',pgRows('adv boss goal friends sun')+awBtn()+pgRows('xphow'),'tdl');
 }
 const liftBtn=n=>{const has=names().includes(n);return`<button class="lift" data-a="show" data-v="${esc(n)}">${fig(n)}<span><b>${esc(n)}</b><span class="dim">${has?'Best '+setTxt(top(n),n):info(n).g}</span></span></button>`};
 const PIC={list:'<path d="M9 6h11M9 12h11M9 18h11M4.500 6v.1M4.500 12v.1M4.500 18v.1"/>',tools:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/>'};
 /* every page behind a tile: [name, colour, how to get there]. pgNow() says which one is open, '' on a tab's own first page */
 const PAGES={lifts:['My lifts','',()=>{tab='lifts';lv='str'}],path:['Skill goals','',()=>{tab='lifts';lv='path'}],
-  adv:['Adventures','#c98a1b',()=>{tab='quests';qv='adv'}],boss:['Bosses','#d9534a',()=>{tab='quests';qv='boss'}],goal:['Lift goals','#7d62d6',()=>{tab='quests';qv='goal'}],friends:['Friends','#2f86c4',()=>{tab='quests';qv='friends'}],xphow:['How XP works','#c2578f'],
+  adv:['Adventures','#c98a1b',()=>{tab='quests';qv='adv'}],boss:['Bosses','#d9534a',()=>{tab='quests';qv='boss'}],goal:['Lift goals','#7d62d6',()=>{tab='quests';qv='goal'}],friends:['Friends','#2f86c4',()=>{tab='quests';qv='friends'}],xphow:['How XP works','#c2578f'],sun:['Tan mode','',()=>{tab='quests';qv='sun';sunEd=false}],
   list:['My workouts','#2f86c4',()=>{tab='train';tv='list'}],tools:['Tools','#7d62d6',()=>{tab='train';tv='tools'}]};
 const pgNow=()=>tab==='train'?act.w?'':tv:tab==='quests'&&qv!=='quests'&&!HERO.includes(qv)&&!MAST.includes(qv)?qv:'';
 const pgBar=()=>{const k=pgNow();return`<div class="pgb"><button data-a="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>${PAGES[k]?.[0]||''}</h1></div>`};
 /* the one line under a tile's name */
-const pgSub=k=>{const d=derive(),ev=evNow();return{
+const pgSub=k=>{const d=derive(),ev=evNow();return{sun:sunTx,
   adv:()=>ev?EVN[ev.k][0]:`Tower floor ${Math.min(100,d.tw.f+1)}`,boss:()=>(b=>b?`${b} to beat`:'All beaten')([bossNow(),raidNow(),holNow(),d.gr.on].filter(b=>b&&!b.dead).length),goal:()=>(g=>g?`${g} to reach`:'Set one')(Object.keys(G).filter(k=>!d.items['g'+k]).length),friends:()=>net?dsN(Object.values(net.fr).filter(o=>o.ok===1).length,'friend'):'Train together',xphow:()=>'And how to get it',
   list:()=>dsN(routines().length,'workout'),tools:()=>'Plan, rest, skills'}[k]()};
 const pgDot=k=>k==='friends'&&net?netNew():0;
@@ -2408,7 +2438,7 @@ function tick(){
   if(!document.hidden&&prefs.ds&&prefs.ds.d!==today()){dsDay();head()}
   if(!document.hidden&&net)sync(tab==='quests'&&qv==='friends'?60:600);
   if(!document.hidden&&safe&&!act.w&&Date.now()-safeAt>6e4){safeAt=Date.now();safePush()}
-  comboTxt();
+  comboTxt();sunTick();
   if(tab==='train'&&act.w)sub();
   const el=$('rest');if(!rest){el.hidden=true;return}const s=(rest.end-Date.now())/1000;
   if(s<=0){if(s>-5){beep();toast('Rest over. Next set.')}rest=null;ls.set('rest',null);el.hidden=true;return}
@@ -2572,7 +2602,7 @@ const A={
   eatg(){const g=num($('grams').value);if(!g||g>5000)return toast('Enter the grams');eat(mk(pickF,g))},
   cust(){const v=i=>num($('c-'+i).value),p=v('p')||0,c=v('c')||0,f=v('f')||0,k=v('k')??p*4+c*4+f*9;if(!k||k>10000)return toast('Enter the calories or macros');eat({n:($('c-n').value.trim()||'Food').slice(0,80),g:null,k,p,c,f})},
   delf(_,i){const d=fday,o=clone(F[d]),n=clone(o);n.items.splice(i,1);save('f/'+d,n.items.length?n:null);render();toast('Removed',()=>{save('f/'+d,o);render()})},
-  water(v){drink(fday,+v)},drink(v){drink(ymd(Date.now()),+v)},stadd:stepAsk,stsave(v,i){stepSave(v,i)},stgoal(){const n=Math.round(num($('stgoal').value.replace(/[\s,]/g,''))||0);if(!(n>=1000&&n<=50000))return toast('Enter 1,000 to 50,000 steps');save('prefs',{...prefs,stg:n});const o=ST[today()];if(o&&!derive().items['S'+today()])save('s/'+today(),{...o,g:n});render();toast('Steps goal saved')},
+  water(v){drink(fday,+v)},drink(v){drink(ymd(Date.now()),+v)},sungo:sunGo,suned(){sunEd=!sunEd;render();scrollTo(0,0)},sunon(){const n=Date.now();sunSet({...sun,at:n,due:n+sunMin(sun.uv,sun.tc,sun.wet)*6e4,r:0,sw:0});render();toast(`Reapply at ${sunAt(sun.due)}`)},sunwash(){sunSet({...sun,due:Date.now(),sw:1,r:1});render()},sunoff(){const o=sun;sunSet(null);render();toast('Tan mode is off',()=>{sunSet(o);render()})},stadd:stepAsk,stsave(v,i){stepSave(v,i)},stgoal(){const n=Math.round(num($('stgoal').value.replace(/[\s,]/g,''))||0);if(!(n>=1000&&n<=50000))return toast('Enter 1,000 to 50,000 steps');save('prefs',{...prefs,stg:n});const o=ST[today()];if(o&&!derive().items['S'+today()])save('s/'+today(),{...o,g:n});render();toast('Steps goal saved')},
   wset(){const n=num($('wgoal').value);if(!(n>=1&&n<=5))return toast('Enter 1 to 5 litres');save('prefs',{...prefs,water:Math.round(n*1000)});render();toast('Water target saved')},
   wreset(){save('prefs',{...prefs,water:null});render()},
   logbw(){const w=num($('bwlog').value),k=w&&kg(w,prefs.unit);if(!(k>=30&&k<=250))return toast('Enter your weight');setBw(Math.round(k*10)/10);render();toast('Weight logged. Your targets are updated.')},
