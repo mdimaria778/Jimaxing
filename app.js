@@ -637,7 +637,7 @@ const half=v=>fmt(Math.max(0,Math.round(v*2)/2));
 const I={train:'<path d="M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"/>',quests:'<path d="M5 21V4h13l-3 4 3 4H5"/>',hero:'<path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6zM12 8v7M9 11h6"/>',stats:'<path d="M3 17l6-6 4 4 8-9M15 6h6v6"/>',food:'<path d="M12 7c-3-3-8-1-8 5 0 5 3 9 5.500 9 1 0 1.500-.6 2.500-.6s1.500.6 2.500.6C17 21 20 17 20 12c0-6-5-8-8-5zM12 7c0-2 1-4 3-4"/>'},NAVN={stats:'Progress'};
 /* five buttons at the bottom. Hero is the game side, with Mastery (everything you have earned) as its last tab (both qv), Progress holds stats, coach, lifts, history and body */
 const VIEWS=['train','quests','lifts','food','stats','log'],HERO=['loot','map','base'],MAST=['feats','tree','ranks','tro','cards'],navOf=()=>tab==='quests'?(HERO.includes(qv)||MAST.includes(qv)?'hero':'quests'):tab==='lifts'||tab==='log'?'stats':tab;let heroV='loot',mastV='feats',tv='';
-$('nav').innerHTML=`<div id="rest" hidden><i id="restp"></i><div class="in"><b id="restt"></b><span class="sp">Rest</span><button data-a="rest" data-v="-15">−15</button><button data-a="rest" data-v="15">+15</button><button data-a="rest" data-v="0">Skip</button></div></div><div id="nxt" hidden></div><div class="in tabs">${Object.keys(I).map(k=>`<button data-a="nav" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>${NAVN[k]||k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div>`;
+$('nav').innerHTML=`<div id="rest" hidden><i id="restp"></i><div class="in"><b id="restt"></b><span class="sp">Rest</span><button data-a="rest" data-v="-15">−15</button><button data-a="rest" data-v="15">+15</button><button data-a="rest" data-v="0">Skip</button></div></div><div class="in tabs">${Object.keys(I).map(k=>`<button data-a="nav" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>${NAVN[k]||k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div>`;
 const pct=(a,b)=>Math.min(100,Math.max(0,a/b*100));
 /* the whole app takes a tint of the rank colour: background, panels, lines and quiet text, not just the buttons */
 const blend=(a,b,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-k)+parseInt(b.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('');
@@ -659,7 +659,7 @@ function head(){
   $('top').innerHTML=(big?SHINE.sky(i,new Date().getHours(),prefs.glow&&vault?accent():r.gem,mix):'')+dblBar()+sunBar()+(big?`<div class="hero"><button class="fb" data-a="fighter" aria-label="Your fighter">${fighter(i)}</button>${worn('pet')?`<button class="pb" data-a="pet" aria-label="Your pet, ${kitName('pet-'+worn('pet'))}">${petPic(worn('pet'))}</button>`:''}<div><p>Level ${i+1}${d.st?` <span class="stars" aria-label="${d.st} prestige star${d.st>1?'s':''}">${'★'.repeat(d.st)}</span>`:''}</p><h1>${r.n}</h1>${prefs.glow&&vault?`<p><b>${vault.title}</b></p>`:d.items['a'+prefs.title]?`<p class="${prefs.title===APEX.id?'gldt':''}"><b>${skOf(prefs.title).n}</b></p>`:''}<p class="dim" style="margin-block:6px"><span class="xpn">${fmt(d.rx)}</span>${nx?` of ${fmt(nx.xp)} XP`:' XP. Top rank.'}</p><span class="bar xpbar"><i style="width:${p}%"></i></span></div><div class="gfl">${gear}${dsTag()}</div></div>`
   :`<div class="mini">${framed(i)}<div class="sp"><b>${r.n}</b>${d.st?` <span class="stars">${'★'.repeat(d.st)}</span>`:''} <span class="dim"><span class="xpn">${fmt(d.rx)}</span> XP</span><span class="bar xpbar"><i style="width:${p}%"></i></span></div>${gear}</div>`);
 }
-function sub(){const w=act.w,e=$('sub');if(!e||!w)return;main.querySelectorAll('.pto[data-p]').forEach(o=>{const h=pathNow(skP(o.dataset.p));if(o.dataset.h!==h){o.innerHTML=h;o.dataset.h=h}});const n=w.ex.reduce((a,x)=>a+flat(x.sets.filter(s=>s.done)).reduce((b,s)=>b+setN(x.n,s),0),0);nxt();if(prefs.lite&&!w.edit){const l=w.ex.flatMap(x=>x.sets);e.innerHTML=`${clock((Date.now()-w.start)/1000)}, ${l.filter(s=>s.done).length} of ${dsN(l.length,'set')}`;return}e.innerHTML=w.edit?'Editing '+day(w.start):`${clock((Date.now()-w.start)/1000)} <b class="acc">${n?`+${dbl(50+(fxNow()?.f||0)+Math.min(w.dl?n*2:n,40)*10+comboXp(w.ex.map(x=>({sets:x.sets.filter(s=>s.done)}))),w.start)} XP${weekend(w.start)?', double':''}`:'0 XP'}</b>`}
+function sub(){const w=act.w,e=$('sub');if(!e||!w)return;main.querySelectorAll('.pto[data-p]').forEach(o=>{const h=pathNow(skP(o.dataset.p));if(o.dataset.h!==h){o.innerHTML=h;o.dataset.h=h}});const n=w.ex.reduce((a,x)=>a+flat(x.sets.filter(s=>s.done)).reduce((b,s)=>b+setN(x.n,s),0),0);cgoSee();if(prefs.lite&&!w.edit){const l=w.ex.flatMap(x=>x.sets);e.innerHTML=`${clock((Date.now()-w.start)/1000)}, ${l.filter(s=>s.done).length} of ${dsN(l.length,'set')}`;return}e.innerHTML=w.edit?'Editing '+day(w.start):`${clock((Date.now()-w.start)/1000)} <b class="acc">${n?`+${dbl(50+(fxNow()?.f||0)+Math.min(w.dl?n*2:n,40)*10+comboXp(w.ex.map(x=>({sets:x.sets.filter(s=>s.done)}))),w.start)} XP${weekend(w.start)?', double':''}`:'0 XP'}</b>`}
 /* moving between pages: the page slides in from the side its button is on, and bars and numbers run up to their value */
 let seenV=null,tapAt=null,slideT=0;
 const viewK=()=>[tab,tab==='train'&&act.w?'w'+act.w.id:'',tab==='quests'?qv+(qv==='loot'?lo:''):'',tab==='lifts'?lv:'',tab==='stats'?sv:'',tab==='log'?gv:'',tab==='train'?tv:''].join('|');
@@ -688,7 +688,7 @@ function render(){
   if(act.w)tv='';document.querySelectorAll('.tabs button').forEach(b=>b.dataset.v===navOf()?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   const nt=tkLeft(today()),nq=unclaimed().length+chests().length+netNew()+nt,qb=document.querySelector('.tabs [data-v=quests]');if(nq){qb.dataset.n=nq;qb.setAttribute('aria-label',`Quests, ${nq} waiting${nt?`, ${dsN(nt,'task')} left today`:''}`)}else{delete qb.dataset.n;qb.removeAttribute('aria-label')}
   const ti=$('tnew'),typed=ti?.value,typing=ti&&document.activeElement===ti;
-  document.body.classList.toggle('calm',!!prefs.still);document.body.classList.toggle('act',tab==='train'&&!!act.w&&!act.w.edit);head();main.innerHTML={train:()=>act.w?vAct():vStart(),quests:vQuests,lifts:vLifts,food:vFood,stats:vStats,log:vLog}[tab]();if(typed&&$('tnew')){$('tnew').value=typed;if(typing)$('tnew').focus({preventScroll:true})}drawStr();drawM();walk();glide(was,old);nxt();
+  document.body.classList.toggle('calm',!!prefs.still);document.body.classList.toggle('act',tab==='train'&&!!act.w&&!act.w.edit);head();main.innerHTML={train:()=>act.w?vAct():vStart(),quests:vQuests,lifts:vLifts,food:vFood,stats:vStats,log:vLog}[tab]();if(typed&&$('tnew')){$('tnew').value=typed;if(typing)$('tnew').focus({preventScroll:true})}drawStr();drawM();walk();glide(was,old);cgoSee();
 }
 /* tap a quest to see how to do it, and what is done and still to do */
 const qName=(t,k)=>`<button class="qn" data-a="qinfo" data-v="${k}">${t}<i class="chev"></i></button>`;
@@ -954,38 +954,6 @@ const EFF=['Easy','Good','Hard'],EFFT=['4+ reps left','1–3 left','Nothing left
 let rate='';   // the set whose effort buttons are open, as "exercise,set"
 const effRow=(i,j,s)=>`<div class="eff" role="group" aria-label="How hard was set ${j+1}?">${EFF.map((l,k)=>`<button data-a="effort" data-v="${k+1}" data-i="${i}" data-j="${j}" aria-pressed="${s.e===k+1}"><b>${l}</b>${info(act.w.ex[i].n).s?['Lots left','A bit left','Nothing left'][k]:EFFT[k]}</button>`).join('')}</div>`;
 const lastCell=(p,n,s,i,j)=>{const c=info(n).c;return s.done?`<button class="rate" data-a="rate" data-i="${i}" data-j="${j}" aria-label="Set ${j+1} effort: ${s.e?EFF[s.e-1]:'not rated'}">${p?(c?'Last time ':'')+setTxt({...p,dr:null},n):c?'':'–'}<b>${s.e?EFF[s.e-1]:'Rate it'}</b></button>`:`<span class="dim">${p?(c?'Last time ':'')+setTxt({...p,dr:null},n):c?'':'–'}</span>`};
-/* the log bar: the next set, filled in from today's aim, and one button to log it */
-let nxO=false,nxT=0;
-function nxAt(){
-  const x=act.w.ex,open=k=>x[k].sets.some(s=>!s.done),n=k=>x[k].sets.filter(s=>s.done).length;let i=-1,t=-1;x.forEach((e,k)=>e.sets.forEach(s=>{if(s.done&&(s.t||0)>=t){t=s.t||0;i=k}}));
-  const all=x.map((_,k)=>k);let k=-1;if(i>=0){const[p,q]=ssGroup(i);k=all.slice(p,q+1).filter(open).sort((u,v)=>n(u)-n(v)||u-v)[0]??-1}
-  if(k<0)k=[...all.slice(i+1),...all.slice(0,i+1)].find(open)??-1;return k<0?null:[k,x[k].sets.findIndex(s=>!s.done)];
-}
-const nxRow=(i,j)=>main.querySelector(`.tick[data-i="${i}"][data-j="${j}"]`)?.closest('.set');
-function nxVal(i,j){
-  const e=act.w.ex[i],f=info(e.n),row=nxRow(i,j);if(!row)return null;const[iw,ir,iq]=row.querySelectorAll('input');if(f.c&&!iq)return null;const v=x=>num(x.value)??num(x.placeholder),s={};
-  if(f.c){s.d=dIn(num(iw.value)??(ir.value?null:num(iw.placeholder)));const k=ir.value||iq.value?'value':'placeholder';setDur(s,num(ir[k]),num(iq[k]))}else{s.w=v(iw);s.r=Math.round(v(ir)??0)}
-  return{e,f,row,iw,ir,s,ok:!!s.r&&(f.c||f.s||f.w||s.w!=null||!!ir.value||e.sets.some(q=>q.done)||prev(e.n,act.w.id).length>0)};
-}
-function nxt(){
-  const o=$('nxt'),w=act.w,set=h=>{if(o.dataset.h!==h){o.innerHTML=h;o.dataset.h=h}};   // only when it changed, so a tap is never lost
-  if(!o)return;if(!w||w.edit||tab!=='train'||!w.ex.length){o.hidden=true;return}
-  o.hidden=false;const at=nxAt();if(!at){set('<div class="in"><span class="nxi"><b>Every set done</b></span><button class="go" data-a="finish">Finish workout</button></div>');return cgoSee(at)}
-  const[i,j]=at,x=nxVal(i,j);if(!x)return void(o.hidden=true);const{e,f,s}=x,st=(k,v,l)=>`<span class="nst"><button data-a="nxstep" data-v="${k}-" aria-label="Less ${l}">−</button><b>${v}<i>${l}</i></b><button data-a="nxstep" data-v="${k}+" aria-label="More ${l}">+</button></span>`;
-  set(`${f.c&&cgoLeft()?`<div class="in cgob">${cgoBtn()}</div>`:''}${nxO?`<div class="in nxe">${f.c||f.s?'':st('w',s.w!=null?fmt(s.w):'–',prefs.unit)}${st('r',f.c?Math.round((s.sx||s.r*60||0)/6)/10:s.r||'–',f.c?'min':f.s?'sec':'reps')}</div>`:''}<div class="in"><button class="nxi" data-a="nxed" aria-expanded="${nxO}"><b>${esc(e.n)}</b><span>Set ${j+1} of ${e.sets.length}, ${nxO?'close':'change'}</span></button>${x.ok?`<button class="go" data-a="nxlog">Log ${setTxt(f.c?s:{...s,h:handOn(e,prev(e.n,w.id))?(h=>h==='b'?null:h)(handOf(e.sets[j],prev(e.n,w.id)[j])):null},e.n)}</button>`:'<button class="go" data-a="nxfill">Fill in this set</button>'}</div>`);cgoSee(at);
-}
-const nxSee=row=>row?.scrollIntoView({block:'center',behavior:still_()?'auto':'smooth'});
-function nxlog(){
-  const at=nxAt(),x=at&&nxVal(...at);if(!x?.ok||Date.now()-nxT<700)return;nxT=Date.now();nxO=false;const[i,j]=at;A.tick(null,i,j,x.row.querySelector('.tick'));nxt();if(ssNext(i)<0)nxSee(nxRow(i,j));
-}
-function nxed(){nxO=!nxO;nxt();const at=nxAt();if(nxO&&at)nxSee(nxRow(...at))}
-function nxfill(){const x=nxVal(...nxAt());nxSee(x.row);(x.f.c||x.f.s||num(x.iw.value)!=null?x.ir:x.iw).focus({preventScroll:true})}
-function nxstep(v){
-  const x=nxVal(...nxAt()),up=v[1]==='+'?1:-1,put_=(el,n)=>{el.value=n;el.dispatchEvent(new Event('input',{bubbles:true}))};
-  if(v[0]==='w'){const w=x.s.w||0,k=jump(up<0?Math.max(0,w-.01):w);put_(x.iw,Math.max(0,Math.round((w+up*k)*100)/100))}
-  else if(x.f.c){const q=x.row.querySelectorAll('input')[2];if(q.value||q.placeholder)q.value=ssOf(x.s)??'';put_(x.ir,Math.max(1,(mmOf(x.s)||0)+up))}
-  else put_(x.ir,Math.max(1,(x.s.r||0)+up*(x.f.s?5:1)));nxt();
-}
 /* short on time: keeps the exercises that do the most, in their usual order, and only the sets that fit */
 const pace=()=>{const l=hist().filter(w=>!w.my&&!w.ex.some(e=>info(e.n).c)).slice(0,8).map(w=>{const t=w.ex.flatMap(e=>e.sets.map(s=>s.t||0)).filter(Boolean).sort((x,y)=>x-y);return t.length>5?(t.at(-1)-t[0])/(t.length-1)/1000:0}).filter(x=>x>45&&x<420).sort((x,y)=>x-y);return l.length>2?Math.min(270,Math.max(75,l[l.length>>1])):prefs.rest+50};
 const worth=(e,i)=>{const m=mus(e.n);return(m?m[0].length+m[1].length*.7:1)+(info(e.n).b?1.5:0)-i*.45};
@@ -2430,11 +2398,11 @@ function combo(s,cardio,norest){let c=act.w.cb||{n:0,due:0};if(c.run&&!cardio)c=
 const cgoLeft=()=>{const c=act.w?.cb;return c?.n&&c.due&&!act.w.edit?Math.max(0,c.due+CB_WIN-Date.now()):0};
 const cgoBtn=()=>`<button class="w cgo" data-a="cgo">I've started, keep my combo<span class="cgot"></span></button>`;
 function cgo(){
-  if(!cgoLeft())return nxt();const c=act.w.cb,up=Date.now()>=c.due-1500;act.w.cb={n:up?c.n+1:c.n,due:0,run:{n:c.n,due:c.due}};if(rest){rest=null;ls.set('rest',null)}
+  if(!cgoLeft())return cgoSee();const c=act.w.cb,up=Date.now()>=c.due-1500;act.w.cb={n:up?c.n+1:c.n,due:0,run:{n:c.n,due:c.due}};if(rest){rest=null;ls.set('rest',null)}
   saveAct();snd('combo',Math.min(5,act.w.cb.n));tick();toast('Combo saved. Tick it off when you finish')
 }
-function cgoSee(at){
-  const k=cgoLeft();document.querySelectorAll('.cgoc').forEach(o=>{const i=+o.dataset.i,on=k&&i!==at?.[0]&&act.w.ex[i]?.sets.some(s=>!s.done);if(!!o.firstChild!==!!on)o.innerHTML=on?cgoBtn():''});
+function cgoSee(){
+  const k=cgoLeft();document.querySelectorAll('.cgoc').forEach(o=>{const i=+o.dataset.i,on=k&&act.w.ex[i]?.sets.some(s=>!s.done);if(!!o.firstChild!==!!on)o.innerHTML=on?cgoBtn():''});
   document.querySelectorAll('.cgot').forEach(o=>{const t=clock(k/1000)+' left';if(o.textContent!==t)o.textContent=t})
 }
 function comboTxt(){const el=$('cbo'),c=act.w?.cb;if(!el)return;if(!c){el.textContent='';return}const l=c.due-Date.now(),k=c.due?l+CB_WIN:1;if(k<=0){el.textContent=c.n?'Combo over. Your next set starts a new one':'';el.className='';return}el.className=c.n?'on':'';el.textContent=(c.n?`Combo ×${c.n}`:'')+(c.run?'. Saved until you finish':'')+(c.due?l>0?(c.n?'. Rest up':''):`${c.n?'. ':''}${clock(k/1000)} to ${c.n?'keep it going':'start a combo'}`:'')}
@@ -2641,7 +2609,7 @@ const A={
   plans,planv,planadd,rview,raway,woff(){weekendsOff(!prefs.wo)},raidgo(){open(bar('Raid boss')+raidCard())},holgo(){open(bar('Holiday boss')+holCard())},xphow(){open(bar('How you earn XP')+XPHOW())},opts(_,i){optI=optI===+i?-1:+i;render()},
   tab(v){tab=v;tv='';ls.set('tab',v);render();scrollTo(0,0)},qgo(){tab=qv='quests';tday=null;ls.set('tab',tab);render();scrollTo(0,0)},settings,
   period(v){period=v==='all'?v:+v;render()},show,picked(v){if(!looking&&LB[v]&&!BY[v]&&!names().includes(v)&&!prefs.kinds?.[v])save('prefs',{...prefs,kinds:{...prefs.kinds,[v]:'l'}});onPick(v)},pgrp(v){pg=v;pm=40;list()},pmore(){pm+=60;list()},browse(){picker(show,true)},newx(v,i,j_,b){v=v.slice(0,80);setKind(v,b.dataset.k);onPick(v)},kind(v){setKind(shown,v);render();show(shown);toast('Saved. Your logged sets use it too.')},finish,close(){if(draft&&dsub)return rback();shrink();dlg.close()},undo(){$('toast').hidden=true;undoFn?.()},
-  start(v){const r=routines().find(r=>r.id===v);begin(r?r.name:'Workout',r?.id||null,r?readyEx(r):[])},nxlog,nxed,nxfill,nxstep,short,shortgo,lite,fixit,fixgo,fixend,fixx,
+  start(v){const r=routines().find(r=>r.id===v);begin(r?r.name:'Workout',r?.id||null,r?readyEx(r):[])},short,shortgo,lite,fixit,fixgo,fixend,fixx,
   again(v){const w=W[v];begin(w.name,w.rid,w.ex.map(e=>({n:e.n,r:null,ss:!!e.ss,sets:blank(e.sets.length)})))},
   edit(v){if(act.w)return toast('Finish your current workout first');const w=clone(W[v]);w.ex.forEach(e=>e.sets.forEach(s=>{Object.assign(s,convS(s,w.unit));s.done=true}));w.unit=prefs.unit;w.edit=true;act.w=w;tab='train';saveAct();render();scrollTo(0,0)},
   delw(v){const o=W[v];save('w/'+v,null);render();toast('Workout deleted',()=>{save('w/'+v,o);render()})},
