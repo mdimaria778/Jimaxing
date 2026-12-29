@@ -688,7 +688,7 @@ function render(){
   if(act.w)tv='';document.querySelectorAll('.tabs button').forEach(b=>b.dataset.v===navOf()?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   const nt=tkLeft(today()),nq=unclaimed().length+chests().length+netNew()+nt,qb=document.querySelector('.tabs [data-v=quests]');if(nq){qb.dataset.n=nq;qb.setAttribute('aria-label',`Quests, ${nq} waiting${nt?`, ${dsN(nt,'task')} left today`:''}`)}else{delete qb.dataset.n;qb.removeAttribute('aria-label')}
   const ti=$('tnew'),typed=ti?.value,typing=ti&&document.activeElement===ti;
-  document.body.classList.toggle('act',tab==='train'&&!!act.w&&!act.w.edit);head();main.innerHTML={train:()=>act.w?vAct():vStart(),quests:vQuests,lifts:vLifts,food:vFood,stats:vStats,log:vLog}[tab]();if(typed&&$('tnew')){$('tnew').value=typed;if(typing)$('tnew').focus({preventScroll:true})}drawStr();drawM();walk();glide(was,old);nxt();
+  document.body.classList.toggle('calm',!!prefs.still);document.body.classList.toggle('act',tab==='train'&&!!act.w&&!act.w.edit);head();main.innerHTML={train:()=>act.w?vAct():vStart(),quests:vQuests,lifts:vLifts,food:vFood,stats:vStats,log:vLog}[tab]();if(typed&&$('tnew')){$('tnew').value=typed;if(typing)$('tnew').focus({preventScroll:true})}drawStr();drawM();walk();glide(was,old);nxt();
 }
 /* tap a quest to see how to do it, and what is done and still to do */
 const qName=(t,k)=>`<button class="qn" data-a="qinfo" data-v="${k}">${t}<i class="chev"></i></button>`;
