@@ -106,7 +106,7 @@ const RANKS=[
 {n:'Bedrock',xp:75000,gem:'#74706a',accent:'#ff8150',cut:.55,p:[[50,9],[86,30],[86,70],[50,91],[14,70],[14,30]]}];
 
 /* what each rank adds to the border of your picture */
-const BORD=['Copper ring','Double ring','Silver rivets','Gold crown','Diamond studs','Crystal spikes','Emerald plates','Titanium wings','Obsidian horns','Molten bedrock'];
+const BORD=['Copper edge','Double edge','Silver rivets','Gold crown','Diamond studs','Crystal spikes','Emerald plates','Titanium wings','Obsidian horns','Molten bedrock'];
 
 /* m: that period's totals. kg targets are always counted in kg */
 const DAILY=[

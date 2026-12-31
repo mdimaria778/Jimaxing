@@ -23,10 +23,11 @@ const aura=(t,W,H)=>{if(t<3)return'';const c=TCOL[t],X=W/2,Y=H/2,R=Math.min(W,H)
 
 const cape=(n)=>{const[,c,t]=CAPE[n];return pair('72,78 42,148 24,214 50,206 74,217 100,208 100,78',c,-.1,-.38,200)+pair('30,192 24,214 50,206 74,217 100,208 100,190 74,199 50,188',t,0,-.25,200)+pair('60,112 53,128 60,144 67,128',t,.1,-.15,200)};
 /* a ring of leaves, spikes, teeth, flames or stars around an emblem; drawn in the emblem's own 120 x 120 space */
-const frame=n=>{
+/* sq: around the square picture. The same pieces, spread along the four sides */
+const frame=(n,sq)=>{
   if(FRAME[n][2])return FRAME[n][2]();
-  const c=FRAME[n][1],at=(k,N,r,s)=>{const a=k/N*360;return`<g transform="rotate(${a} 60 60) translate(60 ${60-r}) scale(${s})">`};let o=`<circle cx="60" cy="60" r="67" fill="none" stroke="${sh(c,-.35)}" stroke-width="${n===2?9:5}"/>`;
-  const N=[18,16,12,16,10,12][n];for(let k=0;k<N;k++){if(n===0&&(k===0))continue;o+=at(k,N,68,1)+[
+  const c=FRAME[n][1],at=(k,N,r,s)=>{const a=k/N*360;if(sq){const m=N/4,u=k%m/m*2-1+1/m,e=Math.floor(k/m)*90;return`<g transform="rotate(${e} 60 60) translate(${60+u*62} ${60-r+4}) rotate(${Math.abs(u)>.7?u*20:0}) scale(${s})">`}return`<g transform="rotate(${a} 60 60) translate(60 ${60-r}) scale(${s})">`};let o=sq?`<rect x="-4" y="-4" width="128" height="128" rx="8" fill="none" stroke="${sh(c,-.35)}" stroke-width="${n===2?9:5}"/>`:`<circle cx="60" cy="60" r="67" fill="none" stroke="${sh(c,-.35)}" stroke-width="${n===2?9:5}"/>`;
+  const N=sq?[20,16,16,16,12,12][n]:[18,16,12,16,10,12][n];for(let k=0;k<N;k++){if(n===0&&k===0&&!sq)continue;o+=at(k,N,68,1)+[
     ()=>`<path d="M${k<9?-3:3} 0Q${k<9?-15:15} -9 ${k<9?10:-10} -13Q${k<9?13:-13} -2 ${k<9?-3:3} 0Z" transform="rotate(${k<9?60:-60})" fill="${sh(c,k%2?.2:-.05)}"/>`,
     ()=>`<polygon points="-7,3 0,${k%2?-11:-17} 7,3" fill="${sh(c,k%2?-.2:.15)}"/>`,
     ()=>`<rect x="-7" y="-10" width="14" height="13" rx="2" fill="${sh(c,.05)}"/>`,

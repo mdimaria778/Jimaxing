@@ -444,28 +444,32 @@ function vLoot(){
   const coll=['pets','gear','boss'].includes(lo),sg=seg3('lo',[['mine','Inventory'],[coll?lo:'pets','Collection']],lo)+(coll?seg3('lo',[['pets','Pets'],['gear','Gear'],['boss','Bosses']],lo).replace('class="seg"','class="seg sub_"'):'');if(lo==='mine')return sg+vKit();if(lo!=='boss')return sg+vIndex(lo==='pets');
   return sg+`<section><h2>Boss loot</h2><p class="dim" style="margin-bottom:12px">Chests are luck. Boss loot is earned: beat the monthly boss and it always drops its weapon and colour theme. A boss weapon's main bonus is stronger than any gear in a chest.</p><p class="dim" style="margin-bottom:12px">Bosses come back each year, so you can catch one you miss. The bonuses count for workouts you finish and water you log while it's equipped. You can hold one at a time.</p>${mine.length?`<div class="grid">${mine.map(lootRow).join('')}</div>`:`<div class="card"><p>Nothing yet. Beat the ${BOSS[cur][0]} this month for your first drop.</p></div>`}</section>${rest_.length?`<section><h2>Still to win</h2><div class="grid">${rest_.map(lootRow).join('')}</div></section>`:''}`;
 }
-/* you: a round picture. Your own photo, or your fighter's face when there is none. The border is your rank, and gains one more part at each.
+/* you: a square picture. Your own photo, or your fighter's face when there is none. The border is your rank, and gains one more part at each.
    myPic is {u address, b bitmap}. The photo is kept in this phone's photo store under '!me' and never goes into a backup, the online copy or to friends */
 let myPic=null;
 function fighter(i,o={}){
   if(o.cls!=null)return figure(2,o);
   const R=RANKS[i],st=derive().st,am=st&&ARM[prefs.arm-1]&&prefs.arm<=st?ARM[prefs.arm-1]:null,g=am?am[1]:R.gem,ac=am?am[2]:R.accent,X=100,Y=118,K='#0b0e10',sh=(c,l)=>l>0?mix(c,255,l):mix(c,0,-l),f=worn('frame');
-  const at=(a,d)=>{const q=a*Math.PI/180;return(X+Math.sin(q)*d).toFixed(1)+','+(Y-Math.cos(q)*d).toFixed(1)},P=(p,c,w=2)=>`<polygon points="${p}" fill="${c}" stroke="${K}" stroke-width="${w}" stroke-linejoin="round"/>`,mir=l=>l.map(([x,y])=>[200-x,y]),two=(l,a,b)=>P(l.map(p=>p.join()).join(' '),sh(g,a))+P(mir(l).map(p=>p.join()).join(' '),sh(g,b));
+  /* points are given from the middle of the picture. H is half the outer size, I half the photo */
+  const H=75,I=60,C=9,q=l=>l.map(([x,y])=>(X+x)+','+(Y+y)).join(' '),P=(l,c,w=2)=>`<polygon points="${q(l)}" fill="${c}" stroke="${K}" stroke-width="${w}" stroke-linejoin="round"/>`,two=(l,a,b)=>P(l,sh(g,a))+P(l.map(([x,y])=>[-x,y]),sh(g,b)),box=(h,rx,x)=>`<rect x="${X-h}" y="${Y-h}" width="${h*2}" height="${h*2}" rx="${rx}" ${x}/>`;
   let s='<svg viewBox="0 0 200 236" class="hero-f ava" overflow="visible" aria-hidden="true">';
-  if(i>8)s+=`<circle cx="${X}" cy="${Y}" r="98" fill="${ac}" opacity=".16"/><circle cx="${X}" cy="${Y}" r="90" fill="${ac}" opacity=".18"/>`;
-  if(f)s+=`<g transform="translate(${X} ${Y}) scale(1.24) translate(-60 -60)">${ART.frame(f-1)}</g>`;
-  if(o.w)s+=`<g class="wg"><g transform="rotate(15 140 145)">${has(prefs.wpn)?weapon(prefs.wpn-1):mine_()?REALM.W(prefs.fw.s,prefs.fw.c,fwLv()):P('136,56 144,56 144,214 136,214','#6f4d35')+P('114,30 166,30 166,68 114,68','#8d989f')+P('117,24 129,24 129,74 117,74','#b4bfc6')+P('151,24 163,24 163,74 151,74','#737e85')}</g></g>`;
-  if(i>6)s+=two([[34,96],[2,62],[12,96],[-2,102],[14,122],[4,132],[30,146]],.35,.05)+two([[34,104],[12,96],[14,122],[30,138]],.55,.25);
-  if(i>7)s+=two([[66,56],[44,38],[40,8],[56,28],[80,48]],.45,.1);
-  if(i>4)for(let k=0;k<12;k++)if(k%6)s+=P(`${at(k*30-7,74)} ${at(k*30,k%3?88:93)} ${at(k*30+7,74)}`,sh(g,k<6?-.05:.4));
-  if(i>2)s+=P('74,52 68,22 84,36 100,14 116,36 132,22 126,52',sh(g,.3))+P('100,14 116,36 132,22 126,52 100,50',sh(g,0),0);
-  s+=`<circle cx="${X}" cy="${Y}" r="79" fill="${K}"/>`;for(let k=0;k<24;k++){const l=Math.cos((k*15+7.5-325)*Math.PI/180);s+=`<polygon points="${at(k*15,77)} ${at(k*15+15.4,77)} ${at(k*15+15.4,64)} ${at(k*15,64)}" fill="${sh(g,l>0?l*.5:l*.42)}"/>`}
-  if(i>0)s+=`<circle cx="${X}" cy="${Y}" r="70.500" fill="none" stroke="${sh(g,-.5)}" stroke-width="2.500"/>`;
-  s+=`<circle cx="${X}" cy="${Y}" r="64" fill="${K}"/><circle class="avd" cx="${X}" cy="${Y}" r="62" fill="${blend('#20282d',g,.3)}"/><g clip-path="url(#avc)">${myPic?`<image class="avi" href="${myPic.u}" x="38" y="56" width="124" height="124" preserveAspectRatio="xMidYMid slice"/>`:figure(2,{x:1}).replace('<svg viewBox="0 0 200 236" class="hero-f" overflow="visible"','<svg x="38" y="56" width="124" height="124" viewBox="46 -6 108 108"')}</g>`;
-  if(i>1)s+=[45,135,225,315].map(a=>{const[x,y]=at(a,70.5).split(',');return`<circle cx="${x}" cy="${y}" r="4.500" fill="${sh(g,.6)}" stroke="${K}" stroke-width="1.800"/>`}).join('');
-  if(i>3)s+=[90,270].map(a=>P(`${at(a-9,71)} ${at(a,81)} ${at(a+9,71)} ${at(a,60)}`,sh(ac,.25))).join('');
-  if(i>5)s+=[62,118,242,298].map(a=>P(`${at(a-8,80)} ${at(a+8,80)} ${at(a+6,62)} ${at(a,57)} ${at(a-6,62)}`,sh(g,a<180?-.2:.2))).join('');
-  if(i>8)s+=`<path d="M${at(20,78)}L${at(26,71)}L${at(22,63)}M${at(152,78)}L${at(147,70)}L${at(153,63)}M${at(205,78)}L${at(211,71)}L${at(207,63)}M${at(338,78)}L${at(333,70)}L${at(339,63)}" fill="none" stroke="${ac}" stroke-width="3"/>`;
+  if(i>8)s+=box(96,16,`fill="${ac}" opacity=".16"`)+box(86,12,`fill="${ac}" opacity=".2"`);
+  if(f)s+=`<g transform="translate(${X} ${Y}) scale(${ART.FRAME[f-1][2]?1.42:1.24}) translate(-60 -60)">${ART.frame(f-1,1)}</g>`;
+  if(o.w)s+=`<g class="wg"><g transform="translate(12 -14) rotate(15 140 145)">${has(prefs.wpn)?weapon(prefs.wpn-1):mine_()?REALM.W(prefs.fw.s,prefs.fw.c,fwLv()):`<g stroke="${K}" stroke-width="2" stroke-linejoin="round"><polygon points="136,56 144,56 144,214 136,214" fill="#6f4d35"/><polygon points="114,30 166,30 166,68 114,68" fill="#8d989f"/><polygon points="117,24 129,24 129,74 117,74" fill="#b4bfc6"/><polygon points="151,24 163,24 163,74 151,74" fill="#737e85"/></g>`}</g></g>`;
+  if(i>6)s+=two([[-68,-26],[-99,-62],[-89,-24],[-102,-18],[-88,2],[-97,14],[-68,30]],.35,.05)+two([[-68,-16],[-89,-24],[-88,2],[-68,20]],.55,.25);
+  if(i>7)s+=two([[-70,-70],[-84,-90],[-80,-114],[-66,-94],[-44,-70]],.45,.1);
+  if(i>4)s+=[-46,46].map(y=>two([[-72,y-9],[-90,y],[-72,y+9]],.35,-.05)).join('')+two([[-60,72],[-50,90],[-40,72]],.1,-.2);
+  if(i>2)s+=P([[-26,-70],[-33,-97],[-17,-83],[0,-106],[17,-83],[33,-97],[26,-70]],sh(g,.3))+P([[0,-106],[17,-83],[33,-97],[26,-70],[0,-70]],sh(g,0),0);
+  /* the metal edge: four sides and four cut corners, lit from the top left. The middle is left open for the photo */
+  s+=`<path fill-rule="evenodd" d="M${q([[-H-2+C,-H-2],[H+2-C,-H-2],[H+2,-H-2+C],[H+2,H+2-C],[H+2-C,H+2],[-H-2+C,H+2],[-H-2,H+2-C],[-H-2,-H-2+C]]).replace(/ /g,'L')}ZM${q([[-I,-I],[I,-I],[I,I],[-I,I]]).replace(/ /g,'L')}Z" fill="${K}"/>`;
+  const J=I+2,side=[[[-H+C,-H],[H-C,-H],[J,-J],[-J,-J]],[[H,-H+C],[H,H-C],[J,J],[J,-J]],[[H-C,H],[-H+C,H],[-J,J],[J,J]],[[-H,H-C],[-H,-H+C],[-J,-J],[-J,J]]],cor=[[[-H+C,-H],[-H,-H+C],[-J,-J]],[[H-C,-H],[H,-H+C],[J,-J]],[[H,H-C],[H-C,H],[J,J]],[[-H,H-C],[-H+C,H],[-J,J]]];
+  s+=side.map((l,k)=>`<polygon points="${q(l)}" fill="${sh(g,[.38,-.26,-.38,.18][k])}"/>`).join('')+cor.map((l,k)=>`<polygon points="${q(l)}" fill="${sh(g,[.55,.05,-.45,-.1][k])}"/>`).join('');
+  if(i>0)s+=box(68.5,3,`fill="none" stroke="${sh(g,-.5)}" stroke-width="2.500"`);
+  s+=box(I,0,`class="avd" fill="${blend('#20282d',g,.3)}"`)+`<g clip-path="url(#avc)">${myPic?`<image class="avi" href="${myPic.u}" x="40" y="58" width="120" height="120" preserveAspectRatio="xMidYMid slice"/>`:figure(2,{x:1}).replace('<svg viewBox="0 0 200 236" class="hero-f" overflow="visible"','<svg x="40" y="58" width="120" height="120" viewBox="46 -6 108 108"')}</g>`+box(I+1,0,`fill="none" stroke="${K}" stroke-width="2"`);
+  if(i>5)s+=[[-1,-1,.35],[1,-1,.05],[1,1,-.3],[-1,1,.1]].map(([x,y,l])=>P([[-80,-46],[-80,-72],[-72,-80],[-46,-80],[-54,-58],[-58,-54]].map(([a,b])=>[-a*x,-b*y]),sh(g,l))).join('');
+  if(i>1)s+=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>`<circle cx="${X+x*67.5}" cy="${Y+y*67.5}" r="4.500" fill="${sh(g,.6)}" stroke="${K}" stroke-width="1.800"/>`).join('');
+  if(i>3)s+=[-1,1].map(x=>P([[x*67.5,-14],[x*77,0],[x*67.5,14],[x*58,0]],sh(ac,.25))).join('');
+  if(i>8)s+=`<path d="M${[[[-30,-76],[-24,-69],[-31,-61]],[[36,-76],[30,-68],[37,-61]],[[76,34],[68,28],[61,36]],[[-76,-34],[-68,-28],[-61,-36]],[[-44,76],[-38,68],[-45,61]],[[46,76],[40,69],[47,61]]].map(l=>q(l).replace(/ /g,'L')).join('M')}" fill="none" stroke="${ac}" stroke-width="3"/>`;
   return s+emblem(i).replace('<svg ','<svg x="75" y="166" width="50" height="50" ')+'</svg>';
 }
 /* the same picture for the small bars, cropped close */
@@ -1771,7 +1775,7 @@ function recapData(n){
   return{n,m,live,title:s.toLocaleDateString('en-US',{month:'long'}),year:s.getFullYear(),rank:rankOf(d.rx),dead:!!d.items['m'+n],hp:bossHp(d.mo,n),dmg:d.dm[n]||0,g,
     change:!live&&was?Math.round((d.mo[n]/was-1)*100):null,lifts:Object.entries(tops).filter(x=>x[1].v>0).sort((a,b)=>pr.has(b[0])-pr.has(a[0])||b[1].v-a[1].v).slice(0,3).map(([k,b])=>({n:k,t:`${fmt(b.w)} ${prefs.unit} × ${b.r}`,pr:pr.has(k)}))};
 }
-const svgImg=(s,w,h)=>new Promise((ok,no)=>{const ph=myPic&&s.includes('class="avi"');if(ph)s=s.replace(/<image class="avi"[^>]*>/,'').replace(/<circle class="avd"[^>]*>/,'').replace(/<circle [^>]*r="79"[^>]*>/,'<circle cx="100" cy="118" r="71" fill="none" stroke="#0b0e10" stroke-width="16"/>').replace(/<circle [^>]*r="64" [^>]*>/,'<circle cx="100" cy="118" r="63" fill="none" stroke="#0b0e10" stroke-width="2"/>');if(!s.includes('id="sh-s"'))s=s.replace(/^(<svg[^>]*>)/,'$1'+SHINE.defs);const i=new Image();i.onerror=no;i.onload=()=>{if(!ph)return ok(i);const c=document.createElement('canvas'),g=c.getContext('2d'),k=w/200;c.width=w;c.height=h;g.drawImage(i,0,0,w,h);g.beginPath();g.arc(100*k,118*k,62*k,0,7);g.clip();g.drawImage(myPic.b,38*k,56*k,124*k,124*k);g.drawImage(i,0,0,w,h);ok(c)};i.src='data:image/svg+xml,'+encodeURIComponent(s.replace('<svg ',`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" `))});
+const svgImg=(s,w,h)=>new Promise((ok,no)=>{const ph=myPic&&s.includes('class="avi"');if(ph)s=s.replace(/<image class="avi"[^>]*>/,'').replace(/<rect [^>]*class="avd"[^>]*>/,'');if(!s.includes('id="sh-s"'))s=s.replace(/^(<svg[^>]*>)/,'$1'+SHINE.defs);const i=new Image();i.onerror=no;i.onload=()=>{if(!ph)return ok(i);const c=document.createElement('canvas'),g=c.getContext('2d'),k=w/200;c.width=w;c.height=h;g.drawImage(i,0,0,w,h);g.drawImage(myPic.b,40*k,58*k,120*k,120*k);g.drawImage(i,0,0,w,h);ok(c)};i.src='data:image/svg+xml,'+encodeURIComponent(s.replace('<svg ',`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" `))});
 const pen=g=>{const T=(t,X,Y,f,col,al='left',max)=>{g.font=f;g.fillStyle=col;g.textAlign=al;if(max)while(g.measureText(t).width>max&&t.length>4)t=t.slice(0,-2).trimEnd()+'…';g.fillText(t,X,Y)},big=n=>`700 ${n}px "Barlow Condensed"`,sm=(n,w=500)=>`${w} ${n}px Barlow`,ink='#f1f4f4',dim='#a3afb5',box=(X,Y,W,H)=>{g.fillStyle='#1a2024';g.beginPath();g.roundRect(X,Y,W,H,22);g.fill()};return{T,box,big,sm,ink,dim}};
 async function drawRecap(x){
   const c=document.createElement('canvas'),A=accent(),L=70,R=1010;c.width=1080;c.height=1350;const g=c.getContext('2d');

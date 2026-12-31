@@ -3,7 +3,7 @@ const SHINE=(()=>{
   const st=l=>l.map(([o,c,a])=>`<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`).join(''),W='#fff',B='#000';
   const G=(k,l)=>`<linearGradient id="sh-${k}" x1="0" y1="0" x2=".75" y2="1">${st(l)}</linearGradient>`;
   /* s satin, m mirror, g gem, d dark gloss, r rock */
-  const defs='<defs>'+G('s',[[0,W,.3],[.5,W,0],[1,B,.26]])+G('m',[[0,W,.62],[.26,W,.08],[.42,B,.24],[.5,W,.5],[.62,W,.02],[1,B,.36]])+G('g',[[0,W,.8],[.22,W,.16],[.34,W,.02],[.35,W,.42],[.47,W,.06],[.48,B,.04],[1,B,.34]])+G('d',[[0,W,.46],[.2,W,.03],[.58,B,.4],[.74,W,.2],[.8,B,.1],[1,B,.42]])+G('r',[[0,W,.16],[.55,W,0],[1,B,.3]])+'<clipPath id="avc"><circle cx="100" cy="118" r="62"/></clipPath></defs>';
+  const defs='<defs>'+G('s',[[0,W,.3],[.5,W,0],[1,B,.26]])+G('m',[[0,W,.62],[.26,W,.08],[.42,B,.24],[.5,W,.5],[.62,W,.02],[1,B,.36]])+G('g',[[0,W,.8],[.22,W,.16],[.34,W,.02],[.35,W,.42],[.47,W,.06],[.48,B,.04],[1,B,.34]])+G('d',[[0,W,.46],[.2,W,.03],[.58,B,.4],[.74,W,.2],[.8,B,.1],[1,B,.42]])+G('r',[[0,W,.16],[.55,W,0],[1,B,.3]])+'<clipPath id="avc"><rect x="40" y="58" width="120" height="120"/></clipPath></defs>';
   const over=(p,k)=>k?`<polygon points="${p}" fill="url(#sh-${k})"/>`:'';
   const kind=i=>'ssmmgggmdd'[i];
   const rnd=s=>()=>(s=(s*9301+49297)%233280)/233280;
