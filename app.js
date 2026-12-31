@@ -459,16 +459,16 @@ function fighter(i,o={}){
   let s='<svg viewBox="0 0 200 236" class="hero-f ava" overflow="visible" aria-hidden="true">';
   const mid=x=>`<g transform="translate(${X} ${Y})">${x}</g>`;
   if(i>8)s+=mid([[104,.16],[95,.2]].map(([r,a])=>`<path d="${ART.hex(r)}" fill="${ac}" opacity="${a}"/>`).join(''));
-  if(f)s+=`<g transform="translate(${X} ${Y}) scale(${ART.FRAME[f-1][2]?1.46:T>2?1.3:1.2}) translate(-60 -60)">${ART.frame(f-1,1)}</g>`;
+  if(f)s+=`<g transform="translate(${X} ${Y}) scale(${ART.FRAME[f-1][2]?1.46:T>2?1.4:1.2}) translate(-60 -60)">${ART.frame(f-1,1)}</g>`;
   if(o.w)s+=`<g class="wg"><g transform="translate(12 -14) rotate(15 140 145)">${has(prefs.wpn)?weapon(prefs.wpn-1):mine_()?REALM.W(prefs.fw.s,prefs.fw.c,fwLv()):`<g stroke="${K}" stroke-width="2" stroke-linejoin="round"><polygon points="136,56 144,56 144,214 136,214" fill="#6f4d35"/><polygon points="114,30 166,30 166,68 114,68" fill="#8d989f"/><polygon points="117,24 129,24 129,74 117,74" fill="#b4bfc6"/><polygon points="151,24 163,24 163,74 151,74" fill="#737e85"/></g>`}</g></g>`;
-  s+=mid(ART.trim(T,g,ac)+ART.ring(g)+`<path class="avd" d="${ART.hex(72)}" fill="${blend('#20282d',g,.3)}"/>`)+(o.e?'':`<g clip-path="url(#avc)">${myPic?`<image class="avi" href="${myPic.u}" x="28" y="46" width="144" height="144" preserveAspectRatio="xMidYMid slice"/>`:figure(2,{x:1}).replace('<svg viewBox="0 0 200 236" class="hero-f" overflow="visible"','<svg x="28" y="46" width="144" height="144" viewBox="46 -6 108 108"')}</g>`)+mid(`<path d="${ART.hex(72.5)}" fill="none" stroke="${K}" stroke-width="2"/>`);
+  s+=mid(ART.trim(i,T,g,ac)+ART.ring(g)+`<path class="avd" d="${ART.hex(72)}" fill="${blend('#20282d',g,.3)}"/>`)+(o.e?'':`<g clip-path="url(#avc)">${myPic?`<image class="avi" href="${myPic.u}" x="28" y="46" width="144" height="144" preserveAspectRatio="xMidYMid slice"/>`:figure(2,{x:1}).replace('<svg viewBox="0 0 200 236" class="hero-f" overflow="visible"','<svg x="28" y="46" width="144" height="144" viewBox="46 -6 108 108"')}</g>`)+mid(`<path d="${ART.hex(72.5)}" fill="none" stroke="${K}" stroke-width="2"/>`);
   /* the stars follow the two bottom sides */
   const n=starsOf(lv),star=[...Array(10)].map((_,k)=>{const r=k%2?5:11,a=k*Math.PI/5;return(Math.sin(a)*r).toFixed(1)+','+(-Math.cos(a)*r).toFixed(1)}).join(' ');
   for(let k=0;k<n;k++){const x=(k-(n-1)/2)*22;s+=`<polygon transform="translate(${X+x} ${(Y+98-Math.abs(x)*.577).toFixed(1)})" points="${star}" fill="${sh(g,.55)}" stroke="${K}" stroke-width="3.500" stroke-linejoin="round" paint-order="stroke"/>`}
   return s+'</svg>';
 }
 /* the same picture for the small bars, cropped close */
-const mini_=(i,o)=>fighter(i,o).replace('viewBox="0 0 200 236"','viewBox="-1 12 202 214"');
+const mini_=(i,o)=>fighter(i,o).replace('viewBox="0 0 200 236"','viewBox="-2 4 204 222"');
 function figure(i,o={}){
   const own=o.skin==null&&o.cape==null,rl=own?worn('relic'):o.relic||0,glow=own?['skin','cape','frame','relic','hat'].reduce((a,k)=>a+(worn(k)?upl(k+'-'+worn(k)):0),0)+(has(prefs.wpn)?upl('wpn-'+prefs.wpn):0):o.skin?upl('skin-'+o.skin):o.cape?upl('cape-'+o.cape):0;
   const cz=o.cls!=null?[o.cls,o.cl||1]:own&&!o.plain&&prefs.cls?[prefs.cls,clsLv(prefs.cls)]:null,cv=cz&&cz[0]?ADV.look(cz[0],cz[1],own?worn('hat'):o.hat):null,skin=o.skin??worn('skin'),cp=o.cape??worn('cape'),ht=own?worn('hat'):o.hat||0,g=RANKS[i].gem,ac=RANKS[i].accent,cl=o.plain?'#46525b':skin?ART.SKIN[skin-1][1]:'#46525b',le='#6f4d35',sh=(c,l)=>l>0?mix(c,255,l):mix(c,0,-l),P=(p,f,s='',k='')=>k?`<g><polygon points="${p}" fill="${f}" stroke="#0b0e10" stroke-width="2" stroke-linejoin="round" ${s}/>${SHINE.over(p,k)}</g>`:`<polygon points="${p}" fill="${f}" stroke="#0b0e10" stroke-width="2" stroke-linejoin="round" ${s}/>`,K=SHINE.kind(i),flip=p=>p.split(' ').map(q=>{const[x,y]=q.split(',');return(200-x)+','+y}).join(' '),both=(p,c,a=.18,b=-.2)=>{const k=c===g?K:c===cl?'r':'';return P(p,sh(c,a),'',k)+P(flip(p),sh(c,b),'',k)};
