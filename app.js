@@ -208,8 +208,8 @@ const tierOf=id=>{const[k,n]=id.split('-');if(ADV.ids.includes(id)||k==='skin'&&
 /* bonuses: how strong each kind is at each tier, and which ones an item has. Rarer means stronger and more of them */
 const FXT={q:[3,4,6,8,11,15,20,24,18,9,11,15],b:[4,6,9,13,18,24,32,38,28,14,18,24],f:[3,5,7,10,14,18,25,30,22,15,14,18],p:[3,5,7,10,14,18,25,30,22,15,14,18],w:[2,3,5,7,10,14,20,24,17,8,10,14],l:[5,10,15,25,35,50,75,80,60,30,35,50]};
 const FXN={q:n=>`+${n}% XP from quests`,b:n=>`+${n}% boss damage`,f:n=>`+${n} XP for each workout`,p:n=>`+${n} XP for each personal best`,w:n=>`+${n} XP for your daily water`,l:n=>`+${n}% luck in chests`,a:n=>`Pet attacks: +${n}% damage`};
-/* every kind has one job, and how many times the table above it counts. Pets hit the boss, boss weapons make every hit harder */
-const JOB={hat:['f',2],cape:['q',1.5],frame:['l',1.5],aura:['p',2]},JOBN={hat:'More XP for each workout',cape:'More XP from quests',frame:'Better luck in chests',aura:'More XP for personal bests',wpn:'More boss damage',pet:'Attacks the boss with you'},GFX={skin:'fqpw',relic:'bfqp'};
+/* every kind has one job, and how many times the table above it counts. Auras are the best gear there is: they do what a hat and a cape do, only stronger, and personal bests too. Pets hit the boss, boss weapons make every hit harder */
+const JOB={hat:[['f',2]],cape:[['q',1.5]],frame:[['l',1.5]],aura:[['f',2.5],['q',2],['p',2.5]]},JOBN={hat:'More XP for each workout',cape:'More XP from quests',frame:'Better luck in chests',aura:'The best gear you can get. More XP for workouts, quests and personal bests',wpn:'More boss damage',pet:'Attacks the boss with you'},GFX={skin:'fqpw',relic:'bfqp'};
 /* the forge: shards raise gear up to +5, a fifth stronger each time. Shards are counted up from what was done, minus what was spent */
 const upl=id=>Math.min(5,UP[id]?.l||0),COST=[20,40,60,80,100],STARS=n=>n?`<span class="stars" aria-label="Level ${n}">${'★'.repeat(n)}</span>`:'';
 const TREAS_SH=80,GRUDGE_SH=60,pitSh=()=>{const p=prefs.ar;return p?(p.w||0)*10+Math.floor((p.w||0)/5)*20+(p.l||0)*3:0};
@@ -228,7 +228,7 @@ const scarred=i=>derive().gr.won.includes(i),wfx=i=>Object.fromEntries(Object.en
 /* your own weapon: prefs.fw = {s shape, c colour, n name, t when it was made, k tempers, on}. In lists it is wpn-99. prefs.melt are the things melted for it, prefs.mt the metal bought */
 const mine_=()=>!!prefs.fw?.on&&!has(prefs.wpn),fwN=()=>prefs.fw?hist().filter(w=>w.end>prefs.fw.t).length:0,fwLv=()=>REALM.lvl(fwN()),fwFx=()=>REALM.power(fwLv(),prefs.fw?.k||0),melted=id=>!!prefs.melt?.includes(id),metalOf=id=>(m=>m?m+upl(id):0)(REALM.METAL[tierOf(id)]);
 const metal=()=>(prefs.melt||[]).reduce((n,x)=>n+metalOf(x),0)+(prefs.mt||0)-(prefs.fw?REALM.COST+(prefs.fw.k||0)*REALM.TEMP:0);
-const fxOf=(id,st=1)=>{const[k,n]=id.split('-'),t=tierOf(id),v=(x,m)=>[x,Math.round(FXT[x][t]*m*(1+.2*upl(id)))];return k==='pet'?[['a',petA(+n,st)]]:JOB[k]?[v(...JOB[k])]:[...GFX[k].slice(0,[1,1,1,2,2,3,4,4,4,2,2,3][t])].map(x=>v(x,1))};
+const fxOf=(id,st=1)=>{const[k,n]=id.split('-'),t=tierOf(id),v=(x,m)=>[x,Math.round(FXT[x][t]*m*(1+.2*upl(id)))];return k==='pet'?[['a',petA(+n,st)]]:JOB[k]?JOB[k].map(x=>v(...x)):[...GFX[k].slice(0,[1,1,1,2,2,3,4,4,4,2,2,3][t])].map(x=>v(x,1))};
 /* the best outfit and the best relic, which count without being worn */
 const oldBest=()=>['skin','relic'].map(k=>bagOf(k).reduce((x,y)=>!x||might(y)>might(x)?y:x,null)).filter(Boolean);
 /* everything you have on, added up. Saved with each workout, so changing gear later never changes XP you already earned */
