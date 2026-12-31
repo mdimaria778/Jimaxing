@@ -105,9 +105,6 @@ const RANKS=[
 {n:'Obsidian',xp:52000,gem:'#4b4560',accent:'#b3a8d6',cut:.36,p:[[58,6],[76,34],[70,62],[54,94],[32,68],[24,36],[42,26]]},
 {n:'Bedrock',xp:75000,gem:'#74706a',accent:'#ff8150',cut:.55,p:[[50,9],[86,30],[86,70],[50,91],[14,70],[14,30]]}];
 
-/* what each rank adds to the border of your picture */
-const BORD=['Copper edge','Double edge','Silver rivets','Gold crown','Diamond studs','Crystal spikes','Emerald plates','Titanium wings','Obsidian horns','Molten bedrock'];
-
 /* m: that period's totals. kg targets are always counted in kg */
 const DAILY=[
 {t:'Complete 12 sets',xp:40,g:()=>12,v:m=>m.sets,k:'sets'},
