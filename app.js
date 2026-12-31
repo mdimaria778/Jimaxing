@@ -1079,9 +1079,9 @@ function holCard(){
 }
 function holKill(h){buzz([120,60,120,60,300]);setTimeout(()=>snd('boss'),300);fx(`<div class="kill evo"><div class="evw">${holGolem(h.i,0)}</div><h1>${h.name} defeated</h1><p>Finish your workout to collect the ${ART2.HAT[h.i][0].toLowerCase()}.</p></div>`,3600,el=>sparks(el.querySelector('.evw'),24))}
 const topRank=()=>{const d=derive();return d.st?9:Math.max(rankOf(d.rx),(prefs.ork||1)-1)};
-/* ranks took far less XP before version 84. The rank reached back then is kept once (as rank + 1), so what it unlocked stays unlocked */
-const OLD_XP=[0,600,1800,4000,8000,14000,23000,35000,52000,75000];
-function keepRank(again){if(prefs.ork&&!again)return false;const k=OLD_XP.findLastIndex(x=>derive().rx>=x)+1;save('prefs',{...prefs,ork:Math.max(prefs.ork||1,k)});return k>1}
+/* ranks took far less XP before version 84, and a little less in 84. The rank reached back then is kept once (as rank + 1), so what it unlocked stays unlocked */
+const OLD_XP=[0,600,1800,4000,8000,14000,23000,35000,52000,75000],XP_84=[0,3500,9500,18000,29500,44500,62000,83500,114000,148000];
+function keepRank(again){const l=!prefs.ork||again?OLD_XP:ls.get('rk',0)<85?XP_84:null;ls.set('rk',85);if(!l)return false;save('prefs',{...prefs,ork:Math.max(prefs.ork||1,l.findLastIndex(x=>derive().rx>=x)+1)});return derive().rx>=600}
 /* prestige: the climb starts again, lifetime XP keeps counting for the door */
 const ARM=[['Royal gold','#e9b93a','#ffe08a'],['Crimson','#b92c3a','#ff6b76'],['Midnight','#33428f','#8fa4ff'],['Rose','#d9779a','#ffb3cb'],['Venom','#5f9e2f','#b6f05a'],['Violet','#7a3fb8','#c79aff'],['Frost','#cfe9f2','#ffffff'],['Black flame','#2a2430','#ff7a3a']];
 const preCard=()=>{const d=derive(),k=Math.min(d.st,ARM.length-1),ok=rankOf(d.rx)===9;return ok||d.st?`<section><h2>Prestige</h2><div class="card pre" style="--c:#ffd34d"><div class="stars big">${'★'.repeat(d.st)}<span class="off">★</span></div><p>${ok?`You reached Bedrock. You can climb again from Copper for ${d.st?'another':'a'} gold star, ${d.st<ARM.length?ARM[k][0].toLowerCase()+' border':'and nothing but glory'} and a bonus that never goes away.`:`${d.st} star${d.st>1?'s':''}. Reach Bedrock again for the next one.`}</p>${ok?'<button class="go" data-a="prestige">See what happens</button>':''}</div></section>`:''};
