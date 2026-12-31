@@ -118,12 +118,12 @@ function pet(sp,st,crack=0,col,shiny){
   o+='</g>';if(st>2)o+=P('60,72 67,81 60,92 53,81','#ffd34d')+P('60,72 67,81 60,81','#fff0b0');
   return o+'</g></svg>';
 }
-const chest=open=>{
-  const w='#8a5a34',m='#e2b03c',P=(p,f)=>poly(p,f,2.2);
-  return`<svg viewBox="0 ${open?-38:0} 160 ${open?178:140}" class="chest ${open?'open':''}" aria-hidden="true"><ellipse cx="80" cy="130" rx="62" ry="6" fill="#0b0e10" opacity=".7"/>${open?'<path d="M80 74L4 -38H156Z" fill="#ffd34d" opacity=".28"/><path d="M80 74L42 -38H118Z" fill="#fff0b0" opacity=".35"/>':''}
+const chest=(open,w='#8a5a34',m='#e2b03c',g='#ffd34d',badge='')=>{
+  const P=(p,f)=>poly(p,f,2.2);
+  return`<svg viewBox="0 ${open?-38:0} 160 ${open?178:140}" class="chest ${open?'open':''}" aria-hidden="true"><ellipse cx="80" cy="130" rx="62" ry="6" fill="#0b0e10" opacity=".7"/>${open?'<path d="M80 74L4 -38H156Z" fill="${g}" opacity=".28"/><path d="M80 74L42 -38H118Z" fill="#fff0b0" opacity=".35"/>':''}
   <g class="lid" ${open?'transform="translate(0 -26) rotate(-9 24 60)"':''}>${P('22,66 26,38 42,24 118,24 134,38 138,66',sh(w,.12))+P('22,66 26,38 42,24 52,24 46,40 44,66',m)+P('138,66 134,38 118,24 108,24 114,40 116,66',sh(m,-.2))+P('44,46 46,40 114,40 116,46',sh(w,-.2))}</g>
   ${open?P('26,66 134,66 128,78 32,78','#3a2415')+P('38,72 52,62 66,70 80,60 96,70 110,62 122,72 122,78 38,78','#ffd34d'):''}
-  ${P('22,70 138,70 132,128 28,128',sh(w,-.08))+P('22,70 44,70 48,128 28,128',m)+P('116,70 138,70 132,128 112,128',sh(m,-.2))+P('46,94 114,94 113,102 47,102',sh(w,-.32))+P('68,62 92,62 92,86 80,94 68,86',sh(m,.2))+'<circle cx="80" cy="74" r="4.500" fill="#2a1a0e"/><path d="M80 75V84" stroke="#2a1a0e" stroke-width="4"/>'}</svg>`;
+  ${P('22,70 138,70 132,128 28,128',sh(w,-.08))+P('22,70 44,70 48,128 28,128',m)+P('116,70 138,70 132,128 112,128',sh(m,-.2))+P('46,94 114,94 113,102 47,102',sh(w,-.32))+P('68,62 92,62 92,86 80,94 68,86',sh(m,.2))+'<circle cx="80" cy="74" r="4.500" fill="#2a1a0e"/><path d="M80 75V84" stroke="#2a1a0e" stroke-width="4"/>'}${badge}</svg>`;
 };
 
 /* the journey: one land for each rank, bottom to top */
