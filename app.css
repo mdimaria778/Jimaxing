@@ -28,6 +28,8 @@ header{background:var(--p);padding-top:env(safe-area-inset-top,0)}
 .hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:center;padding-block:2px 14px}
 .hero .fb{width:clamp(116px,33vw,180px);padding:0;border:0;background:none;border-radius:10px}.hero .fb svg{width:100%;height:auto;display:block}
 .hero h1{color:var(--a)}
+/* the rank next to the picture opens the ranks page: the button lies over all of it */
+.rkto{position:relative}.rkto>button{position:absolute;inset:-6px;width:auto;height:auto;min-height:0;padding:0;border:0;background:none;border-radius:10px;z-index:1}.rkto>button:active{transform:none;background:#ffffff14}.rkto .chev{display:inline-block;margin:0 -17px 0 8px;vertical-align:middle}
 .bar{height:12px;border-radius:6px;background:var(--bg);overflow:hidden;display:block}.bar i{display:block;height:100%;background:var(--a);border-radius:6px;transition:width .9s}
 .mini{display:flex;gap:12px;align-items:center;padding-block:10px}.mini>svg{width:46px;height:46px;flex:none}.mini h1{font-size:30px}.mini .bar{height:7px;margin-top:5px}
 .gear{width:44px;padding:0;align-self:start}
