@@ -477,10 +477,10 @@ function fighter(i,o={}){
   if(o.w)s+=`<g class="wg"><g transform="translate(12 -14) rotate(15 140 145)">${has(prefs.wpn)?weapon(prefs.wpn-1):mine_()?REALM.W(prefs.fw.s,prefs.fw.c,fwLv()):`<g stroke="${K}" stroke-width="2" stroke-linejoin="round"><polygon points="136,56 144,56 144,214 136,214" fill="#6f4d35"/><polygon points="114,30 166,30 166,68 114,68" fill="#8d989f"/><polygon points="117,24 129,24 129,74 117,74" fill="#b4bfc6"/><polygon points="151,24 163,24 163,74 151,74" fill="#737e85"/></g>`}</g></g>`;
   s+='<!--/b-->';                                                            // everything between these two marks is behind the picture (see svgImg)
   s+=mid(((c,p)=>ART.trim(i,T,c[0],c[1],p[0],p[1])+ART.ring(c[0],p[0]))(tone(i),i>6&&!am?tone(i-1):[0,0])+`<path class="avd" d="${ART.hex(72)}" fill="${blend('#20282d',g,.3)}"/>`)+(o.e?'':`<g clip-path="url(#avc)">${myPic?`<image class="avi" href="${myPic.u}" x="28" y="46" width="144" height="144" preserveAspectRatio="xMidYMid slice"/>`:figure(2,{x:1}).replace('<svg viewBox="0 0 200 236" class="hero-f" overflow="visible"','<svg x="28" y="46" width="144" height="144" viewBox="46 -6 108 108"')}</g>`)+mid(`<path d="${ART.hex(72.5)}" fill="none" stroke="${K}" stroke-width="2"/>`);
+  if(au)s+=mid(ART.auraG(au-1));
   /* the stars hang just below the two bottom sides, with their top tip touching, and reach the corners: always the same on both sides. All are one size; an even number leaves the middle empty. Each number is how far out a star sits */
   const n=starsOf(lv),st_=(x,c)=>`<polygon transform="translate(${X+x} ${(Y+(x?99.5:98.5)-Math.abs(x)*.577).toFixed(1)}) scale(1.5)" points="${[...Array(10)].map((_,k)=>{const r=k%2?5:11,a=k*Math.PI/5;return(Math.sin(a)*r).toFixed(1)+','+(-Math.cos(a)*r).toFixed(1)}).join(' ')}" fill="${sh(c,.55)}" stroke="${K}" stroke-width="3.500" stroke-linejoin="round" paint-order="stroke"/>`;
   [[],[0],[19],[0,35],[19,54],[0,35,69]][n].slice().reverse().forEach((x,k,l)=>{const c=i>6&&!am&&(l.length-k)%2===0?tone(i-1)[0]:tone(i)[0];s+=x?st_(-x,c)+st_(x,c):st_(0,c)});
-  if(au)s+=mid(ART.auraG(au-1));
   if(ht){const b=HATBOX[ht]||[50,-20,100,80];s+=`<g class="ght" transform="translate(62 58) rotate(-30) scale(${Math.min(.8,44/b[3]).toFixed(2)}) translate(-100 ${4-b[1]-b[3]})">${ART2.HAT[ht-1][2]}</g>`}
   return s+'</svg>';
 }
