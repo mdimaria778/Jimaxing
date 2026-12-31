@@ -23,8 +23,8 @@ const aura=(t,W,H)=>{if(t<3)return'';const c=TCOL[t],X=W/2,Y=H/2,R=Math.min(W,H)
 
 const cape=(n)=>{const[,c,t]=CAPE[n];return pair('72,78 42,148 24,214 50,206 74,217 100,208 100,78',c,-.1,-.38,200)+pair('30,192 24,214 50,206 74,217 100,208 100,190 74,199 50,188',t,0,-.25,200)+pair('60,112 53,128 60,144 67,128',t,.1,-.15,200)};
 /* a ring of leaves, spikes, teeth, flames or stars around an emblem; drawn in the emblem's own 120 x 120 space */
-/* what a tier adds around the square picture, measured from its middle. 0: a platform. 1: a rail and the first pieces, up from the platform.
-   2: up both sides. 3: over the top and closed with a crest. Each rank has its own piece, drawn pointing up, leaning the way the rail climbs */
+/* what grows around the square picture, one part every 10 levels, measured from its middle. 0: the plain frame. 1: a platform. 2: its lower steps. 3: the bottom corners.
+   4 to 6: up both sides. 7: the top corners. 8: over the top. 9: the centrepiece. Each rank has its own piece, drawn pointing up, leaning the way the rail climbs */
 const PIECE=[
   (c,p,q)=>p('-10,2 -10,-8 -6,-12 6,-12 10,-8 10,2',.1)+q(0,-5,2.8,.6),
   (c,p)=>p('-11,2 -11,-7 0,-16 11,-7 11,2',.2)+p('0,-16 11,-7 11,2 0,2',-.2,0),
@@ -37,15 +37,15 @@ const PIECE=[
   (c,p)=>p('-9,2 -10,-10 6,-27 2,-12 9,2',.3)+p('-9,2 6,-27 2,-12 9,2',-.15,0),
   (c,p,q,ac)=>p('-7,-8 -10,-20 -3,-15 1,-28 5,-15 10,-20 8,-6',0,2,ac)+p('-13,2 -13,-7 -6,-13 5,-11 13,-6 13,2',.15)+p('-1,-12 5,-11 13,-6 13,2 2,2',-.2,0)+p('-6,-11 -2,-6 -5,-1 -1,2 1,-1 -2,-3 2,-7 -3,-12',0,0,ac)];
 function trim(r,t,g,ac){
+  if(!t)return'';
   const K='#0b0e10',piece=(s,sc,l,f=-1)=>{const p=(pts,d,w=2,f)=>`<polygon points="${pts}" fill="${f||sh(g,Math.max(-.7,Math.min(.75,d+l)))}" ${w?`stroke="${K}" stroke-width="${w}" stroke-linejoin="round"`:''}/>`,q=(x,y,R,d)=>`<circle cx="${x}" cy="${y}" r="${R}" fill="${sh(g,d)}" stroke="${K}" stroke-width="1.500"/>`;return`<g transform="translate(${s[0]} ${s[1]}) rotate(${s[2]}) scale(${f*sc} ${sc})">${PIECE[r](g,p,q,ac)}</g>`};
-  const S=[[],[[84,84,135,1.15],[82,50,90],[82,22,90]],[[82,-6,90],[82,-34,90],[82,-60,90]],[[82,-82,45,1.15],[54,-82,0],[28,-82,0]]],rail=['','M0 79H79V12','M0 79H79V-74','M0 79H79V-79H0'][t];let half='';
-  if(t)half+=[[K,11],[sh(g,-.1),7],[sh(g,.4),2]].map(([c,w])=>`<path d="${rail}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" ${t<3?'stroke-linecap="round"':''}/>`).join('');
-  const side=l=>S.slice(0,t+1).flat().map(q=>piece(q,.88*(q[3]||1),l)).join('')+(t>2&&(r===3||r>6&&r<9)?piece([r>7?15:7,-82,0],1.35,l+.1,1):'');
+  const S=[[],[],[],[[84,84,135,1.15]],[[82,50,90],[82,22,90]],[[82,-6,90],[82,-34,90]],[[82,-60,90]],[[82,-82,45,1.15]],[[54,-82,0],[28,-82,0]],[]],rail=['','','','M58 79H79V62','M0 79H79V12','M0 79H79V-44','M0 79H79V-74','M0 79H79V-79H62','M0 79H79V-79H0','M0 79H79V-79H0'][t];let half='';
+  if(t>2)half+=[[K,11],[sh(g,-.1),7],[sh(g,.4),2]].map(([c,w])=>`<path d="${rail}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" ${t<8?'stroke-linecap="round"':''}/>`).join('');
+  const side=l=>S.slice(0,t+1).flat().map(q=>piece(q,.88*(q[3]||1),l)).join('')+(t>8&&(r===3||r>6&&r<9)?piece([r>7?15:7,-82,0],1.35,l+.1,1):'');
   let o=`<g transform="translate(100 118)"><g transform="scale(-1 1)">${half}${side(.12)}</g>${half}${side(-.1)}`;
-  if(t>2)o+=r===3?`<g stroke="${K}" stroke-width="2" stroke-linejoin="round"><polygon points="-24,-78 -30,-104 -14,-92 0,-114 14,-92 30,-104 24,-78" fill="${sh(g,.35)}"/><polygon points="0,-114 14,-92 30,-104 24,-78 0,-78" fill="${sh(g,-.05)}" stroke="none"/></g>`:r>6&&r<9?`<g stroke="${K}" stroke-width="2" stroke-linejoin="round"><polygon points="0,-108 9,-93 0,-76 -9,-93" fill="${sh(ac,.3)}"/></g>`:piece([0,-82,0],1.45,.08);
-  /* the platform: more steps the higher the rank */
-  const n=1+(r>1)+(r>5);for(let k=n-1;k>=0;k--){const y=74+k*9,a=78+k*7;o+=`<polygon points="${-a},${y} ${a},${y} ${a+5},${y+11} ${-a-5},${y+11}" fill="${sh(g,.05-k*.12)}" stroke="${K}" stroke-width="2" stroke-linejoin="round"/><polygon points="${-a+1},${y+1.500} ${a-1},${y+1.500} ${a},${y+4} ${-a},${y+4}" fill="${sh(g,.5-k*.12)}"/>`}
-  return o+[-1,1].map(x=>`<polygon points="${x*52},${n*9+71} ${x*52+7},${n*9+77} ${x*52},${n*9+83} ${x*52-7},${n*9+77}" fill="${sh(ac,.25)}" stroke="${K}" stroke-width="1.500"/>`).join('')+'</g>';
+  if(t>8)o+=r===3?`<g stroke="${K}" stroke-width="2" stroke-linejoin="round"><polygon points="-24,-78 -30,-104 -14,-92 0,-114 14,-92 30,-104 24,-78" fill="${sh(g,.35)}"/><polygon points="0,-114 14,-92 30,-104 24,-78 0,-78" fill="${sh(g,-.05)}" stroke="none"/></g>`:r>6&&r<9?`<g stroke="${K}" stroke-width="2" stroke-linejoin="round"><polygon points="0,-108 9,-93 0,-76 -9,-93" fill="${sh(ac,.3)}"/></g>`:piece([0,-82,0],1.45,.08);
+  const n=t<2?1:r>5?3:2;for(let k=n-1;k>=0;k--){const y=74+k*9,a=78+k*7;o+=`<polygon points="${-a},${y} ${a},${y} ${a+5},${y+11} ${-a-5},${y+11}" fill="${sh(g,.05-k*.12)}" stroke="${K}" stroke-width="2" stroke-linejoin="round"/><polygon points="${-a+1},${y+1.500} ${a-1},${y+1.500} ${a},${y+4} ${-a},${y+4}" fill="${sh(g,.5-k*.12)}"/>`}
+  return o+'</g>';
 }
 /* sq: around the square picture. The same pieces, spread along the four sides */
 const frame=(n,sq)=>{
