@@ -36,11 +36,12 @@ const ADV=(()=>{
     return`<svg viewBox="0 0 320 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="nx${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset="1" stop-color="${low}"/></linearGradient></defs><rect width="320" height="170" fill="url(#nx${k})"/>${k===3?fall:''}${hill(122,-.62)}${hill(148,-.76)}${k===3?'':fall}</svg>`};
   const LV=30,STEP=20;
   /* what each season level gives: s shards, x XP, or a piece of the season's gear */
-  const prize=l=>l===10?{k:'cape'}:l===20?{k:'skin'}:l===30?{k:'hat'}:l%5===0?{x:100}:l%2?{s:10}:{x:30};
+  const prize=l=>l===10?{k:'cape'}:l===20?{k:'aura'}:l===30?{k:'hat'}:l%5===0?{x:100}:l%2?{s:10}:{x:30};
 
   /* gear from here sits at number 21 and up, so it never meets anything added to the lists later */
-  const BASE=20,TWR={frame:30,cape:50,skin:70,hat:100},add={SKIN:[],CAPE:[],FRAME:[]},hats=[];
+  const BASE=20,TWR={frame:30,cape:50,aura:70,hat:100},add={SKIN:[],AURA:[],CAPE:[],FRAME:[]},hats=[];
   S.forEach((s,i)=>{add.SKIN[BASE+i]=s[2];add.CAPE[BASE+i]=s[3];hats[BASE+i]=[s[4][0],s[1],s[4][1]]});
+  [['Snowfall aura','#7fcdf2','#f2fbff','flake','dn'],['Lightning aura','#7f93e0','#ffe04a','bolt','tw'],['Blossom aura','#ff9ac0','#fff0c4','petal','dn'],['Sunlight aura','#ff9a3d','#ffe07a','ray','tw'],['Bubble aura','#3fc6c0','#c9fff6','bubble','up'],['Moonlight aura','#8f78e8','#e6dcff','moon','tw'],['Champion aura','#d9a02c','#ffe07a','crown','tw']].forEach((x,i)=>add.AURA[BASE+i]=x);
   add.SKIN[BASE+6]=['Tower knight garb','#59636f'];add.CAPE[BASE+6]=['Tower banner','#6b2333','#e8c65a'];
   hats[BASE+6]=['Tower crown','#ffd34d',P('72,34 70,2 80,2 80,12 90,12 90,-4 100,-4 100,34','#ffe07a')+P('128,34 130,2 120,2 120,12 110,12 110,-4 100,-4 100,34','#d9a02c')+P('100,14 107,22 100,30 93,22','#e2452c')];
   add.FRAME[BASE+6]=['Battlement frame','#8c97a5',()=>{let o=`<circle cx="60" cy="60" r="67" fill="none" stroke="${K}" stroke-width="12"/><circle cx="60" cy="60" r="67" fill="none" stroke="#7d8896" stroke-width="8"/>`;for(let k=0;k<16;k++)o+=`<g transform="rotate(${k*22.5} 60 60)"><rect x="54" y="-19" width="12" height="13" fill="${k%4?'#a9b4c0':'#ffd34d'}" stroke="${K}" stroke-width="2"/></g>`;return o}];
@@ -48,7 +49,7 @@ const ADV=(()=>{
   /* run f with this gear lifted out of the lists, so what f adds gets the numbers it always had */
   const aside=f=>{const mine=k=>{ART[k].length=ART[k].findLastIndex((x,i)=>x&&!add[k][i])+1};Object.keys(add).forEach(mine);const r=f();put();return r};
   put();ART.TCOL[10]='#8fd0ff';ART.TCOL[11]='#d8b98a';
-  const ids=[...S.keys()].flatMap(i=>['cape','skin','hat'].map(k=>k+'-'+(BASE+1+i))).concat(Object.keys(TWR).map(k=>k+'-'+(BASE+7)));
+  const ids=[...S.keys()].flatMap(i=>['cape','aura','hat'].map(k=>k+'-'+(BASE+1+i))).concat(Object.keys(TWR).map(k=>k+'-'+(BASE+7)));
   const isT=id=>+id.split('-')[1]===BASE+7;
 
   /* ---- classes. Every set belongs to exactly one of them */
