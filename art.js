@@ -30,30 +30,36 @@ const hexAt=(s,R)=>{const v=hexV(R),k=Math.min(2,Math.floor(s*3)),f=s*3-k;return
 const band=(a,b,R,c,w)=>{const l=r=>[a,...[1/3,2/3].filter(x=>x>a&&x<b),b].map(s=>hexAt(s,r).map(v=>v.toFixed(1)).join(' '));return`<path d="M${[...l(R+w/2),...l(R-w/2).reverse()].join('L')}Z" fill="${c}"/>`};
 const halves=f=>`<g transform="scale(-1 1)">${f(.07)}</g>${f(-.05)}`,DK='#0b0e10';
 /* the metal edge. The middle is left open for the photo */
-const ring=g=>`<path fill-rule="evenodd" d="${hex(83.5)}${hex(72)}" fill="${DK}"/>`+halves(l=>[[0,1/3,-.3],[1/3,2/3,-.02],[2/3,1,.3]].map(([a,b,q])=>band(a,b,77.5,sh(g,q+l),10)).join(''))+`<path d="${hex(77.5)}" fill="none" stroke="${sh(g,-.4)}" stroke-width="1.2" opacity=".7"/>`;
+/* two colours, for the last three ranks: theirs and the one before, mixed all the way round. The frame goes back and forth between them */
+const mix2=(a,b,k)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-k)+parseInt(b.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join(''),wave=(a,b)=>a?s=>{const k=.5-.5*Math.cos(s*Math.PI*7);return mix2(a,b,k*k*(3-2*k))}:()=>b;
+const ring=(g,g0)=>`<path fill-rule="evenodd" d="${hex(83.5)}${hex(72)}" fill="${DK}"/>`+halves(l=>{const c=wave(g0,g),N=g0?16:1;return[[0,-.3],[1/3,-.02],[2/3,.3]].map(([a,q])=>[...Array(N)].map((_,k)=>band(a+k/N/3-(k?.003:0),a+(k+1)/N/3,77.5,sh(c(a+(k+.5)/N/3),q+l),10)).join('')).join('')})+`<path d="${hex(77.5)}" fill="none" stroke="${sh(g,-.4)}" stroke-width="1.2" opacity=".7"/>`;
 /* what grows around it, one part every 10 levels. t 0: the plain frame. 1 to 8: one more broken plate up each side. 9: the crown.
    LEAN is how far a plate leans from straight up at each point of the climb: out to the side at the bottom, then more and more upright, closing in at the top.
    PLATE is [outline, light side, dark side], pointing up. CRACK runs up the middle of the same plate. BIG is the size of each plate */
 const LEAN=[[0,74],[.2,66],[.333,50],[.45,33],[.66,17],[.8,3],[1,-16]],lean=s=>{for(let i=1;i<LEAN.length;i++)if(s<=LEAN[i][0]){const[a,p]=LEAN[i-1],[b,q]=LEAN[i];return p+(q-p)*(s-a)/(b-a)}return-16};
 const PLATE=[['-10,7 -13,-6 -7,-11 -9,-18 5,-34 6,-20 13,-15 10,7','-10,7 -13,-6 -7,-11 -9,-18 5,-34 -1,-13 0,7','6,-20 13,-15 10,7 5,7'],['-11,7 -10,-10 -14,-15 -2,-23 3,-33 8,-18 12,-4 9,7','-11,7 -10,-10 -14,-15 -2,-23 3,-33 0,-12 0,7','8,-18 12,-4 9,7 4,7'],['-10,7 -14,-4 -6,-16 -7,-23 8,-32 7,-19 14,-10 10,7','-10,7 -14,-4 -6,-16 -7,-23 8,-32 1,-14 0,7','7,-19 14,-10 10,7 5,7']];
 const CRACK=[['M-10 -3L-3 -8L-4 -15L2 -24','M-3 -8L6 -3'],['M-9 -6L-1 -9L1 -17L4 -25','M-1 -9L7 -8'],['M-10 -2L-2 -9L1 -16L5 -25','M-2 -9L5 0']],BIG=[.72,.82,.96,1.03,1.02,1,.94,.9];
-function trim(r,t,g,ac){
+const BOLT=[0,5,-3,6,-2,3,-5,4,0,6,-3,5,-4,3,-2,6,-3,4,-4,5,-2,3,-3,2,0];
+/* g and ac are the rank's colours; g0 and ac0 those of the rank before, only for the ranks that mix the two */
+function trim(r,t,g,ac,g0,ac0){
   if(!t)return'';
-  const n=Math.min(8,t),S=(c,l)=>sh(c,Math.max(-.8,Math.min(.85,l))),hot=hx(sh(ac,.35),255,.3),core=hx(sh(ac,.6),255,.55),body=a=>hx(g,18,a);
+  const n=Math.min(8,t),S=(c,l)=>sh(c,Math.max(-.8,Math.min(.85,l))),duo=(a,b)=>i=>a?[a,b][i%2]:b,cg=duo(g0,g),ca=duo(ac0,ac),hot=i=>g0?hx(ca(i),255,.12):hx(sh(ca(i),.35),255,.3),core=i=>hx(sh(ca(i),g0?.4:.6),255,g0?.3:.55),body=(i,a)=>hx(cg(i),18,a);
   const P=(p,f,w)=>`<polygon points="${p}" fill="${f}"${w?` stroke="${DK}" stroke-width="${w}" stroke-linejoin="round"`:''}/>`,ln=(d,c,w,o)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w.toFixed(1)}" stroke-linejoin="round" stroke-linecap="round"${o||''}/>`;
   /* a crack with a soft halo round it */
-  const glow=(d,w)=>ln(d,hot,7*w,' opacity=".22"')+ln(d,hot,3.6*w)+ln(d,core,1.5*w);
+  const glow=(d,w,s)=>ln(d,hot(s),7*w,' opacity=".22"')+ln(d,hot(s),3.6*w)+ln(d,core(s),1.5*w);
   const all=f=>{let s='';for(let i=n-1;i>=0;i--)s+=f(i);return s},put=(i,d,R,z,add,b)=>{const u=.05+i*.122+d,q=hexAt(u,R);return`<g transform="translate(${q[0].toFixed(1)} ${q[1].toFixed(1)}) rotate(${(lean(u)+add).toFixed(1)}) scale(${(BIG[i]*z).toFixed(3)})">${b}</g>`};
-  const plate=(k,c,l,up,dn,w)=>P(PLATE[k][0],S(c,l),w)+P(PLATE[k][1],S(c,l+up))+P(PLATE[k][2],S(c,l-dn));
-  const LOOK=[
+  const plate=(k,c,l,up,dn,w,c2=c)=>P(PLATE[k][0],S(c,l),w)+P(PLATE[k][1],S(c2,l+up))+P(PLATE[k][2],S(c,l-dn));
+  const chip=(i,c,l)=>put(i,.055,87,.72,15,plate((i+2)%3,c,l,.27,.22,1.7));
+  const LOOK={
     /* Copper to Gold: nearly black rock with bright cracks */
-    l=>{const c=body(.62),b=body(.72);return all(i=>put(i,.055,87,.72,15,plate((i+2)%3,b,l-.1,.27,.22,1.7))+put(i,0,86,1,0,plate(i%3,c,l,.12,.25,1.8)+CRACK[i%3].map(d=>glow(d,1.1)).join('')))},
+    lava:l=>all(i=>chip(i,body(i,.72),l-.1)+put(i,0,86,1,0,plate(i%3,body(i,.62),l,.12,.25,1.8)+CRACK[i%3].map(d=>glow(d,1.1,i)).join(''))),
     /* Diamond to Emerald: a gem in every plate, with cracks running out of it */
-    l=>{const c=body(.25);return all(i=>put(i,.055,87,.72,15,plate((i+2)%3,c,l-.4,.27,.22,1.7))+put(i,0,86,1.03,0,plate(i%3,c,l-.1,.27,.22,1.8)+['M1 -14L-4 -20L-3 -25','M1 -14L4 -22L4 -28','M1 -9L8 -5','M-2 -9L-9 -4'].map(d=>glow(d,.55)).join('')+`<circle cx="0" cy="-11" r="9" fill="${hot}" opacity=".25"/>`+P('0,-18 5,-11 0,-4 -5,-11',sh(ac,.35),1.6)+P('0,-18 5,-11 0,-11 -5,-11',core)))},
-    /* White titanium to Bedrock: the plates have broken apart, and light pours out from behind them */
-    l=>{const c=body(.38),back=(z,w,o)=>`<g fill="${hot}" stroke="${hot}" stroke-width="${w}" stroke-linejoin="round" opacity="${o}">`+all(i=>put(i,0,86,z,0,`<polygon points="${PLATE[i%3][0]}"/>`))+'</g>';return back(1.03,6.5,.25)+back(.98,3.4,1)+all(i=>put(i,0,86,.91,0,plate(i%3,c,l-.05,.27,.23,1.2)+glow(CRACK[i%3][0],.8)))}][r<4?0:r<7?1:2];
+    gems:l=>all(i=>chip(i,body(i,.25),l-.4)+put(i,0,86,1.03,0,plate(i%3,body(i,.25),l-.1,.27,.22,1.8)+['M1 -14L-4 -20L-3 -25','M1 -14L4 -22L4 -28','M1 -9L8 -5','M-2 -9L-9 -4'].map(d=>glow(d,.55,i)).join('')+`<circle cx="0" cy="-11" r="9" fill="${hot(i)}" opacity=".25"/>`+P('0,-18 5,-11 0,-4 -5,-11',sh(ca(i),.35),1.6)+P('0,-18 5,-11 0,-11 -5,-11',core(i)))),
+    /* White titanium to Bedrock: one long bolt that runs through every plate, with small forks (two bolts twisted together when there are two colours). BOLT is how far each bend sits from the middle line */
+    bolt:l=>{const m=Math.round(Math.min(1,n*.124+.005)*24),bolt=(f,i,w)=>glow('M'+[...Array(m+1)].map((_,k)=>hexAt(k/24,92.5+BOLT[k]*f).map(v=>v.toFixed(1)).join(' ')).join('L'),w,i);
+      return all(i=>chip(i,body(i+1,.3),l-.4)+put(i,0,86,1,0,plate(i%3,body(i,.3),l-.08,.27,.22,1.8,body(i+1,.3))))+all(i=>put(i,.04,93,.8,-4+i%2*16,glow('M0 0L'+(i%2?'4 -7L2 -12L6 -18':'-2 -7L3 -11L2 -17'),.62,i)))+(g0?bolt(-1.1,0,.85)+bolt(1.1,1,.85):bolt(.95,0,1.05))}}[r<4?'lava':r<7?'gems':'bolt'];
   let o=halves(LOOK);
-  if(t>8)o+=`<g transform="translate(0 -84) scale(1.08)">${P('-15,6 -21,-9 -11,-7 -12,-17 -4,-11 1,-31 5,-12 13,-20 11,-6 20,-11 14,6 0,1',sh(g,.35),1.8)}${P('1,-31 5,-12 13,-20 11,-6 20,-11 14,6 0,1',sh(g,.02))}${P('0,-15 5,-6 0,3 -5,-6',sh(ac,.45),1.4)}</g>`;
+  if(t>8)o+=`<g transform="translate(0 -84) scale(1.08)">${P('-15,6 -21,-9 -11,-7 -12,-17 -4,-11 1,-31 5,-12 13,-20 11,-6 20,-11 14,6 0,1',sh(g0||g,.35),1.8)}${P('1,-31 5,-12 13,-20 11,-6 20,-11 14,6 0,1',sh(g,.02))}${P('0,-15 5,-6 0,3 -5,-6',sh(ac,.45),1.4)}</g>`;
   return o;
 }
 /* six: around the hexagon picture. The same pieces, spread along the six sides */

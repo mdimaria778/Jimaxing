@@ -56,7 +56,7 @@ function yard(o){
   let s=`<path d="M0 250Q90 238 180 246Q290 238 360 250V380H0Z" fill="${sh(g,S_==='winter'&&!n?-.06:.07)}"/><path d="M181.500 245.500Q168 266 190 290Q208 314 194 380H236Q248 316 222 288Q204 268 217 245Z" fill="${n?'#5a4a38':'#c9ab7a'}"/>`;
   s+=put([7,4,5,1,8,3,2,0]);
   if(o.bosses.length||o.raids.length){const l=o.bosses,W=l.length*20+o.raids.length*30+12,x0=180-W/2;s+=`<rect x="${x0}" y="359" width="${W}" height="6" rx="3" fill="${wood}" stroke="#0b0e10" stroke-width="1.500"/>`+l.map((c,k)=>shield(x0+16+k*20,368,c,.8)).join('')+o.raids.map((r,k)=>at(relic(r),x0+8+l.length*20+k*30,353,26)).join('')}
-  s+=at(o.hero.replace('viewBox="0 0 200 236"','viewBox="0 0 200 236" preserveAspectRatio="xMidYMax"'),182,274,72);
+  s+=at(o.hero.replace(/viewBox="[^"]*"/,'$& preserveAspectRatio="xMidYMax"'),182,274,72);
   s+=o.pets.slice(0,7).map((p,k)=>{const[x,y,d]=[[248,346,20],[128,304,30],[272,310,-26],[74,308,-24],[206,300,24],[18,322,20],[340,318,-22]][k];return`<g class="stroll" style="--d:${d}px;animation-duration:${9+k*1.7}s;animation-delay:-${k*2.3}s">${at(p,x-14,y-26,28)}</g>`}).join('');
   const w={winter:6,spring:7,summer:8,autumn:9}[S_];s+=[[14,308,.7],[348,318,.75],[172,352,.7]].map(([x,y,k],q)=>dec(ho>=0&&q%2?ho:w,x,y,k)).join('');
   if(o.oct)s+=[[78,350,.9],[336,350,1.1],[128,350,1]].map(([x,y,k])=>dec(4,x,y,k)).join('');
