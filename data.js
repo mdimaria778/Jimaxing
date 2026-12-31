@@ -93,17 +93,19 @@ Straddle human flag|Back|s|sflag|Straighten both legs and open them wide;The wid
 Human flag|Back|s|hflag|Legs together and straight, body level with the floor;Bottom arm locked and pushing, top arm pulling;Come down slowly when your hips drop, and swap sides each set`.split('\n').map(l=>{const[n,g,f,p,how]=l.split('|');return{n,g,b:f.includes('b'),s:f.includes('s'),c:f.includes('c'),w:f.includes('w'),pic:p.replace(/[~*]/,''),sim:p.includes('~'),one:p.includes('*'),how:how.split(';')}});
 
 /* xp is the total needed to reach the rank. accent is the on-screen colour, gem the emblem's own colour */
+/* set so that five workouts a week takes about: Bronze 1 week, Silver 2.5, Gold 4.5, Diamond 7.5, Amethyst 11.5, Emerald 16.5, White titanium 22.5, Obsidian 30, Bedrock 40, and a finished Bedrock border (MAX_XP) a year */
+const MAX_XP=195000;
 const RANKS=[
 {n:'Copper',xp:0,gem:'#c96b3b',accent:'#f08a55',cut:.6,p:[[30,28],[70,28],[86,70],[14,70]]},
-{n:'Bronze',xp:600,gem:'#a57c35',accent:'#d9a852',cut:.58,p:[[20,22],[80,22],[80,54],[50,86],[20,54]]},
-{n:'Silver',xp:1800,gem:'#b4bfc6',accent:'#c9d4da',cut:.62,p:[[36,14],[64,14],[86,36],[86,64],[64,86],[36,86],[14,64],[14,36]]},
-{n:'Gold',xp:4000,gem:'#efb52b',accent:'#ffc83d',cut:0,p:[[50,10],[60,37],[89,38],[66,56],[74,85],[50,68],[26,85],[34,56],[11,38],[40,37]]},
-{n:'Diamond',xp:8000,gem:'#74d3ee',accent:'#83dcf5',cut:.5,p:[[30,24],[70,24],[88,44],[50,86],[12,44]]},
-{n:'Amethyst',xp:14000,gem:'#9a5fd6',accent:'#c08bf5',cut:.42,p:[[50,8],[72,30],[72,70],[50,92],[28,70],[28,30]]},
-{n:'Emerald',xp:23000,gem:'#1eab6b',accent:'#3fd492',cut:.62,p:[[36,12],[64,12],[80,28],[80,72],[64,88],[36,88],[20,72],[20,28]]},
-{n:'White titanium',xp:35000,gem:'#e9eef0',accent:'#f3f6f7',cut:0,p:[[50,8],[61,31],[86,29],[72,50],[86,71],[61,69],[50,92],[39,69],[14,71],[28,50],[14,29],[39,31]]},
-{n:'Obsidian',xp:52000,gem:'#4b4560',accent:'#b3a8d6',cut:.36,p:[[58,6],[76,34],[70,62],[54,94],[32,68],[24,36],[42,26]]},
-{n:'Bedrock',xp:75000,gem:'#74706a',accent:'#ff8150',cut:.55,p:[[50,9],[86,30],[86,70],[50,91],[14,70],[14,30]]}];
+{n:'Bronze',xp:3500,gem:'#a57c35',accent:'#d9a852',cut:.58,p:[[20,22],[80,22],[80,54],[50,86],[20,54]]},
+{n:'Silver',xp:9500,gem:'#b4bfc6',accent:'#c9d4da',cut:.62,p:[[36,14],[64,14],[86,36],[86,64],[64,86],[36,86],[14,64],[14,36]]},
+{n:'Gold',xp:18000,gem:'#efb52b',accent:'#ffc83d',cut:0,p:[[50,10],[60,37],[89,38],[66,56],[74,85],[50,68],[26,85],[34,56],[11,38],[40,37]]},
+{n:'Diamond',xp:29500,gem:'#74d3ee',accent:'#83dcf5',cut:.5,p:[[30,24],[70,24],[88,44],[50,86],[12,44]]},
+{n:'Amethyst',xp:44500,gem:'#9a5fd6',accent:'#c08bf5',cut:.42,p:[[50,8],[72,30],[72,70],[50,92],[28,70],[28,30]]},
+{n:'Emerald',xp:62000,gem:'#1eab6b',accent:'#3fd492',cut:.62,p:[[36,12],[64,12],[80,28],[80,72],[64,88],[36,88],[20,72],[20,28]]},
+{n:'White titanium',xp:83500,gem:'#e9eef0',accent:'#f3f6f7',cut:0,p:[[50,8],[61,31],[86,29],[72,50],[86,71],[61,69],[50,92],[39,69],[14,71],[28,50],[14,29],[39,31]]},
+{n:'Obsidian',xp:114000,gem:'#4b4560',accent:'#b3a8d6',cut:.36,p:[[58,6],[76,34],[70,62],[54,94],[32,68],[24,36],[42,26]]},
+{n:'Bedrock',xp:148000,gem:'#74706a',accent:'#ff8150',cut:.55,p:[[50,9],[86,30],[86,70],[50,91],[14,70],[14,30]]}];
 
 /* m: that period's totals. kg targets are always counted in kg */
 const DAILY=[
