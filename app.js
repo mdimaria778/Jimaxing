@@ -1312,7 +1312,7 @@ function evCard(){
 }
 /* the chest shop: always open, for shards. Every chest holds one thing, and it can be one you already have: see copies and stars. While the merchant is in town everything costs a quarter less.
    What came out is saved like the merchant's things were: 'e/<time>-0' {i, c: price, t} */
-const BOX={aura:{n:'Aura chest',p:200,d:'One random aura',c:['#5b3f96','#e2b03c'],b:'<path d="M80 97L83.500 107L94 110L83.500 113L80 124L76.500 113L66 110L76.500 107Z" fill="#ffe9a8" stroke="#0b0e10" stroke-width="1.500"/>'},
+const BOX={aura:{n:'Aura chest',p:100,d:'One random aura',c:['#5b3f96','#e2b03c'],b:'<path d="M80 97L83.500 107L94 110L83.500 113L80 124L76.500 113L66 110L76.500 107Z" fill="#ffe9a8" stroke="#0b0e10" stroke-width="1.500"/>'},
   gear:{n:'Gear chest',p:100,d:'One random cape or frame',c:['#2f5f8f','#c3ccd4'],b:'<path d="M69 99L80 96L91 99Q92 116 80 123Q68 116 69 99Z" fill="#dfe8ee" stroke="#0b0e10" stroke-width="1.500"/><path d="M80 96L91 99Q92 116 80 123Z" fill="#9fb0bd"/>'},
   pet:{n:'Egg chest',p:100,d:'One random pet egg',c:['#3f7f4a','#e8c56a'],b:'<path d="M80 96C88 96 91 107 91 113A11 10 0 0 1 69 113C69 107 72 96 80 96Z" fill="#fff3d6" stroke="#0b0e10" stroke-width="1.500"/><circle cx="76" cy="110" r="2.500" fill="#8fce7a"/><circle cx="84" cy="115" r="3" fill="#8fce7a"/><circle cx="82" cy="104" r="1.800" fill="#8fce7a"/>'}};
 const boxPic=(k,open,g)=>ART.chest(open,...BOX[k].c,g||'#ffd34d',BOX[k].b),deal=()=>evNow()?.k==='shop',boxP=k=>Math.round(BOX[k].p*(deal()?.75:1)),boxCan=()=>{const n=shards(),k=Object.keys(BOX).find(k=>n>=boxP(k));return k?BOX[k].n:''};
