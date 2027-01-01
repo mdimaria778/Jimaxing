@@ -32,9 +32,7 @@ const REALM=(()=>{
     return`${lv>3?`<g class="au"><circle cx="140" cy="38" r="${36+lv*2}" fill="${c}" opacity="${(.08+lv*.016).toFixed(2)}"/>${lv>6?ART.twink(104,4,7,'#fff',.3)+ART.twink(180,22,6,'#ffe9a0',1.1):''}${lv>9?ART.twink(168,78,8,'#ffe9a0',1.7)+ART.twink(108,70,6,'#fff',.8):''}</g>`:''}${body}${run}${gem}`};
   const SHAPE=['Longsword','Twin axe','War hammer','Trident','Scythe','Halberd'],LV=[0,3,8,15,25,40,60,85,115,150];
   const wpic=(s,c,lv)=>`<svg viewBox="${s?'70 -22 140 140':'70 -14 140 150'}" aria-hidden="true">${W(s,c,lv)}</svg>`;
-  /* metal from each rarity: common, uncommon, rare, epic, legendary, mythical, secret, raid, fused, holiday, season, tower */
-  const METAL=[1,2,3,4,6,8,0,5,0,3,3,4],COST=6,BUY=40,TEMP=4;
-  const lvl=n=>LV.filter(x=>n>=x).length,power=(l,t)=>({b:8+2*l+3*t,f:4+2*l});
+  const lvl=n=>LV.filter(x=>n>=x).length,power=l=>({b:8+2*l,f:4+2*l});
 
   /* ---- a scar for a boss that came back */
   const scar='<g fill="none" stroke-linecap="round"><path d="M74 26L92 62" stroke="#2a0d0d" stroke-width="7"/><path d="M74 26L92 62M76 40L86 34M82 52L92 46" stroke="#ff5a4a" stroke-width="3"/><path d="M118 92L136 122M120 108L132 100M126 118L138 110" stroke="#ff5a4a" stroke-width="3"/></g><path d="M30 78L52 70L54 80L31 88Z" fill="#d8cdb4" stroke="#0b0e10" stroke-width="2"/><path d="M34 92L53 85L52 94L36 100Z" fill="#cbbf a4" stroke="#0b0e10" stroke-width="2"/>'.replace('#cbbf a4','#cbbfa4');
@@ -73,5 +71,5 @@ const REALM=(()=>{
     if(o.yard)s+=o.yard.front;if(o.only!=null){const[x,y,w]=TOWN[o.only];return`<svg viewBox="${x} ${y} ${w} ${w}" class="bld" aria-hidden="true">${one[o.only]}</svg>`}
     return s+'</svg>'};
 
-  return{PIECES,STEPS,PLACE,T,relicT,COL,W,SHAPE,LV,wpic,METAL,COST,BUY,TEMP,lvl,power,scar,crack,GRUDGE,BU,SIZE,kingdom,bit,size:n=>SIZE.findLast(x=>n>=x[0])[1]};
+  return{PIECES,STEPS,PLACE,T,relicT,COL,W,SHAPE,LV,wpic,lvl,power,scar,crack,GRUDGE,BU,SIZE,kingdom,bit,size:n=>SIZE.findLast(x=>n>=x[0])[1]};
 })();

@@ -96,8 +96,8 @@ Human flag|Back|s|hflag|Legs together and straight, body level with the floor;Bo
 /* set so that five workouts a week takes about: Bronze 2 weeks, Silver 5, Gold 8, Diamond 12, Amethyst 16, Emerald 21, White titanium 27, Obsidian 34, Bedrock 42, and a finished Bedrock border (MAX_XP) a year */
 const MAX_XP=195000;
 const RANKS=[
-{n:'Copper',xp:0,gem:'#c96b3b',accent:'#f08a55',cut:.6,p:[[30,28],[70,28],[86,70],[14,70]]},
-{n:'Bronze',xp:7500,gem:'#a57c35',accent:'#d9a852',cut:.58,p:[[20,22],[80,22],[80,54],[50,86],[20,54]]},
+{n:'Copper',xp:0,gem:'#c94f38',accent:'#ff7f61',cut:.6,p:[[30,28],[70,28],[86,70],[14,70]]},
+{n:'Bronze',xp:7500,gem:'#8a5f2c',accent:'#c98f45',cut:.58,p:[[20,22],[80,22],[80,54],[50,86],[20,54]]},
 {n:'Silver',xp:19000,gem:'#b4bfc6',accent:'#c9d4da',cut:.62,p:[[36,14],[64,14],[86,36],[86,64],[64,86],[36,86],[14,64],[14,36]]},
 {n:'Gold',xp:31000,gem:'#efb52b',accent:'#ffc83d',cut:0,p:[[50,10],[60,37],[89,38],[66,56],[74,85],[50,68],[26,85],[34,56],[11,38],[40,37]]},
 {n:'Diamond',xp:45000,gem:'#74d3ee',accent:'#83dcf5',cut:.5,p:[[30,24],[70,24],[88,44],[50,86],[12,44]]},
