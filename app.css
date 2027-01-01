@@ -414,3 +414,7 @@ dialog .seg .sp{font-size:15px;padding-inline:2px;flex:1 1 auto}
 .tup b{display:block;font-size:22px}
 .hero .ava,.mini .ava{scale:.88}.mini .mrk{white-space:normal;overflow:visible;text-overflow:clip;text-wrap:balance}.mini .mrk.lg{font:600 17px/1 "Barlow Condensed",sans-serif}
 .bds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.bds button{padding:3px 0 5px;height:auto;min-height:44px;display:grid;justify-items:center;gap:3px;background:var(--p2);border:2px solid transparent}.bds [aria-pressed=true]{border-color:var(--ink);background:var(--p2);color:var(--ink)}.bds svg{width:100%;height:auto;display:block}.bds b{font-size:14px;line-height:1}.bds .off svg{opacity:.5}
+/* games: a page of its own over everything; the app underneath is switched off while it is open */
+#game{position:fixed;inset:0;z-index:60;background:#0b0e10;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}#game iframe{width:100%;height:100%;border:0;display:block}
+.gaming{overflow:hidden}.gaming>header,.gaming>main,.gaming>nav,.gaming>#toast{display:none}
+.bx.gmc>svg{width:78px;height:78px;margin:0 0 0 -2px}
