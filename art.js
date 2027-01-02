@@ -223,5 +223,8 @@ function door(lit,open,big){
 const doorScene=(lit,open)=>{const r=rnd(77);return`<svg viewBox="0 0 360 230" class="scene" aria-hidden="true"><defs>${grad('dg','#1c1a22','#08080b')}</defs><rect width="360" height="230" fill="url(#dg)"/><path d="M0 0H360V34${[...Array(13)].map((_,i)=>`L${360-i*30} ${i%2?58+r()*22:24+r()*12}`).join('')}Z" fill="#111015"/>${at(180,206,1.9,door(lit,open))}${[[40,214,1.3],[92,218,.8],[276,218,.9],[326,212,1.4]].map(([x,y,s])=>at(x,y,s,PROP.rock('#4a4744'))).join('')}${lit?air(9,60,300,60,200,r):''}</svg>`};
 const DOOR=[296,my(9.2)];
 const bossX=p=>mx(p)+(mx(p)>240?-66:66);
-return{trim,ring,hex,twink,TCOL,aura,AURA,SKIN,CAPE,FRAME,PET,LAND,CAMP,cape,frame,pet,chest,map,scene,doorScene,trail,spot:p=>[mx(p),my(p)],MH};
+/* the cape you wear sways like cloth: every corner follows one slow wave that runs down from the shoulders, so the pieces never come apart. The clock sets where in the wave it starts, so drawing the page again doesn't make it jump */
+const CW=7,capeW=n=>{const at=(x,y,p)=>{const f=Math.max(0,(y-78)/139),a=p*2*Math.PI;return(x+f*f*9*Math.sin(a-f*2.2)+f*3*Math.sin(2*a-f*3+x/40)).toFixed(1)+','+(y+f*4.5*Math.sin(a*1-x/26)+f*f*2*Math.cos(a-f*2.2)).toFixed(1)},N=14,b=-(Date.now()/1000%CW).toFixed(2);
+  return cape(n).replace(/<polygon points="([^"]+)"([^>]*)\/>/g,(_,p,r)=>{const q=p.split(' ').map(x=>x.split(',').map(Number));return`<polygon points="${p}"${r}><animate attributeName="points" dur="${CW}s" begin="${b}s" repeatCount="indefinite" values="${[...Array(N+1)].map((_,i)=>q.map(([x,y])=>at(x,y,i%N/N)).join(' ')).join(';')}"/></polygon>`})};
+return{capeW,trim,ring,hex,twink,TCOL,aura,AURA,SKIN,CAPE,FRAME,PET,LAND,CAMP,cape,frame,pet,chest,map,scene,doorScene,trail,spot:p=>[mx(p),my(p)],MH};
 })();
