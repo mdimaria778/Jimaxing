@@ -1077,16 +1077,28 @@ function ttH(q,got=1){
   return`<span class="tt t${q.t} ${q.e||''} ${q.up?'up_':''} ${got?'':'no'}" style="--f:'${q.f}';--w:${q.w||400};--z:${q.z};--s:${q.s||0}px;--c:${c[0]};--bs:${bs};--g:${q.t===3?'linear-gradient(100deg,transparent,#fff 50%,transparent) no-repeat,':''}${g}"><b>${q.n}</b>${q.t>4?[...Array(7)].map((_,i)=>`<i style="--x:${[2,18,33,50,66,82,97][i]}%;--y:${[-.9,.35,-1,.45,-.95,.3,-.6][i]}em;--d:-${(i*.83%2.6).toFixed(2)}s;--q:${[c[1],'#fff',c[0]][i%3]}"></i>`).join(''):''}</span>`;
 }
 const ttHow=q=>q.how.replace('{}',mass(q.g)),ttPc=q=>q.p>=1?100:Math.floor(q.p*100);
-const ttLeft=q=>q.bw&&!prefs.bw?'Add your bodyweight on the Food page first.':q.kg?`Your best is ${mass(q.v)}.`:q.bw?`Your best is ${(Math.floor(q.v*100)/100)} times.`:q.id==='grav'?`${ttPc(q)}% of the way on your best one.`:q.u?`${fmt(Math.floor(q.v))} of ${fmt(q.g)} ${q.u}.`:'Not done yet.';
+/* how far away a title is, in words */
+function ttLeft(q){
+  const d=derive(),left=Math.ceil(q.g-q.v),one=(n,u)=>`${fmt(n)} ${n===1?u.replace(/s$/,''):u}`;
+  if(q.bw){if(!prefs.bw)return'Add your bodyweight on the Food page first, so the app knows what twice your bodyweight is.';const w=prefs.bw*2;return`You need ${mass(w)}. ${d.all.bar?`Your best so far is ${mass(d.all.bar)}, so ${mass(Math.max(1,w-d.all.bar))} more to go.`:'You have no barbell lift saved yet.'}`}
+  if(q.kg)return`Your best workout is ${mass(q.v)}, so ${mass(q.g-q.v)} more to go.`;
+  if(q.u==='days'){const n=prefs.ds?.n||0;return`Your streak is ${one(n,'days')} right now. Keep it going for ${one(Math.max(1,q.g-n),'more days')}.`}
+  if(q.id==='grav'){const[P,n]=PATHS.map(P=>[P,P.s.filter((_,i)=>d.items['y'+P.id+i]).length]).sort((a,b)=>b[1]/b[0].s.length-a[1]/a[0].s.length)[0];return n?`Your closest is ${P.n}. You've done ${n} of its ${P.s.length} steps, so ${P.s.length-n} more to go.`:"You haven't finished a step yet. Your skill goals are on the Progress page."}
+  if(q.id==='raid'){const r=raidNow();return`The raid boss has ${mass(r.left)} of health left. Every set you do hits it.`}
+  if(q.id==='beach'){const b=prefs.gm?.crab?.best||0;return`The shark comes 9 minutes in. ${b?`Your longest run is ${Math.floor(b/60)}:${String(Math.floor(b%60)).padStart(2,'0')}.`:"You haven't played yet."}`}
+  if(q.id==='reb')return d.rx<RANKS.at(-1).xp?`${fmt(RANKS.at(-1).xp-d.rx)} XP to go until the top rank.`:'You reached the top rank. Now you can start again with a star.';
+  if(q.id==='moon')return q.v?`Your best run is ${one(q.v,'metres')}, so ${fmt(left)} more to go.`:`The moon is ${fmt(q.g)} metres away. You haven't played yet.`;
+  return q.v>=1?`You've done ${fmt(Math.floor(q.v))} of ${one(q.g,q.u)}, so ${fmt(left)} more to go.`:`${one(q.g,q.u)} to go. You haven't got any yet.`;
+}
 function titles(){
   const l=ttAll(),d=derive(),on=ttOn(),sk=[...ACH,APEX].filter(q=>d.items['a'+q.id]),now=ttNow();
   open(bar('Titles')+`<div class="ttw">${on?ttH(on):now?`<b style="font-size:24px" class="${prefs.title===APEX.id?'gldt':''}">${now}</b>`:'<span>No title on</span>'}<span class="dim">${now?'Shows under your rank':'Tap one you have to wear it'}</span>${now?`<button data-a="wear" data-v="${prefs.title}">Take it off</button>`:''}</div>
-  <p class="dim">${l.filter(q=>q.p>=1).length} of ${l.length} rare titles found. Tap one to see how to get it.</p>${[2,3,4,5].map(t=>`<div class="ttg">${chip(t)}</div>${l.filter(q=>q.t===t).map(q=>{const ok=q.p>=1;return`<button class="ttl ${ok?'got':''} ${on?.id===q.id?'on':''}" style="--c:${ART.TCOL[t]}" data-a="ttl" data-v="${q.id}">${ttH(q,ok)}<span class="dim">${ttHow(q)}</span><span class="pct">${on?.id===q.id?'On':ok?'Yours':ttPc(q)+'%'}</span></button>`}).join('')}`).join('')}
+  <p class="dim">${l.filter(q=>q.p>=1).length} of ${l.length} rare titles found. Tap one to see how far away you are.</p>${[2,3,4,5].map(t=>`<div class="ttg">${chip(t)}</div>${l.filter(q=>q.t===t).map(q=>{const ok=q.p>=1;return`<button class="ttl ${ok?'got':''} ${on?.id===q.id?'on':''}" style="--c:${ART.TCOL[t]}" data-a="ttl" data-v="${q.id}">${ttH(q,ok)}<span class="dim">${ttHow(q)}</span>${ok?`<span class="pct">${on?.id===q.id?'On':'Yours'}</span>`:''}</button>`}).join('')}`).join('')}
   <details class="fold in" style="margin-top:16px"><summary>From the skill tree: ${sk.length} of ${ACH.length+1}</summary>${sk.length?`<div class="ttc">${sk.map(q=>`<button data-a="wear" data-v="${q.id}" aria-pressed="${!on&&prefs.title===q.id}" class="${q.id===APEX.id?'gldt':''}">${q.n}</button>`).join('')}</div>`:'<p class="dim" style="padding-bottom:10px">Unlock a skill and its name becomes a title.</p>'}</details>`);
 }
 function ttl(id){
   const q=ttAll().find(x=>x.id===id);if(!q)return;const ok=q.p>=1,on=ttOn()?.id===id;
-  open(bar('Title')+`<div class="ttw" style="padding-block:34px 26px">${ttH(q)}<span style="margin-top:12px">${chip(q.t)}</span></div><p style="margin-bottom:10px">${ttHow(q)}.</p><span class="bar"><i style="width:${ttPc(q)}%"></i></span><p class="dim" style="margin-block:8px 14px">${ok?'You have this title.':ttLeft(q)}</p>${ok?`<button class="go w" data-a="wear" data-v="t-${id}">${on?'Stop wearing this title':'Wear as my title'}</button>`:''}<button class="w" style="margin-top:8px" data-a="titles">Back to titles</button>`);
+  open(bar('Title')+`<div class="ttw" style="padding-block:34px 26px">${ttH(q)}<span style="margin-top:12px">${chip(q.t)}</span></div><p style="margin-bottom:10px">${ttHow(q)}.</p><span class="bar"><i style="width:${!ok&&q.u==='days'?Math.min(100,(prefs.ds?.n||0)/q.g*100):ttPc(q)}%"></i></span><p class="dim" style="margin-block:8px 14px">${ok?'You have this title.':ttLeft(q)}</p>${ok?`<button class="go w" data-a="wear" data-v="t-${id}">${on?'Stop wearing this title':'Wear as my title'}</button>`:''}<button class="w" style="margin-top:8px" data-a="titles">Back to titles</button>`);
 }
 /* says so once when a rare title is won. Waits for a quiet moment */
 let ttT=0;
